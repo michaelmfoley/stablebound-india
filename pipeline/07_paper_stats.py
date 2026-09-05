@@ -100,6 +100,8 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     amritsar = _figure_numbers("fig01_case_study_numbers.json").get("Amritsar", {})
     enrichment = _figure_numbers("fig08_breakpoint_enrichment/fig08_enrichment_numbers.json")
     bp_rate = _figure_numbers("fig09_breakpoint_rate/fig09_breakpoint_rate_numbers.json")
+    verdicts_path = out / "cross_validation" / "national_verdicts.json"
+    verdicts = json.loads(verdicts_path.read_text()) if verdicts_path.exists() else {}
 
     # The released product: the package's long form from stage 06, trimmed to the
     # release window by construction. Late-reporting rows are excluded from the
@@ -351,6 +353,39 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         ("SharePointsSingleDistrict", share_points_single, "-",
          "stage 06: share of area data points (polygon-crop-years) in single-district stable polygons (%)"),
     ]
+
+    # The one FAOSTAT offset the text still quotes as a number: wheat's late-window area gap.
+    yo_path = out / "cross_validation" / "year_offsets.csv"
+    if yo_path.exists():
+        yo = pd.read_csv(yo_path).set_index("crop")
+        if "Wheat" in yo.index:
+            quantities.append(("WheatFaoAreaLate", round(float(yo.loc["Wheat", "fao_area_offset_pct_late"]), 1), "-",
+                               "year_offsets: wheat area vs FAOSTAT, 2018-2022 window, at the rule's join (%)"))
+
+    # National comparison groups (analysis/national_verdicts.py): counts, area shares
+    # and the crop lists the validation section names.
+    if verdicts:
+        names = {"agree_both": "AgreeBoth", "icrisat_not_fao": "IcrisatNotFao", "fao_not_icrisat": "FaoNotIcrisat",
+                 "disagree_both": "DisagreeBoth", "icrisat_only_agree": "IcrisatOnlyAgree",
+                 "icrisat_only_disagree": "IcrisatOnlyDisagree", "fao_only_agree": "FaoOnlyAgree",
+                 "fao_only_disagree": "FaoOnlyDisagree", "fao_label_shifted": "FaoLabelShifted", "untestable": "Untestable"}
+        for key, stem in names.items():
+            crops = verdicts["groups"].get(key, [])
+            quantities += [
+                (f"Ncrops{stem}", len(crops), "-", f"national verdicts: number of crops in group {key}"),
+                (f"Crops{stem}", ", ".join(_escape_tex(c) for c in crops) or "none", "-",
+                 f"national verdicts: the crops in group {key}, by planted area"),
+                (f"ShareArea{stem}", verdicts["area_share_pct"].get(key, 0), "-",
+                 f"national verdicts: share of the record's planted area in group {key} (%)"),
+            ]
+        quantities += [
+            ("AgreePct", int(verdicts["agree_pct"]), "-", "national verdicts: |median area offset| threshold for agreement (%)"),
+            ("ShareAreaValidated", verdicts["validated_area_share_pct"], "-",
+             "national verdicts: share of planted area in crops compared with at least one reference (%)"),
+            ("NcropsUnvalidated", verdicts["n_unvalidated"], "-", "national verdicts: crops with no national reference series"),
+            ("CropsUnvalidated", ", ".join(_escape_tex(c) for c in verdicts["unvalidated"]), "-",
+             "national verdicts: the crops with no national reference series"),
+        ]
 
     # fig09 -- composition vs smoothing in the adaptive-coarsening experiment.
     paired = bp_rate.get("paired_same_territory", {})

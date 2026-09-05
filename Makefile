@@ -104,6 +104,7 @@ misattribution: ## naive-name-match misattribution (share of land area at 1997)
 	$(PY) pipeline/08_misattribution.py
 
 paper-stats: ## regenerate out/stats.tex (the numbers the paper quotes)
+	$(PY) analysis/national_verdicts.py
 	$(PY) pipeline/07_paper_stats.py
 
 
