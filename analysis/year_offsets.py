@@ -89,6 +89,12 @@ COLOR_HEX = {"cvAgree": "DDEFD9", "cvPartial": "F7DFA4", "cvDisagree": "F2A99F"}
 CONVENTIONS = {("FAOSTAT", "Rice", "prod"): "a", ("FAOSTAT", "Coconut", "prod"): "b",
                ("FAOSTAT", "Bajra", "area"): "c", ("FAOSTAT", "Bajra", "prod"): "c",
                ("ICRISAT", "Sugarcane", "prod"): "d"}
+#: Agricultural years dropped from delta-r for a crop: documented source defects that a
+#: single year's spike would otherwise let dominate a correlation of changes. The values
+#: stay in the product and in every level statistic; only the year-to-year test skips them.
+EXCLUDE_FROM_DELTA_R = {"Rice": {2012}}     # Odisha Summer rice 2012-13, ~32x inflated (usage notes)
+EXCLUSION_NOTE = ("e", "year-to-year changes touching agricultural 2012-13 excluded: the Odisha "
+                       "Summer-rice reporting defect of the usage notes")
 CONVENTION_NOTES = {"a": "DES reports milled rice, FAOSTAT paddy",
                     "b": "nut counts converted at 5000 nuts per tonne here, fresh weight in FAOSTAT",
                     "c": "FAOSTAT's single millet item also contains finger millet and the small millets",
@@ -122,8 +128,17 @@ def offset_stats(mine: pd.Series, ref: pd.Series, offset: int, lo: int, hi: int,
             "iqr_pp": round(float(pct.quantile(.75) - pct.quantile(.25)), 1)}
 
 
+def _drop_excluded(d: pd.DataFrame, exclude: set[int]) -> pd.DataFrame:
+    """Remove the differences whose either endpoint is an excluded agricultural year.
+    ``d`` is indexed by the later year of each change."""
+    if not exclude:
+        return d
+    bad = [y for y in d.index if y in exclude or (y - 1) in exclude]
+    return d.drop(index=bad)
+
+
 def delta_r(mine: pd.Series, ref: pd.Series, offset: int, lo: int, hi: int,
-            floor: float = FLOOR_HA) -> float:
+            floor: float = FLOOR_HA, exclude: set[int] = frozenset()) -> float:
     """Pearson r between year-to-year changes of log(ours) and log(reference).
 
     Consecutive shared years only, at the given join. Immune to a constant
@@ -138,7 +153,7 @@ def delta_r(mine: pd.Series, ref: pd.Series, offset: int, lo: int, hi: int,
     if len(joined) < 5:
         return np.nan
     consecutive = pd.Series(joined.index, index=joined.index).diff().eq(1)
-    d = np.log(joined).diff()[consecutive.values]
+    d = _drop_excluded(np.log(joined).diff()[consecutive.values].dropna(), set(exclude))
     if len(d) < 4 or d["m"].std() == 0 or d["r"].std() == 0:
         return np.nan
     return round(float(d["m"].corr(d["r"])), 2)
@@ -153,7 +168,8 @@ def shifted_reference(ref: pd.Series, offset: int, shift_from: int) -> pd.Series
 
 
 def delta_r_with_shift(mine: pd.Series, ref: pd.Series, offset: int, lo: int, hi: int,
-                       shift_from: int, rng: np.random.Generator, floor: float = FLOOR_HA) -> dict:
+                       shift_from: int, rng: np.random.Generator, floor: float = FLOOR_HA,
+                       exclude: set[int] = frozenset()) -> dict:
     """delta-r at the rule's join (face value), delta-r with the label shift applied from
     ``shift_from``, and whether the shift helps: a paired bootstrap over the differenced
     years of (r_shift - r_face), significant when its 95% interval excludes zero."""
@@ -165,7 +181,7 @@ def delta_r_with_shift(mine: pd.Series, ref: pd.Series, offset: int, lo: int, hi
     if len(j) < 5:
         return empty
     consecutive = pd.Series(j.index, index=j.index).diff().eq(1)
-    d = np.log(j).diff()[consecutive.values].dropna()
+    d = _drop_excluded(np.log(j).diff()[consecutive.values].dropna(), set(exclude))
     if len(d) < 4:
         return empty
     corr = lambda a, b: float(np.corrcoef(a, b)[0, 1]) if a.std() > 0 and b.std() > 0 else np.nan
@@ -236,7 +252,7 @@ def agreement_bin(v, kind: str) -> str | None:
     return "cvAgree" if v >= a else ("cvPartial" if v >= b else "cvDisagree")
 
 
-def cell(v, kind: str, marker: str | None = None, shifted=None) -> str:
+def cell(v, kind: str, marker: str | None = None, shifted=None, note: str | None = None) -> str:
     """One coloured table cell. A convention marker suppresses the colour. ``shifted`` is
     the value once FAOSTAT's label shift is undone, shown with an asterisk when the shift
     helps significantly; the colour stays that of the face value."""
@@ -246,6 +262,8 @@ def cell(v, kind: str, marker: str | None = None, shifted=None) -> str:
         txt += f"$^{{{marker}}}$"
     if shifted is not None and not _isnan(shifted):
         txt += f" ({shifted:.2f})$^{{*}}$"
+    if note and not _isnan(v):
+        txt += f"$^{{{note}}}$"
     return f"\\cellcolor{{{colour}}}{txt}" if colour else txt
 
 
@@ -265,6 +283,7 @@ def write_national_table(table: pd.DataFrame, path: Path) -> list[dict]:
         f"{BINS_OFFSET[0]:g} / {BINS_OFFSET[1]:g}%; delta-r >= {BINS_DELTA_R[0]} / {BINS_DELTA_R[1]}; "
         f"R^2 >= {BINS_R2[0]} / {BINS_R2[1]}.",
         "% Letters mark unit conventions (no colour): " + "; ".join(f"{k}: {v}" for k, v in CONVENTION_NOTES.items()),
+        f"% {EXCLUSION_NOTE[0]}: {EXCLUSION_NOTE[1]} (colour kept).",
         "% '--' = no series, or fewer than four (five for delta-r) usable shared years.",
         "% Preamble needs \\usepackage[table]{xcolor} (or colortbl) and:",
     ] + [f"%   \\definecolor{{{name}}}{{HTML}}{{{hexv}}}" for name, hexv in COLOR_HEX.items()]
@@ -280,10 +299,12 @@ def write_national_table(table: pd.DataFrame, path: Path) -> list[dict]:
         if all(_isnan(r[col]) for col, _, _ in vals):
             continue
         shifted = r["fao_delta_r_shifted"] if bool(r.get("fao_delta_r_shift_significant", False)) else None
+        note = EXCLUSION_NOTE[0] if r["crop"] in EXCLUDE_FROM_DELTA_R else None
         cells = [cell(r[col], kind, CONVENTIONS.get(key) if key else None,
-                      shifted if col == "fao_delta_r" else None) for col, kind, key in vals]
+                      shifted if col == "fao_delta_r" else None,
+                      note if kind == "delta_r" else None) for col, kind, key in vals]
         lines.append(" & ".join([tex_escape(r["name"])] + cells) + r" \\")
-        drawn.append({"name": r["name"], "group": r["group"], "shifted": shifted,
+        drawn.append({"name": r["name"], "group": r["group"], "shifted": shifted, "note": note,
                       "values": [(r[col], kind, CONVENTIONS.get(key) if key else None) for col, kind, key in vals]})
     path.write_text("\n".join(lines) + "\n")
     return drawn
@@ -305,6 +326,8 @@ def write_preview(drawn: list[dict], path: Path) -> None:
             txt = "--" if _isnan(v) else (f"{v:+.1f}" if kind == "offset" else f"{v:.2f}") + (marker or "")
             if i == 6 and row.get("shifted") is not None:
                 txt += f" ({row['shifted']:.2f})*"
+            if kind == "delta_r" and row.get("note") and not _isnan(v):
+                txt += row["note"]
             t.append(txt)
             b = None if marker else agreement_bin(v, kind)
             c.append("#" + COLOR_HEX[b] if b else "white")
@@ -392,7 +415,8 @@ def main() -> int:
                 "icrisat_prod_offset_pct_ag": (
                     offset_stats(mine_prod, ref_prod, 0, *ICRISAT_WINDOW)["median_pct"]
                     if ("ICRISAT", crop, "prod") not in X.INCOMPARABLE else np.nan),
-                "icrisat_delta_r": delta_r(mine_area, ref_area, 0, *ICRISAT_WINDOW),
+                "icrisat_delta_r": delta_r(mine_area, ref_area, 0, *ICRISAT_WINDOW,
+                                           exclude=EXCLUDE_FROM_DELTA_R.get(crop, set())),
                 "icrisat_district_r2": (round(float(district_r2[SOURCE_TO_SLUG[crop]]), 2)
                                         if crop in SOURCE_TO_SLUG and SOURCE_TO_SLUG[crop] in district_r2 else np.nan),
             })
@@ -426,7 +450,8 @@ def main() -> int:
                             "fao_delta_r_shift_significant"),
                            (lambda t: (t["face"], t["shifted"], t["gain_ci_lo"], t["significant"]))(
                                delta_r_with_shift(mine_area, f_area, off, EARLY[0], ANALYSIS_END,
-                                                  SHIFT_FROM_AG_YEAR, rng) if len(f_area)
+                                                  SHIFT_FROM_AG_YEAR, rng,
+                                                  exclude=EXCLUDE_FROM_DELTA_R.get(crop, set())) if len(f_area)
                                else {"face": np.nan, "shifted": np.nan, "gain_ci_lo": np.nan, "significant": False}))),
                 "fao_area_offset_pct_early": lvl_e["median_pct"],
                 "fao_area_offset_pct_late": lvl_l["median_pct"],
@@ -520,6 +545,7 @@ def main() -> int:
                                          "gain_ci_lo": r["fao_delta_r_shift_gain_ci_lo"]}
                             for r in rows if r.get("fao_delta_r_shift_significant")},
         "conventions": CONVENTION_NOTES,
+        "delta_r_excluded_years": {k: sorted(v) for k, v in EXCLUDE_FROM_DELTA_R.items()},
         "season_offset_to_harvest_year": SEASON_OFFSET,
         "n_crops": int(len(table)),
         "n_with_icrisat": int(table["icrisat_n_years"].notna().sum()),
