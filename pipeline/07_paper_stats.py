@@ -1,0 +1,483 @@
+"""Stage 07 — generate the manuscript's numbers from the data, and check the typed ones.
+
+This stage generates every number reported in the paper. It computes what the pipeline can compute, writes
+LaTeX macros, and reports each value against what the manuscript currently claims.
+
+    \\input{stats.tex}  in the preamble, then write
+    \\NterritorialChanges territorial changes
+
+**It reports; it does not edit the paper.** A disagreement is printed, not fixed.
+
+WHAT IT CANNOT YET COMPUTE
+--------------------------
+Some manuscript numbers need analyses this pipeline does not run — the
+name-matching misattribution figure and the BEAST breakpoint results. Those are
+listed in UNRESOLVED below rather than silently omitted, so the coverage report
+shows the gap instead of implying full coverage.
+
+OUTPUTS
+-------
+  out/stats.tex       the macros
+  out/crop_table.tex  the appendix crop table, generated from the crosswalk
+
+    python pipeline/07_paper_stats.py
+    python pipeline/07_paper_stats.py --tex out/stats.tex
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _paths import record, require, reset_stage, resolve_root  # noqa: E402
+from _window import (BASE_YEAR, PUB_END, PUB_START, RELEASE_END, RELEASE_START,  # noqa: E402
+                     in_window, label)
+
+#: Event types that move LAND between districts, as opposed to renaming one or
+#: changing where it sits in the hierarchy. The manuscript counts these separately.
+TERRITORIAL = {"Split", "Merge", "Redistribute"}
+
+#: The shapefile's vintage window. NOT the publication window, and the difference
+#: is deliberate — see the note at the counting site in compute().
+SHAPEFILE_VINTAGE = (1997, 2023)
+
+
+def _fmt(value) -> str:
+    r"""Format a number for console display, with thousands separators.
+
+    Years are excluded: \NstatYearFirst should read 1997, not 1,997. The range
+    test is how a year is told apart from a count, since both are plain ints.
+    """
+    if isinstance(value, int) and not (1900 <= value <= 2100):
+        return f"{value:,}"
+    return str(value)
+
+
+#: Quantities the pipeline cannot yet produce, and why. Listed so the coverage
+#: report shows the gap instead of implying full coverage.
+#:
+#: EMPTY as of 2026-09-03, and that is the finished state: every quantity the
+#: manuscript states now has a macro computed from pipeline output. Keep the list
+#: and the reporting around it — a future claim that cannot be derived belongs
+#: here rather than being quietly left out of the comparison.
+UNRESOLVED: list[tuple[str, str, str, str]] = []
+
+
+def compute(root: Path, layout: str, out: Path) -> list[dict]:
+    """Return one row per quantity: macro name, computed value, paper's claim, how."""
+    # Read the administrative sources and this pipeline's own outputs. dtype=str on
+    # the lineage ids keeps their leading zeros.
+    lineage = pd.read_excel(require("lineage_adm2", root, layout),
+                            dtype={"PARENT_ID": str, "CHILD_ID": str})
+    state_lineage = pd.read_excel(require("lineage_adm1", root, layout))
+    name_changes = pd.read_excel(require("name_change_log", root, layout))
+    snapshots = pd.read_csv(out / "03_admin_snapshots.csv", dtype=str)
+    stats = pd.read_csv(out / "04_crop_stats_with_ids.csv", low_memory=False)
+    long_form = pd.read_csv(out / "05_model_inputs/crop_stats_long.csv")
+
+    # Stages 08 and 09 are analyses rather than products, so they run separately
+    # and may not have been executed. Absent is not the same as zero: skip their
+    # macros rather than emit a wrong number, exactly as the crop table does.
+    def _numbers(rel: str) -> dict:
+        path = out / rel / "numbers.json"
+        return json.loads(path.read_text()) if path.exists() else {}
+
+    misattrib = _numbers("08_misattribution")
+    breakpoints = _numbers("09_breakpoint_attribution")
+
+    def _figure_numbers(rel: str) -> dict:
+        path = out / "figures" / rel
+        return json.loads(path.read_text()) if path.exists() else {}
+
+    # fig04 writes its own count. Read it rather than re-walking the name-keeper
+    # chains here: two implementations of the same definition is how they drift.
+    split_map = _figure_numbers("fig04_split_overview_numbers.json")
+    amritsar = _figure_numbers("fig01_case_study_numbers.json").get("Amritsar", {})
+    enrichment = _figure_numbers("fig08_breakpoint_enrichment/fig08_enrichment_numbers.json")
+
+    # The released product: the package's long form from stage 06, trimmed to the
+    # release window by construction. Late-reporting rows are excluded from the
+    # completeness share because their completeness columns are NA by design.
+    stabilized = pd.read_csv(out / "06_stabilized/stats_aggregated.csv", low_memory=False)
+    late = stabilized["late_reporting"].astype(str).str.lower().eq("true")
+    is_yield = stabilized["variable"].str.endswith("_yield_mt_ha")
+    live_extensive = stabilized[~late & ~is_yield]
+    incomplete_share = round(
+        100 * (~live_extensive["complete"].astype(str).str.lower().eq("true")).mean(), 2)
+    stable_geojson = out / "06_stabilized" / f"stable_{BASE_YEAR}.geojson"
+    n_stable_polygons = (len(json.loads(stable_geojson.read_text())["features"])
+                         if stable_geojson.exists() else None)
+
+    # The relationship-table validator's findings, straight from the package.
+    try:
+        from stablebound import Lineage
+        lineage_findings = list(Lineage("IN").validation_issues)
+        n_findings = len(lineage_findings)
+        n_findings_error = sum(1 for i in lineage_findings if i.severity == "error")
+        n_findings_warning = sum(1 for i in lineage_findings if i.severity == "warning")
+    except Exception:  # pragma: no cover - package absent
+        n_findings = n_findings_error = n_findings_warning = None
+
+    released = long_form[long_form.year.between(RELEASE_START, RELEASE_END)]
+
+    # The manuscript's headline "1030 changes" is the sum of four different things,
+    # counted from three different files. Keeping them as separate variables is
+    # what makes that sum auditable.
+    n_district_territorial = int(lineage.EVENT_TYPE.isin(TERRITORIAL).sum())
+    n_state_territorial = int(state_lineage.EVENT_TYPE.isin(TERRITORIAL).sum())
+    n_hierarchy_changes = int((lineage.EVENT_TYPE == "Coarse").sum())
+    n_renames = len(name_changes)
+
+    units_per_year = snapshots.groupby("YEAR").ADM2_ID.nunique()
+    long_form_in_window = long_form[in_window(long_form.year)]
+
+    # Districts where a split produced a child that kept the parent's name — the
+    # case that makes naive name-matching silently wrong.
+    splits = lineage[lineage.EVENT_TYPE == "Split"]
+    kept_parent_name = splits[
+        splits.PARENT_NAME.astype(str).str.strip().str.lower()
+        == splits.CHILD_NAME.astype(str).str.strip().str.lower()]
+    # NOT the publication window. This counts LINEAGE EVENTS against the shipped
+    # shapefile's 2023/24 vintage, so it is pinned to the shapefile, not to which
+    # years of statistics we release. Same distinction as fig04's WINDOW_END.
+    kept_name_in_vintage = kept_parent_name[
+        (kept_parent_name.EVENT_YEAR >= SHAPEFILE_VINTAGE[0])
+        & (kept_parent_name.EVENT_YEAR <= SHAPEFILE_VINTAGE[1])]
+
+    # (macro name, computed value, what the paper says, how it was derived).
+    # "-" as the claim means the paper does not state it, so nothing is compared.
+    # The "paper says" column records what the submitted manuscript states.
+    # Against an earlier draft every one of these read NO, which is the point. "-" means the paper
+    # states the quantity only through its macro, so there is nothing to compare.
+    quantities = [
+        ("NterritorialChanges", n_district_territorial + n_state_territorial, "734",
+         "ADM2 territorial + ADM1 territorial"),
+        ("NhierarchyChanges", n_hierarchy_changes, "247", "ADM2 Coarse events"),
+        ("NnameChanges", n_renames, "50", "rows in the name-change log"),
+        ("NtotalChanges",
+         n_district_territorial + n_state_territorial + n_hierarchy_changes + n_renames,
+         "1031", "sum of the above"),
+        ("Ncrops", int(stats["Source crop"].nunique()), "50", "distinct Source crop"),
+        ("NcropCodes", int(stats["Crop"].nunique()), "51",
+         "distinct CPCv2 codes (Other Pulses carries one per season)"),
+        # Three different quantities, and the manuscript needs the first two. The
+        # release is trimmed to RELEASE_START-RELEASE_END; the analysis window is
+        # what the figures and validation numbers are computed over; stage 05's
+        # long form is internal and carries every published year.
+        ("NstatRecords", len(released), "-",
+         f"long-form area+production rows in the RELEASED dataset, "
+         f"{RELEASE_START}-{RELEASE_END}"),
+        ("NstatRecordsAnalysis", len(long_form_in_window), "-",
+         f"long-form rows in the ANALYSIS window, {label()}"),
+        ("NstatRecordsInternal", len(long_form), "-",
+         f"stage 05's internal long form, {int(long_form.year.min())}-"
+         f"{int(long_form.year.max())} (not released)"),
+        ("NstabilizedRows", int((~is_yield).sum()), "-",
+         "area+production rows in the stabilized product (stats_aggregated.csv)"),
+        ("NyieldRows", int(is_yield.sum()), "-",
+         "yield rows in the stabilized product, one per cell where at least one "
+         "district reported both production and area"),
+        ("NlateReportingRows", int(late.sum()), "-",
+         "stabilized rows flagged late_reporting (filed under the reporting unit)"),
+        ("NlateReportingUnits", int(stabilized.loc[late, "stable_id"].nunique()), "-",
+         "distinct reporting units behind the late_reporting rows"),
+        ("PctIncomplete", incomplete_share, "-",
+         "share of non-late area/production rows with complete = False"),
+        ("NstableGroupsWithData", int(stabilized.loc[~late, "stable_id"].nunique()), "-",
+         f"stable polygons carrying statistics on the {BASE_YEAR} product"),
+        ("NstablePolygonsBase", n_stable_polygons, "-",
+         f"polygons in stable_{BASE_YEAR}.geojson (matched + unmatched sentinels)"),
+        ("NbaselineUnits", int(units_per_year.get("1991", 0)), "467",
+         "districts in the 1991 baseline (the 1991 snapshot)"),
+        # The snapshot AFTER the 1991 events, per the year+1 convention: a change
+        # dated 1991 is in force from 1992.
+        ("NdistrictsAfterNinetyOne", int(units_per_year.get("1992", 0)), "478",
+         "snapshot AFTER the 1991 events (year+1 convention)"),
+        ("NdistrictsTwoThousandOne", int(units_per_year.get("2001", 0)), "592",
+         "districts in the 2001 snapshot (as of 1 January 2001)"),
+        ("NdistrictsTwoThousandTwo", int(units_per_year.get("2002", 0)), "599",
+         "districts in the 2002 snapshot (after the 2001 events)"),
+        ("NdistrictsTwentyEleven", int(units_per_year.get("2011", 0)), "641",
+         "districts in the 2011 snapshot"),
+        ("NdistrictsTwentyTwelve", int(units_per_year.get("2012", 0)), "646",
+         "districts in the 2012 snapshot (after the 2011 events)"),
+        ("NdistrictsTwentyTwentyOne", int(units_per_year.get("2021", 0)), "736",
+         "districts in the 2021 snapshot"),
+        ("NdistrictsTwentyTwentyFour", int(units_per_year.get("2024", 0)), "785",
+         "districts in the 2024 snapshot (the shapefile's vintage)"),
+        ("NdistrictsTwentyTwentyFive", int(units_per_year.get("2025", 0)), "778",
+         "districts in the 2025 snapshot"),
+        ("NsameNameSplits", int(kept_name_in_vintage.CHILD_ID.nunique()), "-",
+         "splits 1997-2023 whose child kept the parent name; counted on LINEAGE "
+         "events, so it differs from NsplitKeepingParentName, which counts modern "
+         "districts in the shipped shapefile"),
+        ("NdataYearFirst", RELEASE_START, str(RELEASE_START),
+         "first year of the released dataset"),
+        ("NdataYearLast", RELEASE_END, str(RELEASE_END),
+         "last year of the released dataset"),
+        ("NsourceYearLast", int(stats.Year.max()), "-",
+         "last harvest year the sources publish (excluded from the release)"),
+        ("NstatYearFirst", PUB_START, str(PUB_START),
+         "first year of the analysis window"),
+        ("NstatYearLast", PUB_END, str(PUB_END), "last year of the analysis window"),
+        ("NlineageYearFirst", int(lineage.EVENT_YEAR.min()), "1991",
+         "first lineage event year"),
+        # The paper's "1991-2025" is the relationship table's COVERAGE window, not
+        # its event range: the last recorded event is 2024 and 2025 is the state
+        # carried forward. Different quantities, so this one is not compared.
+        ("NlineageEventYearLast", int(lineage.EVENT_YEAR.max()), "-",
+         "last lineage event year"),
+        ("NlineageCoverageLast", 2025, "2025", "relationship table coverage end"),
+    ]
+
+    if n_findings is not None:
+        quantities += [
+            ("NlineageFindings", n_findings, "45",
+             "validate_lineage findings on the bundled India table (all informational)"),
+            ("NlineageErrors", n_findings_error, "0", "of which error severity"),
+            ("NlineageWarnings", n_findings_warning, "0", "of which warning severity"),
+        ]
+
+    # Stage 08 -- naive name-matching against a modern shapefile. The figures
+    # moved when the duplicate-id gate was enforced: with two features sharing
+    # one id, one district's area was counted against another's lineage.
+    if misattrib:
+        quantities += [
+            ("MisattributedArea", misattrib["pct_headline"], "28.55%",
+             "stage 08: (misattributed + unmatchable) share of land area at 1997"),
+            ("MisattributedOnly", misattrib["pct_misattributed"], "24.72%",
+             "stage 08: misattributed share of land area at 1997"),
+            ("UnmatchedArea", misattrib["pct_unmatched"], "3.82%",
+             "stage 08: unmatchable share of land area at 1997"),
+        ]
+
+    # fig01 -- the Amritsar case study: log-detrended residual sigma of the
+    # name-matched and stable series, and the inflation the split causes.
+    if amritsar:
+        m = amritsar["metrics"]
+        quantities += [
+            ("AmritsarAreaInflationPct", round(m["area"]["inflation_pct"]), "-",
+             "fig01: area residual sigma inflation, name-matched vs stable (%)"),
+            ("AmritsarProductionInflationPct", round(m["production"]["inflation_pct"]), "-",
+             "fig01: production residual sigma inflation (%)"),
+            ("AmritsarYieldInflationPct", round(m["yield"]["inflation_pct"], 1), "-",
+             "fig01: yield residual sigma inflation (%)"),
+            ("AmritsarSigmaAreaNaive", m["area"]["sigma_naive"], "-", "fig01"),
+            ("AmritsarSigmaAreaStable", m["area"]["sigma_stable"], "-", "fig01"),
+            ("AmritsarSigmaProdNaive", m["production"]["sigma_naive"], "-", "fig01"),
+            ("AmritsarSigmaProdStable", m["production"]["sigma_stable"], "-", "fig01"),
+        ]
+
+    # fig04 -- modern districts whose name survived a split, so name-matching
+    # silently attaches a parent's statistics to a smaller successor.
+    if split_map:
+        quantities += [
+            ("NsplitKeepingParentName", split_map["kept_parent_name"], "206",
+             "fig04: modern districts that kept a parent name through a split, "
+             f"{split_map['window'][0]}-{split_map['window'][1]}"),
+            ("NsplitKeepingParentNameSerial", split_map["kept_parent_name_serial"], "-",
+             "fig04: of those, districts that did it more than once"),
+        ]
+
+    # Stage 09 -- BEAST breakpoints, naive vs stable. Only meaningful from
+    # SEEDED posteriors: unseeded, every count here is one draw of many.
+    if breakpoints and breakpoints.get("posteriors_seeded"):
+        quantities += [
+            ("BreakpointReduction", breakpoints["pct_fixed"], "-",
+             "stage 09: share of naive-flagged breakpoints removed by stabilization"),
+            ("BreakpointsFound", breakpoints["naive_flagged"], "-",
+             "stage 09: high-confidence breakpoints under naive name-matching"),
+            ("BreakpointsRemaining", breakpoints["still_flagged_under_stable"], "-",
+             "stage 09: breakpoints still flagged after stabilization"),
+            ("BreakpointsFixed", breakpoints["fixed_by_stable"], "-",
+             "stage 09: naive-flagged breakpoints absent under stabilization"),
+            ("BreakpointEventCropPairs", breakpoints["n_event_crop_pairs"], "-",
+             "stage 09: (event, crop) pairs evaluated"),
+            ("BreakpointPnaive", breakpoints["p_naive_flagged_pct"], "-",
+             "stage 09: share of event-crop pairs flagged under name matching (%)"),
+            ("BreakpointPstable", breakpoints["p_stable_flagged_pct"], "-",
+             "stage 09: share of event-crop pairs flagged under stabilization (%)"),
+            ("BreakpointSeed", breakpoints["posteriors_mcmc_seed"], "-",
+             "BEAST MCMC seed the posteriors were generated with"),
+        ]
+
+    # fig08 -- breakpoint-rate enrichment at boundary changes vs background.
+    if enrichment:
+        quantities += [
+            ("EnrichmentNaive", round(enrichment["naive_enrichment_at_0_9"], 2), "-",
+             "fig08: breakpoint rate at events / background, name matching, tau=0.9"),
+            ("EnrichmentStable", round(enrichment["stable_enrichment_at_0_9"], 2), "-",
+             "fig08: same under the stable boundary, tau=0.9"),
+            ("EnrichmentNaiveMaxTau", round(enrichment["naive_enrichment_at_max_tau"], 2), "-",
+             f"fig08: name matching at tau={enrichment['thresholds'][-1]}"),
+        ]
+
+    reported = []
+    for macro, value, claimed, how in quantities:
+        # Strip the thousands separator before comparing: the paper writes
+        # "726,077" and the computed value is an int.
+        claimed_digits = claimed.replace(",", "")
+        if claimed.endswith("%"):
+            # Compare at the precision the paper states: it writes 31.3%, we
+            # compute 28.55%, and that disagreement is the entire point of this
+            # file. Treating a percentage as "not comparable" would hide it.
+            try:
+                claimed_pct = float(claimed.rstrip("%"))
+                decimals = len(claimed.rstrip("%").partition(".")[2])
+                agrees = round(float(value), decimals) == claimed_pct
+            except ValueError:
+                agrees = None
+        else:
+            agrees = (claimed_digits.isdigit() and int(claimed_digits) == value)
+        reported.append({"macro": macro, "value": value, "claimed": claimed,
+                         # None, not False, where the paper states nothing —
+                         # "not compared" and "disagrees" must not look alike.
+                         "agrees": (agrees if (claimed_digits.isdigit()
+                                                or claimed.endswith("%")) else None),
+                         "how": how})
+    return reported
+
+
+def write_tex(rows: list[dict], path: Path) -> None:
+    """Write the macro definitions, one per computed quantity."""
+    lines = [
+        "% Generated by pipeline/07_paper_stats.py -- do not edit by hand.",
+        "% Every number here comes from the pipeline outputs. Use the macros in",
+        "% the manuscript so a value cannot drift between the text and the data.",
+        "%",
+        "% \\input{stats.tex} in the preamble, then write e.g.",
+        "%   \\NterritorialChanges territorial changes",
+        "",
+    ]
+    # Raw digits, no thousands separators. The manuscript uses both styles --
+    # "1030 individual boundary changes" in the text, "726,077" in the abstract -- so
+    # no single rendering is right for every site, and a comma inside a macro
+    # breaks \num{} if siunitx is ever used. Formatting stays the author's choice.
+    for row in rows:
+        value = row["value"]
+        # Percentages and ratios are written with the precision the paper needs;
+        # counts and years as plain integers.
+        if isinstance(value, float):
+            value = f"{value:.2f}".rstrip("0").rstrip(".") if abs(value) >= 1 else f"{value:.4g}"
+        lines.append(f"\\newcommand{{\\{row['macro']}}}{{{value}}}%  {row['how']}")
+
+    # Emit the gaps as LaTeX comments in the same file, so someone reading
+    # stats.tex sees what it does NOT cover without going back to the source.
+    lines += ["", "% Not yet derivable from this pipeline:"]
+    for macro, claimed, where, why in UNRESOLVED:
+        lines.append(f"%   \\{macro:<24} paper says {claimed:<8} ({where}) -- {why}")
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n")
+
+
+#: LaTeX special characters that appear in DES crop names ("Rapeseed &Mustard").
+_TEX_ESCAPES = {"&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_"}
+
+
+def _escape_tex(value: object) -> str:
+    """Escape the characters LaTeX would otherwise interpret as markup."""
+    return "".join(_TEX_ESCAPES.get(character, character) for character in str(value))
+
+
+def write_crop_table(root: Path, layout: str, out: Path, coded_stats: Path) -> int:
+    """Generate `tab:crop_names` from the crosswalk, for \\input into the appendix.
+
+    The manuscript's table is currently maintained by hand, and
+    `india_temp/apply_cpcv2.py` builds its code mapping by PARSING that table — a
+    dependency that runs backwards, since the paper should follow the data. This
+    generates the table from the pinned crosswalk instead, restricted to crops the
+    shipped statistics actually contain, so it cannot drift from the product.
+
+    Returns the number of rows written.
+    """
+    crosswalk = pd.read_csv(require("crop_codes", root, layout, what="CPCv2 crosswalk"))
+    # Restrict to crops actually present, so the appendix cannot advertise a crop
+    # the dataset does not carry.
+    crops_present = set(pd.read_csv(coded_stats, low_memory=False,
+                                    usecols=["Source crop"])["Source crop"])
+
+    # One row per CODE actually used. Other Pulses contributes two — Kharif and
+    # Rabi carry different codes — which is why the row count exceeds the crop count.
+    table_rows = (crosswalk[crosswalk["Source crop"].isin(crops_present)]
+                  .drop_duplicates("Crop")
+                  .sort_values(["db_name", "Crop"]))
+    body = [
+        f"{_escape_tex(row.db_name)} & {_escape_tex(row.english)} & "
+        f"\\texttt{{{_escape_tex(row.Crop)}}} & {_escape_tex(row.cpcv2_name)} \\\\"
+        for row in table_rows.itertuples()
+    ]
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        "% Generated by pipeline/07_paper_stats.py from the pinned CPCv2 crosswalk.\n"
+        "% Do not edit by hand. \\input this between the longtable header and \\end{longtable}\n"
+        f"% {len(table_rows)} rows covering {len(crops_present)} crops; 'Other Pulses' carries a\n"
+        "% separate code per season, so rows exceed crops by one.\n"
+        + "\n".join(body) + "\n")
+    return len(table_rows)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--data-root")
+    parser.add_argument("--out-dir", default="out")
+    parser.add_argument("--tex", default="out/stats.tex")
+    parser.add_argument("--manifest", default="out/manifest.json")
+    parser.add_argument("--crop-table", default="out/crop_table.tex")
+    args = parser.parse_args()
+    reset_stage(args.manifest, "07_paper_stats")
+
+    root, layout = resolve_root(args.data_root)
+    out_dir = Path(args.out_dir)
+    rows = compute(root, layout, out_dir)
+
+    # Print the comparison table. This is the part a person reads: three columns,
+    # so a disagreement is visible next to both values rather than as a diff.
+    print(f"{'macro':<30}{'pipeline':>12}   {'paper':<14} agrees")
+    print("-" * 74)
+    n_disagreeing = 0
+    for row in rows:
+        if row["agrees"] is None:
+            verdict = "n/a"          # the paper does not state this one
+        elif row["agrees"]:
+            verdict = "yes"
+        else:
+            verdict = "NO"
+            n_disagreeing += 1
+        print(f"{row['macro']:<30}{_fmt(row['value']):>12}   {row['claimed']:<14} {verdict}")
+
+    print()
+    print(f"{len(rows)} quantities computed, {n_disagreeing} disagree with the manuscript.")
+    if UNRESOLVED:
+        print(f"{len(UNRESOLVED)} further quantities are not yet derivable:")
+        for macro, claimed, _where, why in UNRESOLVED:
+            print(f"  {macro:<24} paper says {claimed:<8} — {why}")
+    else:
+        print("Every quantity the manuscript states is derived from pipeline output.")
+
+    tex_path = Path(args.tex)
+    write_tex(rows, tex_path)
+    record(tex_path, args.manifest, stage="07_paper_stats")
+    print(f"\nwrote {tex_path}")
+
+    # The crop table needs stage 02b's output. Skip rather than fail if it is
+    # absent — the macros above are still worth having on their own.
+    coded_stats = out_dir / "02b_crop_stats_coded.csv"
+    if coded_stats.exists():
+        crop_table_path = Path(args.crop_table)
+        n_table_rows = write_crop_table(root, layout, crop_table_path, coded_stats)
+        record(crop_table_path, args.manifest, stage="07_paper_stats")
+        print(f"wrote {crop_table_path}  ({n_table_rows} rows)")
+    else:
+        print(f"skipped the crop table: {coded_stats} not found (run stage 02b)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

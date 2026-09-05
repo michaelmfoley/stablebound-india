@@ -1,0 +1,122 @@
+{
+  "checksums": {
+    "01_crop_stats_parsed.csv": {
+      "bytes": 107308607,
+      "sha256": "353ee103370d26461ebc2b568374543b3a9421dd5864220da804d5dae5e65d3b"
+    },
+    "02_crop_stats_merged.csv": {
+      "bytes": 109797497,
+      "sha256": "e1c7d55cc22bb15c2270151375d1135169c2a06da1ee2123a8d4b4fc04989c42"
+    },
+    "02b_crop_stats_coded.csv": {
+      "bytes": 112800999,
+      "sha256": "c53802b2335f0ae470feb534b800139fb1ff040c6458ed53f982c00b31bfa466"
+    },
+    "03_admin_snapshots.csv": {
+      "bytes": 1205223,
+      "sha256": "95e4002ee1152916831123cc8a0b0ab94e801ab8486d7fdeaebd8e2ea87d2e71"
+    },
+    "04_crop_stats_with_ids.csv": {
+      "bytes": 122587963,
+      "sha256": "9aeb43cba735e1ba3f927e91ebc2c148e5d6da72d2e61a305d0873bd963936cd"
+    },
+    "04_matching/match_log.csv": {
+      "bytes": 1330847,
+      "sha256": "806682e9e3f24f7f0c0605a64728b8b37c69b74800c3c42baf969eee785b9588"
+    },
+    "04_matching/unmatched.csv": {
+      "bytes": 54,
+      "sha256": "af83a974e1115421fd6b065cb2026b6357063b6b961fa1dd993d02ca3fb2504e"
+    },
+    "05_model_inputs/crop_lookup.csv": {
+      "bytes": 7796,
+      "sha256": "eb0262398309caca79b922c7115487a1d81924463b50d4e3cf3519de3e4270c0"
+    },
+    "05_model_inputs/crop_stats_long.csv": {
+      "bytes": 39196028,
+      "sha256": "e21447d4852222940981a52db10f4a01ef1cfbb1718c7eae517277584da6371f"
+    },
+    "05_model_inputs/dropped_whole_year.csv": {
+      "bytes": 31770,
+      "sha256": "7520dcbcfecc8215b6f660bfba98c82fc2d5770e8f3dae088c1ca9bd88829af6"
+    },
+    "06_stabilized/crop_stats_stabilized.csv": {
+      "bytes": 103122204,
+      "sha256": "478c9423eb8ba1d7022bac8bdfe1c401155c799e372c64cfc5a78200881b9b30"
+    },
+    "06_stabilized/crop_stats_stabilized_wide.csv": {
+      "bytes": 28896748,
+      "sha256": "c81558f1b8170e663d4b6b7cf93022aff0ccbcb778485f41c01e9820e2ab60bb"
+    },
+    "06_stabilized/stats_aggregated.csv": {
+      "bytes": 77940215,
+      "sha256": "d689d89760a178f39960a6c9089b2c2191385ad241eb24e4b55d13e666a1a5fe"
+    }
+  },
+  "invariants": {
+    "analysis_window_records": {
+      "means": "the 1998-2022 analysis window changed size; every validation figure is computed over this subset",
+      "value": 701753
+    },
+    "area_in_wrong_stable_group_km2": {
+      "means": "geometry regression: polygons are dissolving into the WRONG stable group again. Was 11,738 km2 (0.37%) before stablebound issue #7 was fixed; anything above 0 undoes that fix",
+      "value": 0.0
+    },
+    "distinct_crops": {
+      "means": "the CPCv2 merge in stage 02b now keeps a different number of crops; check 02b_crop_codes/conflicts.csv",
+      "value": 50
+    },
+    "distinct_unit_ids": {
+      "means": "stage 04 resolved a different set of districts; check 04_matching/unmatched.csv for newly-dropped names",
+      "value": 990
+    },
+    "internal_long_form_records": {
+      "means": "stage 05's internal long form (all published harvest years, including the excluded 2023-24) changed size",
+      "value": 746866
+    },
+    "median_rice_yield_2022_mt_ha": {
+      "means": "the matched-constituent yield rule changed, or the rice production/area pairing did; ~3 MT/ha is milled rice",
+      "value": 2.693172232636432
+    },
+    "n_violating_ids": {
+      "means": "shapefile ids the lineage disagrees with. Was 13 before stablebound issue #4 was fixed; above 0 means a homonym or a vintage mismatch has returned",
+      "value": 0
+    },
+    "national_kharif_rice_2022_Mha": {
+      "means": "the pre-break Kharif rice level; paired with the 2023 value it documents the definitional jump users must be warned about",
+      "value": 28.64952169
+    },
+    "national_kharif_rice_2023_Mha": {
+      "means": "the post-break Kharif rice level. The 2022->2023 jump is DEFINITIONAL, not agronomic -- see the 2023 season break note",
+      "value": 40.72864921
+    },
+    "national_rice_area_2013_Mha": {
+      "means": "the Odisha ag2012 defect must remain VISIBLE at ~51.6. If this dropped to ~44, someone has silently repaired source data, which the no-imputation policy forbids",
+      "value": 51.7636812
+    },
+    "national_rice_area_2023_Mha": {
+      "means": "THE WINTER CONVENTION TEST. ~48 is correct. Near 61 means the Winter season has been shifted to harvest year Y+1 in pipeline/_standardize.py::get_period_dates",
+      "value": 48.05627458
+    },
+    "released_records": {
+      "means": "the size of the released dataset (1997-2022) changed; the manuscript quotes this number (NstatRecords) in the abstract",
+      "value": 713437
+    },
+    "stabilized_records": {
+      "means": "the harmonized long-form product changed size",
+      "value": 800330
+    },
+    "stable_ids": {
+      "means": "the harmonization in stage 06 built a different number of stable groups; every map figure depends on these",
+      "value": 477
+    },
+    "unmatched_triples": {
+      "means": "stage 04 failed to resolve a different number of (state, district, year) triples -- if this ROSE, district data is being dropped that was previously kept",
+      "value": 0
+    },
+    "yield_rows": {
+      "means": "the number of stable-polygon yield rows changed; yield is computed from districts reporting both production and area (stablebound v0.1.4), so this moves only when that pairing does",
+      "value": 265743
+    }
+  }
+}

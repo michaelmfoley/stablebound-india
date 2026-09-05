@@ -1,0 +1,357 @@
+# stablebound-india
+
+Code to reproduce *"StableBound: Stabilizing Administrative Statistics Across Changing Boundaries, with a District Crop Record and Administrative Lineage for India"* (Foley et al., *Earth System Science Data*, in review) —
+the statistics, the stable boundaries, every figure in the manuscript, and the
+interactive viewer.
+
+The dataset itself is archived on Zenodo at https://doi.org/10.5281/zenodo.21653283. The
+[`stablebound`](https://github.com/michaelmfoley/stablebound) package is a separate
+repository. This one is the analysis that uses it.
+
+---
+
+## Quick start
+
+```bash
+conda env create -f environment.yml
+conda activate stablebound-india
+
+make data-root DATA=/path/to/deposit                # once per clone: where the Zenodo download is
+make all                                            # harmonised statistics + figures
+make viewer                                         # the interactive explorer
+```
+
+`make data-root` records the path in a gitignored `.data_root`, which every stage,
+make target and notebook kernel reads. It replaces the old `export
+STABLEBOUND_INDIA_DATA=...`, which still works and takes precedence when set, but
+which a Jupyter kernel started from an IDE never sees. `make help` lists every target.
+
+**If you have not used this dataset before, read
+[`docs/RUNNING.md`](docs/RUNNING.md) first.** It explains what the data is, how to read a
+row, and the handful of properties of the source that will otherwise mislead you. Then
+[`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) shows, in runnable cells, how to load
+the product and build the usual plots and series (one crop-year, national and state series
+by season, one district's history, yield).
+
+Nothing needs a Google Drive mount or a checkout of any other repository.
+
+`environment.yml` installs `stablebound` from a tagged git URL (`v0.1.5`). A
+built wheel and sdist of the same release are also in the Zenodo deposit.
+
+If an input is missing, the error names the logical input, the data root it looked under,
+and the environment variable to set — not the line that crashed.
+
+## What ships where, and why
+
+Three pieces, deliberately separated.
+
+| | size | contents |
+|---|---|---|
+| **this repo** | ~27 MB | all code, plus the two data files a figure needs to draw a map |
+| **Zenodo deposit** | ~1.1 GB | the raw Ministry tables, the derived intermediates, the published products, and the ICRISAT extension |
+| **`stablebound`** | — | the boundary package, a separate dependency |
+
+**In the repo**, because they are small and remove a download from the critical
+path: `data/India_modern_with_ids.geojson` (6.9 MB, derived from Geolocet district
+boundaries and redistributed with their permission; see `data/README.md`) and
+`upag_stats/` (18 MB). Because the shapefile is here,
+`figures/fig02_data_summary.py` and `figures/fig04_split_overview_map.py` redraw
+their maps from a bare clone with **no environment variable and no download**.
+
+**In the deposit**, roughly half raw inputs and half derived intermediates:
+
+```
+raw/                     12 .xls crop families + the DES 2021-24 workbook
+products/                the published outputs: the stabilized statistics in tidy
+                         (crop_stats_stabilized.csv) and wide form, one stable
+                         boundary per base year 1997-2022, the remap, the
+                         completeness report, the name history, and the modern
+                         shapefile; products/icrisat_extension/ carries the
+                         ICRISAT-frame extension, its metrics and metadata
+intermediates/           lineage, baseline, name changes, crop crosswalk,
+                         ICRISAT + FAOSTAT reference tables, the admin snapshots,
+                         the matcher's log/unmatched/code map (04_matching/), and
+                         the two large derived CSVs (02_crop_stats_merged,
+                         04_..._with_ids), both cut at harvest year 2022
+adaptive/                adaptive-coarsening outputs
+posteriors/              the two BEAST breakpoint files the figures read
+```
+
+Total about 1.1 GB (`package_deposit.py --dry-run`). Nothing in the deposit carries a
+2023 or 2024 statistic (see "What is released" below).
+
+The deposit carries **both** the raw inputs and the intermediates those inputs
+regenerate — about 213 MB of deliberate redundancy. That is a choice, not an
+oversight: it lets `make all` finish in about a minute instead of rebuilding from
+raw for ten. `make all-from-raw` verifies the redundant half actually reproduces,
+and it does, byte for byte. Build a smaller deposit with
+`python package_deposit.py --out DIR --skip-raw` (~720 MB), which supports
+`make all` but not `make all-from-raw`.
+
+**What needs the deposit:** the pipeline itself, and the figures and analyses that
+read ICRISAT, FAOSTAT or the BEAST posteriors (`fig06`, `fig08`,
+`breakpoint_attribution`, and the three cross-validation notebooks). They fail
+with an error naming the environment variable to set, not a stack trace.
+
+`fig06` also reads `out/cross_validation/faostat_label_shift.json` (written under
+`out/` by `make all`), which
+`analysis/faostat_year_alignment.py` writes (the crops whose FAOSTAT year label
+runs a year later than our harvest year). `make notebooks` runs the analysis
+notebooks first; run fig06 alone before that file exists and its national grids
+are drawn without the dagger marks, with a printed note.
+
+**Turning lines on and off.** Every notebook declares its drawn series once, in
+its "Parameters you may want to change" cell, as a `LINES` dict of
+`_plot_config.Line` objects, and draws through them. To hide a line everywhere
+that notebook draws it, or to restyle it, edit that one entry, or do it in any
+later cell and re-run the plotting cell:
+
+```python
+LINES['faostat'].show = False      # drop FAOSTAT from every panel and the legend
+LINES['ours'].lw = 2.0             # thicker black line
+LINES['icrisat'].marker = 's'      # squares instead of circles
+```
+
+The parameters cell prints the table of lines a notebook has. A hidden line
+leaves the legend, the y-axis refits to what is still shown, and `save_figure`
+prints `hidden lines: ...` so a saved figure never omits a series silently. The
+10% reference bar in the comparison grids is keyed to the data, not to what is
+drawn, so it does not move when a line is hidden. Which crops or seasons a
+figure draws is still the list knob next to `LINES` (`CROPS`, `TOP_N`, ...);
+`LINES` decides how each is drawn. Maps and the network figure are not lines;
+their optional overlays have a `SHOW_*` switch beside `LINES`.
+`tests/test_lines.py` fails if a notebook draws data with a bare `ax.plot`
+again, and `tests/snapshot_figures.py` (see its docstring) proves a change to
+the plotting code moved no pixel and no number.
+
+---
+
+## Where the data comes from
+
+| you have | do | supports |
+|---|---|---|
+| either, recorded once | `make data-root DATA=/path` (writes `.data_root`) | everything, including notebooks opened in Jupyter |
+| the Zenodo deposit | `export STABLEBOUND_INDIA_DATA=/path` | everything run from that shell |
+| the original working tree | `export STABLEBOUND_DATA_ROOT=/path` | everything run from that shell |
+
+The layout is detected by structure, not declared. Precedence is `--data-root`, then
+the two environment variables, then `.data_root`; `python pipeline/_paths.py` prints
+which one is in effect.
+
+To build a deposit from a working tree, and to check one you have downloaded:
+
+```bash
+python package_deposit.py --out ~/deposit          # ~1.1 GB with the raw tables
+python package_deposit.py --out ~/deposit --skip-raw   # ~720 MB, no `make all-from-raw`
+python package_deposit.py --out ~/deposit --verify-only
+```
+
+## Layout
+
+```
+pipeline/     01..09, one stage per file, run in order by the Makefile
+figures/      one notebook per manuscript figure, jupytext-paired
+analysis/     breakpoint attribution; national / ICRISAT / FAOSTAT cross-validation and
+              the year-offset table (year_offsets.py); shapefile dating against the
+              lineage (shapefile_vintage.py); adaptive coarsening under analysis/adaptive/
+viewer/       builds the interactive explorer as one self-contained HTML file
+tests/        pytest; no data root needed
+out/          everything generated, plus manifest.json with a sha256 per output
+```
+
+The `.py` twins are the committed source and the `.ipynb` are regenerated from them
+one way (`jupytext --to ipynb`, never `--sync`), so diffs stay readable and no outputs
+are stored in git. `make notebooks` regenerates and executes them headless.
+
+## Two paths through the pipeline
+
+```bash
+make all             # from the archived intermediates — minutes
+make all-from-raw    # from the raw ministry tables — adds ~3 min of HTML parsing
+```
+
+`make all-from-raw` exists so a reader can start from what the Ministry of Agriculture
+publishes rather than trusting our intermediates. The parse and merge stages reproduce
+their reference files **exactly** — 0 key differences, 0 value differences on 365,989 and
+376,553 rows. Later stages differ from the authors' earlier reference files only by the
+lineage corrections described in the docstrings of stages 04 to 06, each traced to a
+named cause.
+
+## Choosing a base year
+
+A stable boundary belongs to a base year and is valid only forward from it. The published
+product uses **1997**, the first year of the DES window, but that is a choice:
+
+| base year | stable groups | usable years |
+|---|---|---|
+| **1997** | **477** | **1997–2022** |
+| 2005 | 567 | 2005–2022 |
+| 2015 | 640 | 2015–2022 |
+
+"Stable groups" counts the distinct `stable_id` values that carry statistics, which is
+slightly below the number of groups the geometry defines (478 polygons at 1997) because a
+few groups have no reported crop data. Three of the 477 at 1997 carry only late-reporting
+rows, so 474 groups carry ordinary statistics; the paper's `\NstableGroupsWithData`
+macro is the 474. All three rows were measured on the shipped build. The release ships
+one boundary file per base year from 1997 to 2022; earlier base years (the DES record
+starts in 1997) and later ones are not built.
+
+A later base year buys spatial resolution and pays in record length. Both steps must name
+the same year:
+
+```bash
+python pipeline/06_harmonize.py --base-year 2010 --out-dir out/06_stabilized_2010
+python viewer/build_viewer.py  --base-year 2010 \
+       --agg-dir out/06_stabilized_2010 --out out/viewer/viewer_2010.html
+```
+
+Passing it to only one is an error the tooling catches: the viewer refuses when the
+statistics were harmonised onto a different year, rather than silently omitting the units
+they do not share.
+
+## What is released, and what is analysed
+
+These are deliberately different:
+
+| | years | district-level records |
+|---|---|---|
+| **released dataset** | 1997–2022 | 713,437 |
+| **analysis window** | 1998–2022 | 701,753 |
+| stage 05's long form (not shipped) | 1997–2024 | 746,866 |
+
+The source publishes harvest years 2023 and 2024 as well, and stage 05 keeps them in its
+internal long form because two fingerprint guards depend on them. They are **not** in
+anything that ships. Under the Ministry's post-2023 season taxonomy those years carry only
+Kharif, Rabi and Summer (Autumn and Winter are folded into Kharif), 2024 has no Kharif at
+all, and the values were still marked preliminary when this was built, so appending them
+would put a definitional step at the end of every seasonal series. Stage 06 trims the
+statistics to 1997–2022 before aggregation and `package_deposit.py` cuts the deposited
+intermediates at 2022. The analysis window is narrower still because 1997 has no Rabi or
+Summer (they belong to agricultural year 1996-97, which the source does not cover). All
+three windows come from `pipeline/_window.py`.
+
+The stabilized product carries **yield** as well as area and production: 265,743 yield
+rows, one per (crop, season, year, stable group) in which at least one district reported
+both production and area. A yield is computed only from the districts that reported both,
+so its `constituent_ids` can be a subset of the area row's; this is stablebound's
+`aggregate(intensive=...)` rule (since 0.1.4).
+
+Two files carry the stabilized statistics. **The long (tidy) file,
+`crop_stats_stabilized.csv`, is the authoritative one**: one row per (crop, season,
+year, stable group, indicator) with the `constituent_ids`, `missing_unit_ids` and
+completeness columns that say exactly which districts each value came from. The wide
+file, `crop_stats_stabilized_wide.csv`, puts area, production and yield for one
+(crop, season, year, stable group) on one row and drops that per-indicator provenance;
+it is a convenience for plotting, not the record.
+
+## Verification
+
+```bash
+make verify           # every stage diffed against its reference outputs
+make check-geometry   # shapefile ids vs the lineage (referential integrity)
+pytest tests/
+```
+
+`out/manifest.json` (written by `make all`) records a sha256 for every generated file.
+`tests/` needs no data root; two modules skip until `make all` has produced the outputs
+they check.
+
+## Known issues
+
+**Read `docs/RUNNING.md` §6, "Things that are likely to surprise you", before plotting
+anything.** The items below are the short version. Where this pipeline found a defect
+in the `stablebound` package it was filed and fixed upstream (ten issues, all closed in
+v0.1.3 and v0.1.4 except the hardcoded output filename worked around in stage 06).
+
+**This pipeline removes source data in exactly one place.** Where a district, crop and
+agricultural year carries both an annual (`Whole Year`) row and season rows, the season rows
+are kept and the annual one is dropped: **405 rows, and 189 of them disagree** with the
+seasonal total that replaces them (203 area values totalling 163,028 ha, and the 202
+matching production values). Every one is listed with its counterpart in
+`out/05_model_inputs/dropped_whole_year.csv` (written by `make all`). It is a 0.3% edge
+case — 74,739 of 74,941 annual cells are kept — but it is a deletion, so it is stated
+here rather than left to a log line. Note also that **20% of the record is annual-only and cannot be split into seasons.**
+
+Three more worth knowing before you plot anything:
+
+- **The record stops at harvest year 2022 on purpose.** The Ministry reclassified its
+  seasons at agricultural year 2023-24, folding Autumn and Winter into Kharif; in the
+  internal long form Kharif rice jumps from 28.65 to 40.73 million hectares between 2022 and
+  2023 while total rice stays flat. Rather than ship that step, the release ends at 2022.
+  Anyone extending it must re-express either side in the other's taxonomy.
+- **Gram (chickpea) is present only from 2021.** The twelve DES crop families the historical
+  record was built from do not include Gram; it enters with the 2021-24 workbook, so the
+  released product carries it for harvest years 2021–2022 only. India's largest pulse is
+  therefore absent from 1997–2020. No other crop is affected this way; Tur, Moong and Lentil
+  in the workbook are merged into Arhar/Tur, Moong (Green Gram) and Masoor by their CPCv2
+  code.
+- **The source statistics have real gaps.** Jharkhand reports nothing in 2000–2001; Delhi
+  is absent for 13 of the 26 released years (1997–2007 and 2021–2022); J&K's rice series has
+  four missing years. None of these are introduced by this pipeline. A blank unit on a map
+  is not necessarily a boundary artifact.
+- **Two source cells are known to be wrong and are not corrected.** Odisha's Summer rice
+  area for 2012-13 is inflated about 32 times, and Madhya Pradesh's entire 2009-10 record is
+  filed under `Whole Year` rather than split across seasons. Both are defects in the
+  Ministry's published tables, both are reproduced here as published, and neither is
+  marked in the data. The policy is flag, never repair, and the flagging layer is not
+  part of this release: `analysis/national_cross_validation.py` writes a table of
+  suspicious cells under `out/cross_validation/`, but it does not ship in the deposit
+  and does not join to the product.
+- **The ICRISAT-frame extension ends at agricultural year 2021-22.** The deposit's
+  `products/icrisat_extension/` re-expresses this record on ICRISAT's 1966 district
+  frame and splices it onto the published ICRISAT series; its last agricultural year is
+  2021 because a Rabi harvest in 2022 belongs to agricultural year 2021-22.
+
+## Looking ahead: the UPAG portal
+
+The Ministry has moved publication to the Unified Portal for Agricultural Statistics.
+`UPAG_PORTAL_COMPARISON.md` reports how the two sources compare over 2013–2023: they agree
+on **99.29%** of matched area cells, but UPAG publishes 30 crops to our 50 and three seasons
+to our six. The one systematic disagreement that survives like-for-like comparison is a
+decade-long difference in moong (green gram) in the northwest. This release stays on the
+older tables; that report is the input to a version 2.0 migration decision, and
+`pipeline/02c_merge_upag.py` (not wired into the build) is where that work would start.
+
+## Figures
+
+Every figure takes its font, sizes, colours and canvas width from
+`figures/_plot_config.py`, and is drawn at the width the manuscript places it at
+(8.3, 12 or 17 cm) so nothing is scaled in LaTeX. Crop names and the order crops
+appear in come from `figures/_crops.py`. Each notebook opens with a
+"Parameters you may want to change" cell; lines elsewhere meant to be edited by
+hand carry an `# EDIT:` tag.
+
+```bash
+make fonts           # once per Mac: split Avenir Next into per-face files matplotlib can weight
+make notebooks       # regenerate every figure
+make figures-check   # widths/dpi test + out/figures/_contact_sheet.png at print scale
+```
+
+Without the font step the figures render in Helvetica or DejaVu Sans and
+`save_figure` says so; the layout is otherwise identical.
+
+## Data
+
+- **Statistics.** Directorate of Economics and Statistics (DES), Ministry of Agriculture
+  and Farmers' Welfare, Government of India: the district-wise crop tables at
+  <https://data.desagri.gov.in/website/crops-apy-report-web> (harvest years 1997–2020)
+  and the 2021-22 to 2024-25 workbook from the Unified Portal for Agricultural
+  Statistics, <https://www.upag.gov.in/>.
+- **District boundaries.** `data/India_modern_with_ids.geojson` is derived from
+  Geolocet's India district boundaries (<https://geolocet.com>, 2024 vintage) and
+  redistributed with Geolocet's permission; see `data/README.md` for the derivation and
+  terms.
+- **Reference series.** ICRISAT district-level apportioned data and FAOSTAT national
+  series, as cited in the manuscript; both ship in the deposit's `intermediates/`.
+- **The dataset.** https://doi.org/10.5281/zenodo.21653283
+
+## Citation
+
+Please cite the paper (StableBound: Stabilizing Administrative Statistics Across Changing Boundaries, with a District Crop Record and Administrative Lineage for India; Foley et al., *Earth System Science Data*, in review)
+and the dataset DOI above. `CITATION.cff` carries both in machine-readable form.
+
+## License
+
+The code in this repository is released under the MIT License (see `LICENSE`). The data
+products carry their own terms, stated in the Zenodo record; the district boundary file
+carries Geolocet's terms, stated in `data/README.md`.

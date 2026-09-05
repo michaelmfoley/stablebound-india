@@ -1,0 +1,339 @@
+"""Assemble the Zenodo deposit: everything a reproduction run needs, and nothing else.
+
+The repository holds code; the deposit holds data. A researcher clones the repo,
+downloads the deposit, points ``STABLEBOUND_INDIA_DATA`` at it, and runs ``make``.
+That path has to work with no sibling checkouts, no Drive mount, and no credentials.
+
+In the authors' working tree those inputs are scattered across several
+directories (the hand-authored lineage, the raw statistics downloads, the prepared
+shapefile, the cached posteriors). This script copies them into the flat layout that
+``pipeline/_paths.py`` calls ``deposit`` and writes a checksum manifest.
+
+**It copies; it never moves or deletes.** The working tree is untouched.
+
+    python package_deposit.py --out ~/zenodo_stablebound_india
+    python package_deposit.py --out /tmp/dep --skip-raw     # intermediates only
+
+Verify a deposit someone else built:
+
+    python package_deposit.py --out /path/to/deposit --verify-only
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pipeline"))
+from _paths import path_for, resolve_root, sha256  # noqa: E402
+
+#: (logical name, destination, required). Destination mirrors _DEPOSIT in _paths.py.
+ITEMS = [
+    ("lineage_adm2",     "intermediates/lineage_adm2.xlsx",                 True),
+    ("lineage_adm1",     "intermediates/lineage_adm1.xlsx",                 True),
+    ("name_change_log",  "intermediates/name_changes.xlsx",                 True),
+    ("baseline_1991",    "intermediates/baseline_1991.csv",                 True),
+
+    ("crop_codes",       "intermediates/cpcv2_crosswalk_IN.csv",          True),
+    # The modern boundary shapefile ships as a PRODUCT, under products/ rather
+    # than intermediates/, because the manuscript names it among the boundary
+    # products archived at the DOI. It is deliberately NOT added to _DEPOSIT in
+    # pipeline/_paths.py: `path_for("modern_shapefile")` keeps resolving to the
+    # repo copy (_IN_REPO), so the pipeline and the figures still read exactly
+    # one canonical file and cannot drift from a second. The deposit copy is for
+    # a reader who wants the data without running anything.
+    ("modern_shapefile",  "products/India_modern_with_ids.geojson",         True),
+    ("icrisat_stats",    "intermediates/icrisat_district_apportioned.csv",  False),
+    ("icrisat_shapefile","intermediates/icrisat_boundary_match.shp",        False),
+    # The two external reference tables the cross-validation analyses read. They
+    # are NOT inputs to the product -- nothing in pipeline/ touches them -- but
+    # analysis/national_cross_validation.py, cross_validation_explorer.py and
+    # faostat_year_alignment.py all require() them, and without them those three
+    # cannot run from the deposit at all.
+    ("icrisat_cropkey",  "intermediates/harveststat_to_icrisat_cropkey.csv", False),
+    ("faostat_qcl",      "intermediates/faostat_qcl_IN.csv",                 False),
+]
+#: Intermediates produced by THIS pipeline, copied from out/ rather than resolved
+#: through _paths.
+#:
+#: This distinction is load-bearing and was got wrong once. The logical
+#: names `stats_combined` and `stats_fnid` resolve, under the working-tree layout, to
+#: the LEGACY files in data/india/statistics/ -- which predate the Source Year work and
+#: do not carry that column. Shipping those under our filenames gave deposit users a
+#: stale file masquerading as stage 02's output, and `make all` (the DEFAULT target)
+#: died at stage 05 with "Usecols do not match columns ... ['Source Year']".
+#:
+#: It never showed up locally because the working tree already has out/, so stage 02b
+#: reads the real thing there.
+#: These carry a harvest-year column and are YEAR-FILTERED on copy to the release
+#: window (see pipeline/_window.py): the 2023-24 rows the sources publish are
+#: excluded from the product and must not reach the deposit through an
+#: intermediate either. The column name differs between the two files.
+PIPELINE_OUTPUTS = [
+    ("out/02_crop_stats_merged.csv",   "intermediates/02_crop_stats_merged.csv",   True,  "Year"),
+    ("out/04_crop_stats_with_ids.csv", "intermediates/04_crop_stats_with_ids.csv", True,  "Year"),
+    # The relationship-table products the manuscript's Data Records table lists:
+    # the per-year administrative snapshots and the name-to-id crosswalk with
+    # the match rule that resolved each name.
+    ("out/03_admin_snapshots.csv",     "intermediates/03_admin_snapshots.csv",     True,  None),
+    ("out/04_matching/match_log.csv",  "intermediates/04_matching/match_log.csv",  True,  "Year"),
+    ("out/04_matching/unmatched.csv",  "intermediates/04_matching/unmatched.csv",  True,  None),
+    ("out/04_matching/code_map.csv",   "intermediates/04_matching/code_map.csv",   True,  None),
+    # The ICRISAT extension: our statistics, relabelled
+    # to ICRISAT's agricultural years (1998-2021), area-weighted onto ICRISAT's
+    # 1966 district geometry and spliced onto the
+    # published ICRISAT record, with the per-crop validation metrics and the
+    # run metadata. Built by figures/fig06_icrisat_comparison.py.
+    ("out/figures/fig06_icrisat/icrisat_extended_1966_2021_raw.csv",
+     "products/icrisat_extension/icrisat_extended_1966_2021.csv",              True,  None),
+    ("out/figures/fig06_icrisat/ours_apportioned_2018_2021_long.csv",
+     "products/icrisat_extension/ours_apportioned_2018_2021_long.csv",          True,  None),
+    ("out/figures/fig06_icrisat/ours_overlap_1998_2017_long.csv",
+     "products/icrisat_extension/ours_overlap_1998_2017_long.csv",              True,  None),
+    ("out/figures/fig06_icrisat/metrics_by_crop.csv",
+     "products/icrisat_extension/metrics_by_crop.csv",                          True,  None),
+    ("out/figures/fig06_icrisat/extension_metadata.json",
+     "products/icrisat_extension/extension_metadata.json",                      True,  None),
+]
+
+
+def copy_year_filtered(src: Path, dst: Path, year_column: str, last_year: int, dry: bool) -> int:
+    """Copy a CSV keeping only rows with ``year_column <= last_year``.
+
+    Returns the size written (0 on a dry run). Reads in chunks: two of these
+    files are over 100 MB.
+    """
+    import pandas as pd  # local import: the deposit builder is otherwise pandas-free
+
+    if dry:
+        return src.stat().st_size
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    first = True
+    kept = dropped = 0
+    for chunk in pd.read_csv(src, chunksize=200_000, low_memory=False, dtype=str):
+        years = pd.to_numeric(chunk[year_column], errors="coerce")
+        keep = years <= last_year
+        kept += int(keep.sum()); dropped += int((~keep).sum())
+        chunk[keep].to_csv(dst, index=False, mode="w" if first else "a", header=first)
+        first = False
+    print(f"          ({kept:,} rows kept, {dropped:,} rows after {last_year} dropped)")
+    return dst.stat().st_size
+
+#: The published PRODUCTS, copied wholesale from this pipeline's out/.
+#:
+#: The deposit was first built as a reproduction kit -- "everything a
+#: reproduction run needs, and nothing else" -- which is the wrong shape for a
+#: data paper. The manuscript's availability statement says the stabilized crop
+#: dataset and the precomputed stable boundaries are archived at the DOI, and
+#: they were not: a reader citing it would have downloaded 663 MB and found the
+#: inputs to regenerate them instead. Products are what a data paper archives;
+#: the recipe is the repository.
+#:
+#: The whole directory ships rather than a curated list. Everything in it is
+#: derived from the released dataset and describes it -- the stable boundaries,
+#: the stabilized statistics (tidy and wide), the package's long form, the
+#: unit_id -> stable_id remap, the completeness report, the name history -- and
+#: a hand-kept subset would drift the first time a stage gained an output.
+#: Three breakpoint-analysis by-products (cv_reduction_area.csv,
+#: detrended_cv_reduction_area.csv, event_attribution_area.csv) are written
+#: there by analysis/breakpoint_attribution.py and are excluded below.
+PIPELINE_OUTPUT_TREES = [
+    ("out/06_stabilized", "products", True),
+]
+#: Files under a shipped tree that are analysis by-products, not products.
+TREE_EXCLUDE = {"cv_reduction_area.csv", "detrended_cv_reduction_area.csv",
+                "event_attribution_area.csv", "crop_stats_long_release_window.csv"}
+
+#: Directories copied wholesale.
+TREES = [
+    ("adaptive_out", "adaptive", False),
+]
+#: Files taken from a directory by name. The BEAST output directory is 1.4 GB
+#: across 72 entries, almost all of it per-series diagnostic plots; the figures
+#: read exactly two files from it. Copying the tree would multiply the deposit
+#: by ten for nothing.
+TREE_FILES = [
+    ("beast_posteriors", "posteriors", [
+        "breakpoints_naive_area_per_crop.csv",
+        "breakpoints_stable_seasonal_area_per_crop.csv",
+    ]),
+]
+#: Shapefile sidecars — a .shp alone is useless.
+SHP_SIDECARS = (".dbf", ".shx", ".prj", ".cpg", ".qix", ".sbn", ".sbx")
+
+
+def copy_one(src: Path, dst: Path, dry: bool) -> int:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if not dry:
+        shutil.copy2(src, dst)
+    return src.stat().st_size
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--data-root", help="source tree; defaults to the usual resolution")
+    ap.add_argument("--out", required=True, help="deposit directory to build")
+    ap.add_argument("--skip-raw", action="store_true",
+                    help="omit the raw .xls tables (~360 MB). The deposit then "
+                         "supports `make all` but not `make all-from-raw`.")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--verify-only", action="store_true",
+                    help="check an existing deposit against its own MANIFEST.json")
+    args = ap.parse_args()
+
+    out = Path(args.out).expanduser().resolve()
+    man_path = out / "MANIFEST.json"
+
+    if args.verify_only:
+        if not man_path.exists():
+            raise SystemExit(f"no MANIFEST.json in {out}")
+        man = json.loads(man_path.read_text())
+        bad, missing = [], []
+        for rel, rec in man["files"].items():
+            p = out / rel
+            if not p.exists():
+                missing.append(rel)
+            elif sha256(p) != rec["sha256"]:
+                bad.append(rel)
+        print(f"deposit {out}\n  {len(man['files'])} files in manifest")
+        print(f"  missing:  {len(missing)}"); [print(f"    {m}") for m in missing[:10]]
+        print(f"  modified: {len(bad)}");     [print(f"    {b}") for b in bad[:10]]
+        if missing or bad:
+            return 1
+        print("  all files present and unmodified")
+        return 0
+
+    root, layout = resolve_root(args.data_root)
+    if layout != "crops":
+        raise SystemExit(f"source must be the working tree, not a deposit (got {layout})")
+    print(f"source: {root}\ntarget: {out}{'  (dry run)' if args.dry_run else ''}\n")
+
+    files: dict[str, dict] = {}
+    total = 0
+    for name, rel, required in ITEMS:
+        src = path_for(name, root, layout)
+        if not src.exists():
+            print(f"  {'MISSING ' if required else 'skip    '}{name}: {src}")
+            if required:
+                raise SystemExit(f"required input absent: {name} -> {src}")
+            continue
+        total += copy_one(src, out / rel, args.dry_run)
+        print(f"  copied  {rel}")
+        if src.suffix == ".shp":
+            for ext in SHP_SIDECARS:
+                side = src.with_suffix(ext)
+                if side.exists():
+                    total += copy_one(side, (out / rel).with_suffix(ext), args.dry_run)
+                    print(f"  copied  {Path(rel).with_suffix(ext)}  (sidecar)")
+
+    # This pipeline's own outputs, from out/. See PIPELINE_OUTPUTS on why these
+    # cannot go through path_for.
+    repo_root = Path(__file__).resolve().parent
+    sys.path.insert(0, str(repo_root / "pipeline"))
+    from _window import RELEASE_END  # noqa: E402
+    for rel_src, rel_dst, required, year_column in PIPELINE_OUTPUTS:
+        src = repo_root / rel_src
+        if not src.exists():
+            print(f"  {'MISSING ' if required else 'skip    '}{rel_src}: {src}")
+            if required:
+                raise SystemExit(
+                    f"required pipeline output absent: {src}\n"
+                    "  run `make all-from-raw` and `make notebooks` before packaging.")
+            continue
+        if year_column:
+            total += copy_year_filtered(src, out / rel_dst, year_column, RELEASE_END, args.dry_run)
+            print(f"  copied  {rel_dst}  (from this pipeline's out/, years <= {RELEASE_END})")
+        else:
+            total += copy_one(src, out / rel_dst, args.dry_run)
+            print(f"  copied  {rel_dst}  (from this pipeline's out/)")
+
+    for name, rel, wanted in TREE_FILES:
+        src = path_for(name, root, layout)
+        for fn in wanted:
+            f = src / fn
+            if not f.exists():
+                print(f"  skip    {rel}/{fn}: not found")
+                continue
+            total += copy_one(f, out / rel / fn, args.dry_run)
+            print(f"  copied  {rel}/{fn}")
+
+    for rel_src, rel_dst, required in PIPELINE_OUTPUT_TREES:
+        src = repo_root / rel_src
+        if not src.is_dir():
+            print(f"  {'MISSING ' if required else 'skip    '}{rel_src}: {src}")
+            if required:
+                raise SystemExit(
+                    f"required product directory absent: {src}\n"
+                    "  run `make all` before packaging the deposit.")
+            continue
+        n = 0
+        for f in sorted(src.rglob("*")):
+            if f.is_file() and not f.name.startswith(".") and f.name not in TREE_EXCLUDE:
+                total += copy_one(f, out / rel_dst / f.relative_to(src), args.dry_run)
+                n += 1
+        print(f"  copied  {rel_dst}/  ({n} files, the published products)")
+
+    for name, rel, _req in TREES:
+        src = path_for(name, root, layout)
+        if not src.is_dir():
+            print(f"  skip    {name}: {src}")
+            continue
+        n = 0
+        for f in sorted(src.rglob("*")):
+            if f.is_file() and not f.name.startswith("."):
+                total += copy_one(f, out / rel / f.relative_to(src), args.dry_run)
+                n += 1
+        print(f"  copied  {rel}/  ({n} files)")
+
+    if not args.skip_raw:
+        raw = path_for("stats_raw_dir", root, layout)
+        if raw.is_dir():
+            n = 0
+            for f in sorted(raw.glob("*.xls")):
+                total += copy_one(f, out / "raw" / f.name, args.dry_run)
+                n += 1
+            # The 2021-24 DES workbook is .xlsx, so the glob above misses it.
+            # Without it stage 02 cannot run from the deposit and
+            # `make all-from-raw` stops after stage 01.
+            workbook = path_for("des_workbook", root, layout)
+            if workbook.exists():
+                total += copy_one(workbook, out / "raw" / workbook.name, args.dry_run)
+                n += 1
+            else:
+                print(f"  WARNING des_workbook not found at {workbook}; "
+                      "the deposit will not support `make all-from-raw`")
+            print(f"  copied  raw/  ({n} files: .xls families + the 2021-24 workbook)")
+        else:
+            print(f"  skip    raw: {raw} not found")
+    else:
+        print("  skip    raw/ (--skip-raw): deposit supports `make all`, not `make all-from-raw`")
+
+    if args.dry_run:
+        print(f"\ndry run: {total/1e6:.1f} MB would be copied")
+        return 0
+
+    for f in sorted(out.rglob("*")):
+        if f.is_file() and f.name != "MANIFEST.json":
+            rel = str(f.relative_to(out))
+            files[rel] = {"bytes": f.stat().st_size, "sha256": sha256(f)}
+
+    man_path.write_text(json.dumps({
+        "layout": "deposit",
+        "note": ("Point STABLEBOUND_INDIA_DATA at this directory. "
+                 "Verify with: python package_deposit.py --out . --verify-only"),
+        "n_files": len(files),
+        "total_bytes": sum(v["bytes"] for v in files.values()),
+        "files": files,
+    }, indent=2, sort_keys=True) + "\n")
+
+    print(f"\n{len(files)} files, {total/1e6:.1f} MB")
+    print(f"wrote {man_path}")
+    print(f"\nUse it with:\n  export STABLEBOUND_INDIA_DATA={out}\n  make all")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

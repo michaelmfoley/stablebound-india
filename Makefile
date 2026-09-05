@@ -1,0 +1,188 @@
+# StableBound India — reproduction pipeline.
+#
+#   make all            from the archived intermediates (fast path, default)
+#   make all-from-raw   the full chain from the raw Ministry downloads
+#   make verify         re-run every stage's diff against its reference
+#   make check-geometry shapefile ids vs the lineage -- run before any map figure
+#   make viewer         self-contained interactive crop explorer (2 MB HTML)
+#
+# Data location is resolved by pipeline/_paths.py, in this order:
+#   --data-root  >  $STABLEBOUND_INDIA_DATA  >  $STABLEBOUND_DATA_ROOT  >  .data_root
+# Record it once per clone with `make data-root DATA=/path/to/deposit`; that is
+# what lets a notebook opened in Jupyter find the data without any export.
+#
+# One environment runs everything -- see environment.yml. PY_RAW is retained
+# only so a caller can still point stage 01 at a different interpreter; it
+# defaults to the same one.
+#
+#   conda env create -f environment.yml && conda activate stablebound-india
+#   make verify
+
+#: The .py files that are jupytext-paired notebooks. Selected by the presence of
+#: a `jupytext:` block in their header, so a new notebook is picked up
+#: automatically and a plain CLI script is never converted.
+NOTEBOOK_SOURCES := $(shell grep -l 'jupytext:' analysis/*.py figures/*.py 2>/dev/null)
+#: Their .ipynb twins. Derived rather than globbed, so a stray notebook left in
+#: the tree is never executed as if it were part of the build.
+NOTEBOOKS       := $(NOTEBOOK_SOURCES:.py=.ipynb)
+
+PY      ?= python
+PY_RAW  ?= $(PY)
+OUT     ?= out
+PREP    := $(OUT)/05_model_inputs
+AGG     := $(OUT)/06_stabilized
+
+.PHONY: all figures all-from-raw verify check-geometry viewer notebooks misattribution paper-stats fingerprint fingerprint-capture clean clean-raw help data-root figures-check fonts
+
+help:
+	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
+
+all: figures ## default: reproduce from archived intermediates
+
+## --- setup -------------------------------------------------------------------
+
+# Writes .data_root (gitignored). Every stage, every make target and every
+# notebook kernel reads it when neither environment variable is set, so this is
+# the one-time step after cloning and downloading the deposit.
+data-root: ## record the data root for this clone: make data-root DATA=/path/to/deposit
+	@test -n "$(DATA)" || { echo "usage: make data-root DATA=/path/to/deposit"; exit 2; }
+	$(PY) pipeline/_paths.py --set "$(DATA)"
+
+## --- fast path: from the archived intermediates -----------------------------
+
+figures: $(AGG)/crop_stats_stabilized.csv ## harmonized statistics from intermediates
+
+$(OUT)/03_admin_snapshots.csv: pipeline/03_build_snapshots.py
+	$(PY) pipeline/03_build_snapshots.py --out $@
+
+# Stage 02b assigns the CPCv2 codes and merges the crops that share one. It reads
+# the canonical combined statistics when stage 02 has not been run, so `make all`
+# and `make all-from-raw` both get coded crops.
+$(OUT)/02b_crop_stats_coded.csv: pipeline/02b_apply_crop_codes.py
+	$(PY) pipeline/02b_apply_crop_codes.py --out $@
+
+$(OUT)/04_crop_stats_with_ids.csv: pipeline/04_attach_ids.py $(OUT)/03_admin_snapshots.csv $(OUT)/02b_crop_stats_coded.csv
+	$(PY) pipeline/04_attach_ids.py --snapshots $(OUT)/03_admin_snapshots.csv \
+	      --stats $(OUT)/02b_crop_stats_coded.csv --out-dir $(OUT)
+
+$(PREP)/crop_stats_long.csv: pipeline/05_prepare_model_inputs.py $(OUT)/04_crop_stats_with_ids.csv
+	$(PY) pipeline/05_prepare_model_inputs.py --stats $(OUT)/04_crop_stats_with_ids.csv --out-dir $(PREP)
+
+# Stage 06 writes the package's long form (stats_aggregated.csv) and the stable
+# boundaries; stage 06b turns the long form into the user-facing release file
+# with crop / crop_code / indicator / unit columns, plus a wide convenience file.
+$(AGG)/stats_aggregated.csv: pipeline/06_harmonize.py pipeline/_window.py $(PREP)/crop_stats_long.csv
+	$(PY) pipeline/06_harmonize.py --prepared $(PREP) --out-dir $(AGG)
+
+$(AGG)/crop_stats_stabilized.csv: pipeline/06b_release_format.py $(AGG)/stats_aggregated.csv $(PREP)/crop_lookup.csv
+	$(PY) pipeline/06b_release_format.py --agg-dir $(AGG) --lookup $(PREP)/crop_lookup.csv
+
+$(PREP)/crop_lookup.csv: $(PREP)/crop_stats_long.csv
+
+## --- full path: from the raw Ministry downloads ------------------------------
+
+all-from-raw: $(OUT)/02_crop_stats_merged.csv ## re-derive the statistics from raw, then harmonize
+	$(MAKE) figures
+
+$(OUT)/01_crop_stats_parsed.csv: pipeline/01_parse_raw_tables.py pipeline/_standardize.py
+	$(PY_RAW) pipeline/01_parse_raw_tables.py --out $@
+
+# _des_workbook.py and _combine.py are listed because stage 02 imports both, and
+# an undeclared dependency is worse than a slow rebuild: editing the workbook's
+# DISTRICT_MAPPING and re-running `make all-from-raw` silently produced the OLD
+# output, because make saw nothing newer than the target.
+$(OUT)/02_crop_stats_merged.csv: pipeline/02_merge_des_update.py pipeline/_des_workbook.py pipeline/_combine.py $(OUT)/01_crop_stats_parsed.csv
+	$(PY) pipeline/02_merge_des_update.py --stats $(OUT)/01_crop_stats_parsed.csv --out-dir $(OUT)
+
+## --- analyses ----------------------------------------------------------------
+
+# Deliberately NOT part of `make all`: it answers a motivating question about
+# the data rather than producing part of the product. It runs without
+# --allow-duplicate-ids (stablebound issues #4/#5 are fixed) and its number is
+# not provisional.
+misattribution: ## naive-name-match misattribution (share of land area at 1997)
+	$(PY) pipeline/08_misattribution.py
+
+paper-stats: ## regenerate out/stats.tex (the numbers the paper quotes)
+	$(PY) pipeline/07_paper_stats.py
+
+
+notebooks: ## regenerate the .ipynb twins one-way and execute them headless
+	@# Only the jupytext-PAIRED files. analysis/national_cross_validation.py and
+	@# upag_portal_comparison.py are argparse CLIs, not notebooks; converting them
+	@# produces a notebook whose first cell dies on the kernel's own -f argument.
+	$(PY) -m jupytext --to ipynb $(NOTEBOOK_SOURCES)
+	MPLBACKEND=Agg $(PY) -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=1800 \
+	  --output-dir out/executed $(NOTEBOOKS)
+
+# The .py files are the committed source and the .ipynb are GENERATED from them,
+# one way. `--to ipynb`, never `--sync`.
+#
+# `jupytext --sync` is bidirectional: it takes whichever twin has the newer
+# mtime as the source. An .ipynb left open in Jupyter is almost always newer
+# than the .py, so `--sync` silently overwrites the source with the notebook --
+# which once reintroduced a hard-coded, wrong start year that _window.py exists
+# to make impossible.
+#
+# The .ipynb are gitignored, so regenerating them loses nothing.
+
+## --- verification ------------------------------------------------------------
+
+viewer: ## build the self-contained interactive crop explorer
+	$(PY) viewer/build_viewer.py
+
+# Every paper figure at the width it is placed at, at 300 dpi, plus a contact
+# sheet at print scale for an eye check (out/figures/_contact_sheet.png).
+figures-check: ## check rendered figure widths/dpi and build the contact sheet
+	$(PY) -m pytest tests/test_figure_dims.py -q
+	$(PY) figures/_contact_sheet.py
+
+# macOS ships Avenir Next as one .ttc that matplotlib reads as Bold only; this
+# splits it into per-face files under figures/_fonts (gitignored). Once per machine.
+fonts: ## split the system Avenir Next collection so matplotlib can pick weights (macOS)
+	$(PY) figures/_plot_config.py --split-fonts
+
+# --strict: every referential-integrity check passes (0 violating ids, 0 orphaned
+# lineage units, 0 km2 in the wrong stable group), so a regression should FAIL
+# the build rather than print and continue.
+check-geometry: ## referential integrity: shapefile ids vs the lineage (strict)
+	$(PY) pipeline/09_check_geometry_ids.py --out-dir $(OUT)/09_geometry_ids --strict
+
+# A fast check that the outputs still hold the numbers they held before. Run it
+# before and after any edit -- including an edit meant to be purely cosmetic,
+# since a rename that lands on a column string moves data without erroring.
+# `make fingerprint-capture` re-records the baseline; only do that when a number
+# was MEANT to change, and say why in the commit message.
+fingerprint: ## check the outputs against tests/fingerprint_baseline.json
+	$(PY) tests/fingerprint.py
+
+fingerprint-capture: ## re-record the baseline (only after an intended change)
+	$(PY) tests/fingerprint.py --capture
+
+# What `verify` DOES assert: `fingerprint` fails on any change to the checksummed
+# outputs or the named quantities in tests/fingerprint_baseline.json (13 and 16 at
+# the time of writing; the file is the count). That is the real gate.
+#
+# What it does NOT assert: the per-stage `--compare` steps PRINT their diffs and always
+# exit 0. They diff against the authors' earlier reference files, which this pipeline
+# deliberately corrects, so their numbers are expected to be large and are not pinned.
+# Read them; do not take exit 0 as meaning they were unchanged. Every current number is
+# explained in the relevant stage's compare() docstring. (Developer use: the reference
+# files are not in the deposit.)
+verify: check-geometry fingerprint ## re-run every stage's diff against its reference outputs
+	$(PY_RAW) pipeline/01_parse_raw_tables.py --out $(OUT)/01_crop_stats_parsed.csv --compare
+	$(PY)     pipeline/02_merge_des_update.py --stats $(OUT)/01_crop_stats_parsed.csv --out-dir $(OUT) --compare
+	$(PY)     pipeline/03_build_snapshots.py --out $(OUT)/03_admin_snapshots.csv --compare-legacy
+	$(PY)     pipeline/04_attach_ids.py --snapshots $(OUT)/03_admin_snapshots.csv \
+	          --stats $(OUT)/02b_crop_stats_coded.csv --out-dir $(OUT) --compare
+	$(PY)     pipeline/05_prepare_model_inputs.py --stats $(OUT)/04_crop_stats_with_ids.csv --out-dir $(PREP) --compare
+	$(PY)     pipeline/06_harmonize.py --prepared $(PREP) --out-dir $(AGG) --compare
+	$(PY)     pipeline/06b_release_format.py --agg-dir $(AGG) --lookup $(PREP)/crop_lookup.csv
+	$(PY)     pipeline/09_check_geometry_ids.py --out-dir $(OUT)/09_geometry_ids
+
+clean: ## remove derived outputs, keeping the expensive raw parse
+	rm -rf $(PREP) $(AGG) $(OUT)/03_admin_snapshots.csv $(OUT)/04_crop_stats_with_ids.csv $(OUT)/02b_crop_stats_coded.csv \
+	       $(OUT)/04_matching $(OUT)/manifest.json
+
+clean-raw: clean ## also remove the raw parse (~2.5 min to rebuild)
+	rm -f $(OUT)/01_crop_stats_parsed.csv $(OUT)/02_crop_stats_merged.csv

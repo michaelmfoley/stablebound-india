@@ -1,0 +1,24 @@
+# Derived outputs. Everything under out/ is reproducible by `make`, and the tree
+# is 766 MB — far too large to version. The manifest that records their
+# checksums (out/manifest.json) is derived too, so it is excluded with them.
+out/
+
+# Notebooks are GENERATED from their .py twin by `jupytext --to ipynb`, which strips
+# outputs. The .py is the source of truth; committing both invites a stale .ipynb
+# being what CI executes. Executed copies with figures live in out/executed/.
+*.ipynb
+.ipynb_checkpoints/
+
+# This clone's data root, written by `make data-root DATA=...` and read by
+# pipeline/_paths.py when no environment variable is set. One machine's path.
+.data_root
+
+# Python and macOS noise
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.DS_Store
+
+# Per-face copies of system fonts (split from the .ttc by figures/_plot_config.py
+# instructions) so matplotlib can pick weights. Local to this machine; never committed.
+figures/_fonts/

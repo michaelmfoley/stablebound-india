@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this pipeline or the dataset it produces, please cite the paper and the dataset DOI below."
+title: "stablebound-india"
+abstract: "Reproduction pipeline for the StableBound India district crop record: the statistics, the stable boundaries, the figures and the interactive viewer."
+type: software
+version: 1.0.0
+date-released: 2026-09-05
+license: MIT
+repository-code: "https://github.com/michaelmfoley/stablebound-india"
+authors:
+  - family-names: Foley
+    given-names: Michael M.
+    orcid: "https://orcid.org/0000-0000-0000-0000"   # TODO: replace with the author's ORCID
+    affiliation: "Department of Earth and Planetary Sciences, Harvard University"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.21653283
+    description: "The dataset this pipeline produces (Zenodo)."
+preferred-citation:
+  type: article
+  title: "StableBound: Stabilizing Administrative Statistics Across Changing Boundaries, with a District Crop Record and Administrative Lineage for India"
+  authors:
+    - family-names: Foley
+      given-names: Michael M.
+  journal: "Earth System Science Data"
+  year: 2026
+  notes: "In review."
