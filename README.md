@@ -21,6 +21,12 @@ make all                                            # harmonised statistics + fi
 make viewer                                         # the interactive explorer
 ```
 
+The interactive explorer is also hosted at
+<https://michaelmfoley.github.io/stablebound-india/> (GitHub Pages, served from
+the `gh-pages` branch; `make pages` rebuilds that branch from the current
+outputs). It is one self-contained HTML file, the same one `make viewer`
+writes to `out/viewer/`.
+
 `make data-root` records the path in a gitignored `.data_root`, which every stage,
 make target and notebook kernel reads. It replaces the old `export
 STABLEBOUND_INDIA_DATA=...`, which still works and takes precedence when set, but

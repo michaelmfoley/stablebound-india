@@ -5,6 +5,7 @@
 #   make verify         re-run every stage's diff against its reference
 #   make check-geometry shapefile ids vs the lineage -- run before any map figure
 #   make viewer         self-contained interactive crop explorer (2 MB HTML)
+#   make pages          publish that explorer to the gh-pages branch for GitHub Pages
 #
 # Data location is resolved by pipeline/_paths.py, in this order:
 #   --data-root  >  $STABLEBOUND_INDIA_DATA  >  $STABLEBOUND_DATA_ROOT  >  .data_root
@@ -32,7 +33,7 @@ OUT     ?= out
 PREP    := $(OUT)/05_model_inputs
 AGG     := $(OUT)/06_stabilized
 
-.PHONY: all figures all-from-raw verify check-geometry viewer notebooks misattribution paper-stats fingerprint fingerprint-capture clean clean-raw help data-root figures-check fonts
+.PHONY: all figures all-from-raw verify check-geometry viewer pages notebooks misattribution paper-stats fingerprint fingerprint-capture clean clean-raw help data-root figures-check fonts
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -131,6 +132,13 @@ notebooks: ## regenerate the .ipynb twins one-way and execute them headless
 
 viewer: ## build the self-contained interactive crop explorer
 	$(PY) viewer/build_viewer.py
+
+# GitHub Pages serves the gh-pages branch as a static site. The viewer is one
+# self-contained file, so the site is index.html + .nojekyll, rebuilt as a
+# single parentless commit each time (see viewer/publish_pages.sh). Pushing is
+# a separate, deliberate step.
+pages: viewer ## write the built viewer to the gh-pages branch (then: git push --force origin gh-pages)
+	PY=$(PY) viewer/publish_pages.sh out/viewer/stable_boundary_viewer.html gh-pages
 
 # Every paper figure at the width it is placed at, at 300 dpi, plus a contact
 # sheet at print scale for an eye check (out/figures/_contact_sheet.png).

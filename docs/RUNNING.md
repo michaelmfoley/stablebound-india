@@ -163,7 +163,7 @@ Other outputs worth knowing about:
   is the current state.
 - `out/stats.tex` — the numbers quoted in the paper, generated from the data.
 - `out/viewer/stable_boundary_viewer.html` — a self-contained interactive map, built by
-  `make viewer`.
+  `make viewer`. The same file is hosted at <https://michaelmfoley.github.io/stablebound-india/>.
 
 ---
 
