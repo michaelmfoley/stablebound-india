@@ -24,9 +24,16 @@ The FAOSTAT alignment test mirrors `analysis/faostat_year_alignment.py`
 (same windows, same paired bootstrap, same seed) so the two agree; that
 notebook draws the evidence, this script tabulates it.
 
+  3. HOW WELL THE SERIES AGREE, crop by crop, in the paper's main table: the
+     signed median offset of area and of production, the correlation of
+     year-to-year changes (delta-r, on log area, immune to a constant offset
+     and to shared trend), and against ICRISAT the district-level R^2. Each
+     cell is coloured by an agreement bin so the table can be read by colour.
 OUTPUTS  out/cross_validation/year_offsets.csv
-         out/year_offset_table.tex          (\\input-able tabular body)
+         out/national_table.tex             (main table body: offsets, delta-r, R^2, coloured)
+         out/year_offset_table.tex          (supplementary body: the year-alignment verdicts)
          out/cross_validation/year_offsets_summary.json
+         out/figures/_national_table_preview.png   (a rendering of the main table, for checking)
 
     python analysis/year_offsets.py
 """
@@ -47,6 +54,8 @@ for sub in ("analysis", "pipeline"):
 import national_cross_validation as X  # noqa: E402
 from _paths import record, require, resolve_root  # noqa: E402
 from _window import ANALYSIS_END, ANALYSIS_START  # noqa: E402
+sys.path.insert(0, str(REPO / "figures"))
+from _crops import SOURCE_TO_SLUG, display  # noqa: E402
 
 #: The empirical windows used by the alignment test. EARLY ends before any
 #: plausible change in FAOSTAT's practice; LATE starts after every candidate.
@@ -61,6 +70,33 @@ LATE_PERENNIAL = {"Sugarcane", "Banana", "Coconut", "Tapioca", "Arecanut", "Ging
                   "Sweet potato"}
 #: Our seasons and the offset from the agricultural start year to our harvest year.
 SEASON_OFFSET = {"Kharif": 0, "Autumn": 0, "Winter": 0, "Whole Year": 0, "Rabi": 1, "Summer": 1}
+
+# --- The main table --------------------------------------------------------------
+#: Agreement bins: (agree, partial) boundaries; beyond the second is "disagree".
+BINS_OFFSET = (5.0, 15.0)      # |median offset| in %, area or production
+BINS_DELTA_R = (0.8, 0.5)      # correlation of year-to-year changes of log area (higher is better)
+BINS_R2 = (0.9, 0.7)           # district-level R^2 against ICRISAT (higher is better)
+#: From this agricultural year of ours, FAOSTAT's matching label is one year later than
+#: its rule prescribes (the label shift the FAOSTAT notebook documents). Chosen from the
+#: year-by-year scan written to year_offsets_summary.json: the first year in which
+#: nearly every Kharif crop fits FAOSTAT's next label better (88% in 2017; 50% in 2015-16).
+SHIFT_FROM_AG_YEAR = 2017
+BOOT_N = 4000                  # bootstrap draws for the "shift helps" test
+#: Colour names used in the tabular body; the manuscript preamble defines them
+#: (\definecolor{cvAgree}{HTML}{DDEFD9} etc.). Light tints, black text on all.
+COLOR_HEX = {"cvAgree": "DDEFD9", "cvPartial": "F7DFA4", "cvDisagree": "F2A99F"}
+#: Cells where the two sides measure different things: footnote marker, no colour.
+CONVENTIONS = {("FAOSTAT", "Rice", "prod"): "a", ("FAOSTAT", "Coconut", "prod"): "b",
+               ("FAOSTAT", "Bajra", "area"): "c", ("FAOSTAT", "Bajra", "prod"): "c",
+               ("ICRISAT", "Sugarcane", "prod"): "d"}
+CONVENTION_NOTES = {"a": "DES reports milled rice, FAOSTAT paddy",
+                    "b": "nut counts converted at 5000 nuts per tonne here, fresh weight in FAOSTAT",
+                    "c": "FAOSTAT's single millet item also contains finger millet and the small millets",
+                    "d": "ICRISAT reports sugarcane as gur (jaggery), roughly one tenth of cane"}
+#: Row order of the main table: the groups the prose names (analysis/national_verdicts.py).
+GROUP_ORDER = ["agree_both", "icrisat_not_fao", "fao_not_icrisat", "disagree_both",
+               "icrisat_only_agree", "icrisat_only_disagree", "fao_only_agree", "fao_only_disagree",
+               "untestable"]
 
 
 def national_by_ag(ours: pd.DataFrame, crop: str, measure: str = "area") -> pd.Series:
@@ -84,6 +120,65 @@ def offset_stats(mine: pd.Series, ref: pd.Series, offset: int, lo: int, hi: int,
     pct = 100 * (joined["m"] / joined["r"] - 1)
     return {"n": int(len(joined)), "median_pct": round(float(pct.median()), 1),
             "iqr_pp": round(float(pct.quantile(.75) - pct.quantile(.25)), 1)}
+
+
+def delta_r(mine: pd.Series, ref: pd.Series, offset: int, lo: int, hi: int,
+            floor: float = FLOOR_HA) -> float:
+    """Pearson r between year-to-year changes of log(ours) and log(reference).
+
+    Consecutive shared years only, at the given join. Immune to a constant
+    offset and to a shared trend, which level correlation is not; falls when
+    the two records are joined a year apart.
+    """
+    shifted = ref.copy()
+    shifted.index = shifted.index - offset
+    joined = pd.DataFrame({"m": mine, "r": shifted}).dropna()
+    joined = joined[(joined.index >= lo) & (joined.index <= hi)
+                    & (joined["m"] > floor) & (joined["r"] > floor)].sort_index()
+    if len(joined) < 5:
+        return np.nan
+    consecutive = pd.Series(joined.index, index=joined.index).diff().eq(1)
+    d = np.log(joined).diff()[consecutive.values]
+    if len(d) < 4 or d["m"].std() == 0 or d["r"].std() == 0:
+        return np.nan
+    return round(float(d["m"].corr(d["r"])), 2)
+
+
+def shifted_reference(ref: pd.Series, offset: int, shift_from: int) -> pd.Series:
+    """The reference re-keyed to OUR years at the rule's join, with FAOSTAT's label taken
+    one year later from ``shift_from`` on: value at our year y is ref[y + offset (+1)]."""
+    out = pd.Series(ref.values, index=ref.index - offset, dtype=float)
+    shifted = pd.Series(ref.values, index=ref.index - offset - 1, dtype=float)
+    return pd.concat([out[out.index < shift_from], shifted[shifted.index >= shift_from]]).sort_index()
+
+
+def delta_r_with_shift(mine: pd.Series, ref: pd.Series, offset: int, lo: int, hi: int,
+                       shift_from: int, rng: np.random.Generator, floor: float = FLOOR_HA) -> dict:
+    """delta-r at the rule's join (face value), delta-r with the label shift applied from
+    ``shift_from``, and whether the shift helps: a paired bootstrap over the differenced
+    years of (r_shift - r_face), significant when its 95% interval excludes zero."""
+    empty = {"face": np.nan, "shifted": np.nan, "gain_ci_lo": np.nan, "significant": False}
+    face = pd.Series(ref.values, index=ref.index - offset, dtype=float)
+    shift = shifted_reference(ref, offset, shift_from)
+    j = pd.DataFrame({"m": mine, "f": face, "s": shift}).dropna()
+    j = j[(j.index >= lo) & (j.index <= hi) & (j["m"] > floor) & (j["f"] > floor) & (j["s"] > floor)].sort_index()
+    if len(j) < 5:
+        return empty
+    consecutive = pd.Series(j.index, index=j.index).diff().eq(1)
+    d = np.log(j).diff()[consecutive.values].dropna()
+    if len(d) < 4:
+        return empty
+    corr = lambda a, b: float(np.corrcoef(a, b)[0, 1]) if a.std() > 0 and b.std() > 0 else np.nan
+    r_face, r_shift = corr(d["m"].values, d["f"].values), corr(d["m"].values, d["s"].values)
+    gains = []
+    for draw in rng.integers(0, len(d), size=(BOOT_N, len(d))):
+        a, f, sh = d["m"].values[draw], d["f"].values[draw], d["s"].values[draw]
+        if a.std() == 0 or f.std() == 0 or sh.std() == 0:
+            continue
+        gains.append(corr(a, sh) - corr(a, f))
+    lo_ci = float(np.percentile(gains, 2.5)) if gains else np.nan
+    return {"face": round(r_face, 2), "shifted": round(r_shift, 2), "gain_ci_lo": round(lo_ci, 2),
+            "significant": bool(np.isfinite(lo_ci) and lo_ci > 0)}
 
 
 def paired_alignment(mine: pd.Series, ref: pd.Series, lo: int, hi: int,
@@ -126,12 +221,120 @@ def fmt(v, suffix="") -> str:
     return "--" if v is None or (isinstance(v, float) and np.isnan(v)) else f"{v:+.1f}{suffix}"
 
 
+def _isnan(v) -> bool:
+    return v is None or (isinstance(v, float) and np.isnan(v))
+
+
+def agreement_bin(v, kind: str) -> str | None:
+    """'cvAgree' / 'cvPartial' / 'cvDisagree' for a value of the given kind, None for missing."""
+    if _isnan(v):
+        return None
+    if kind == "offset":
+        a, b = BINS_OFFSET
+        return "cvAgree" if abs(v) <= a else ("cvPartial" if abs(v) <= b else "cvDisagree")
+    a, b = BINS_DELTA_R if kind == "delta_r" else BINS_R2
+    return "cvAgree" if v >= a else ("cvPartial" if v >= b else "cvDisagree")
+
+
+def cell(v, kind: str, marker: str | None = None, shifted=None) -> str:
+    """One coloured table cell. A convention marker suppresses the colour. ``shifted`` is
+    the value once FAOSTAT's label shift is undone, shown with an asterisk when the shift
+    helps significantly; the colour stays that of the face value."""
+    txt = "--" if _isnan(v) else (f"{v:+.1f}" if kind == "offset" else f"{v:.2f}")
+    colour = None if marker else agreement_bin(v, kind)
+    if marker:
+        txt += f"$^{{{marker}}}$"
+    if shifted is not None and not _isnan(shifted):
+        txt += f" ({shifted:.2f})$^{{*}}$"
+    return f"\\cellcolor{{{colour}}}{txt}" if colour else txt
+
+
+def write_national_table(table: pd.DataFrame, path: Path) -> list[dict]:
+    """The main table body: crop; ICRISAT area, production, delta-r, district R^2;
+    FAOSTAT area, production, delta-r. Rows in the prose's group order.
+    Returns the rows drawn, for the preview."""
+    lines = [
+        "% Generated by analysis/year_offsets.py -- do not edit by hand.",
+        "% Columns: crop; ICRISAT median offset of our national area and production",
+        "% (%, agricultural-year join, 1998-2017), correlation of year-to-year changes of",
+        "% log area, district-level R^2 of area; FAOSTAT median offset of area and",
+        "% production (%, at the year FAO's rule prescribes, 1998-2022) and the same",
+        "% correlation at face value over 1998-2022; where joining FAOSTAT one year later from"
+        f"% agricultural {SHIFT_FROM_AG_YEAR} raises it significantly (paired bootstrap), the raised value"
+        "% follows in parentheses with an asterisk. Cell colour = agreement bin: |offset| <= "
+        f"{BINS_OFFSET[0]:g} / {BINS_OFFSET[1]:g}%; delta-r >= {BINS_DELTA_R[0]} / {BINS_DELTA_R[1]}; "
+        f"R^2 >= {BINS_R2[0]} / {BINS_R2[1]}.",
+        "% Letters mark unit conventions (no colour): " + "; ".join(f"{k}: {v}" for k, v in CONVENTION_NOTES.items()),
+        "% '--' = no series, or fewer than four (five for delta-r) usable shared years.",
+        "% Preamble needs \\usepackage[table]{xcolor} (or colortbl) and:",
+    ] + [f"%   \\definecolor{{{name}}}{{HTML}}{{{hexv}}}" for name, hexv in COLOR_HEX.items()]
+    drawn = []
+    for _, r in table.iterrows():
+        vals = [("icrisat_area_offset_pct_ag", "offset", ("ICRISAT", r["crop"], "area")),
+                ("icrisat_prod_offset_pct_ag", "offset", ("ICRISAT", r["crop"], "prod")),
+                ("icrisat_delta_r", "delta_r", None),
+                ("icrisat_district_r2", "r2", None),
+                ("fao_area_offset_pct", "offset", ("FAOSTAT", r["crop"], "area")),
+                ("fao_prod_offset_pct", "offset", ("FAOSTAT", r["crop"], "prod")),
+                ("fao_delta_r", "delta_r", None)]
+        if all(_isnan(r[col]) for col, _, _ in vals):
+            continue
+        shifted = r["fao_delta_r_shifted"] if bool(r.get("fao_delta_r_shift_significant", False)) else None
+        cells = [cell(r[col], kind, CONVENTIONS.get(key) if key else None,
+                      shifted if col == "fao_delta_r" else None) for col, kind, key in vals]
+        lines.append(" & ".join([tex_escape(r["name"])] + cells) + r" \\")
+        drawn.append({"name": r["name"], "group": r["group"], "shifted": shifted,
+                      "values": [(r[col], kind, CONVENTIONS.get(key) if key else None) for col, kind, key in vals]})
+    path.write_text("\n".join(lines) + "\n")
+    return drawn
+
+
+def write_preview(drawn: list[dict], path: Path) -> None:
+    """Render the main table with its cell colours to a PNG, for a visual check."""
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:  # pragma: no cover
+        return
+    header = ["Crop", "ICR area", "ICR prod", "ICR \u0394r", "ICR R\u00b2", "FAO area", "FAO prod", "FAO \u0394r"]
+    text, colours = [], []
+    for row in drawn:
+        t, c = [row["name"]], ["white"]
+        for i, (v, kind, marker) in enumerate(row["values"]):
+            txt = "--" if _isnan(v) else (f"{v:+.1f}" if kind == "offset" else f"{v:.2f}") + (marker or "")
+            if i == 6 and row.get("shifted") is not None:
+                txt += f" ({row['shifted']:.2f})*"
+            t.append(txt)
+            b = None if marker else agreement_bin(v, kind)
+            c.append("#" + COLOR_HEX[b] if b else "white")
+        text.append(t); colours.append(c)
+    fig, ax = plt.subplots(figsize=(8.5, 0.28 * len(text) + 0.8))
+    ax.axis("off")
+    tab = ax.table(cellText=text, colLabels=header, cellColours=colours, loc="center", cellLoc="center",
+                   colWidths=[0.22] + [0.11] * 7)
+    tab.auto_set_font_size(False); tab.set_fontsize(7); tab.scale(1, 1.15)
+    for (row_i, col_i), c in tab.get_celld().items():
+        if col_i == 7:
+            c.set_width(0.17)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=150, bbox_inches="tight"); plt.close(fig)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--data-root")
     ap.add_argument("--stats", default=str(REPO / "out" / "02_crop_stats_merged.csv"))
     ap.add_argument("--out-dir", default=str(REPO / "out" / "cross_validation"))
-    ap.add_argument("--tex", default=str(REPO / "out" / "year_offset_table.tex"))
+    ap.add_argument("--tex", default=str(REPO / "out" / "year_offset_table.tex"),
+                    help="supplementary table body: the year-alignment verdicts")
+    ap.add_argument("--tex-main", default=str(REPO / "out" / "national_table.tex"),
+                    help="main table body: offsets, delta-r, R^2, coloured by agreement")
+    ap.add_argument("--metrics", default=str(REPO / "out" / "figures" / "fig06_icrisat" / "metrics_by_crop.csv"),
+                    help="district-level metrics against ICRISAT (figures/fig06_icrisat_comparison.py)")
+    ap.add_argument("--verdicts", default=str(REPO / "out" / "cross_validation" / "national_verdicts.csv"),
+                    help="the prose's groups (analysis/national_verdicts.py), for row order")
+    ap.add_argument("--preview", default=str(REPO / "out" / "figures" / "_national_table_preview.png"))
     ap.add_argument("--manifest", default=str(REPO / "out" / "manifest.json"))
     args = ap.parse_args()
 
@@ -145,6 +348,14 @@ def main() -> int:
     icr, ic_map = X.load_icrisat(require("icrisat_stats", root, layout),
                                  require("icrisat_cropkey", root, layout))
     rng = np.random.default_rng(RNG_SEED)
+    metrics_path = Path(args.metrics)
+    district_r2 = {}
+    if metrics_path.exists():
+        m = pd.read_csv(metrics_path)
+        m = m[(m["source"] == "stable") & (m["var_type"] == "area")]
+        district_r2 = dict(zip(m["crop"], m["R2"]))
+    else:
+        print(f"note: {metrics_path} absent; district R^2 column will be empty")
 
     # Season mix per crop: the share planted in Kharif-harvest seasons decides
     # what FAO's harvest-year rule prescribes.
@@ -181,11 +392,15 @@ def main() -> int:
                 "icrisat_prod_offset_pct_ag": (
                     offset_stats(mine_prod, ref_prod, 0, *ICRISAT_WINDOW)["median_pct"]
                     if ("ICRISAT", crop, "prod") not in X.INCOMPARABLE else np.nan),
+                "icrisat_delta_r": delta_r(mine_area, ref_area, 0, *ICRISAT_WINDOW),
+                "icrisat_district_r2": (round(float(district_r2[SOURCE_TO_SLUG[crop]]), 2)
+                                        if crop in SOURCE_TO_SLUG and SOURCE_TO_SLUG[crop] in district_r2 else np.nan),
             })
         else:
             row.update({k2: np.nan for k2 in ("icrisat_n_years", "icrisat_area_offset_pct_ag",
                                               "icrisat_area_iqr_pp_ag", "icrisat_area_iqr_pp_agplus1",
-                                              "icrisat_prod_offset_pct_ag")})
+                                              "icrisat_prod_offset_pct_ag", "icrisat_delta_r",
+                                              "icrisat_district_r2")})
             row["icrisat_best_year_key"] = ""
 
         # --- FAOSTAT: harvest-year keyed; the paired alignment test per window,
@@ -201,7 +416,18 @@ def main() -> int:
             lvl_l = offset_stats(mine_area, f_area, off, *LATE) if len(f_area) else {"median_pct": np.nan}
             prod_lvl = offset_stats(mine_prod, f_prod, off, EARLY[0], ANALYSIS_END,
                                     floor=X.MIN_PROD_MT)
+            area_lvl = offset_stats(mine_area, f_area, off, EARLY[0], ANALYSIS_END) if len(f_area) else {"median_pct": np.nan}
             row.update({
+                "fao_area_offset_pct": area_lvl["median_pct"],
+                # At face value over the whole record: what a user joining the two files at
+                # FAO's rule experiences. The shift test says whether joining FAOSTAT one
+                # year later from SHIFT_FROM_AG_YEAR raises the correlation significantly.
+                **dict(zip(("fao_delta_r", "fao_delta_r_shifted", "fao_delta_r_shift_gain_ci_lo",
+                            "fao_delta_r_shift_significant"),
+                           (lambda t: (t["face"], t["shifted"], t["gain_ci_lo"], t["significant"]))(
+                               delta_r_with_shift(mine_area, f_area, off, EARLY[0], ANALYSIS_END,
+                                                  SHIFT_FROM_AG_YEAR, rng) if len(f_area)
+                               else {"face": np.nan, "shifted": np.nan, "gain_ci_lo": np.nan, "significant": False}))),
                 "fao_area_offset_pct_early": lvl_e["median_pct"],
                 "fao_area_offset_pct_late": lvl_l["median_pct"],
                 "fao_prod_offset_pct": prod_lvl["median_pct"],
@@ -211,12 +437,38 @@ def main() -> int:
                                      else ("n.d." if "n.d." in join_rule(early, late) else "no")),
             })
         else:
-            row.update({"fao_area_offset_pct_early": np.nan, "fao_area_offset_pct_late": np.nan,
+            row.update({"fao_area_offset_pct": np.nan, "fao_delta_r": np.nan, "fao_delta_r_shifted": np.nan,
+                        "fao_delta_r_shift_gain_ci_lo": np.nan, "fao_delta_r_shift_significant": False,
+                        "fao_area_offset_pct_early": np.nan, "fao_area_offset_pct_late": np.nan,
                         "fao_prod_offset_pct": np.nan, "fao_align_early": "", "fao_align_late": "",
                         "fao_join_rule": "", "fao_matches_rule": ""})
         rows.append(row)
 
     table = pd.DataFrame(rows)
+    # The scan behind SHIFT_FROM_AG_YEAR: per agricultural year, the share of Kharif crops
+    # (rule y) whose national area sits closer to FAOSTAT's next label than to its own.
+    kharif_crops = [r["crop"] for r in rows if r["fao_rule"] == "y" and r["fao_join_rule"] != ""]
+    shift_scan = {}
+    for y in range(2006, ANALYSIS_END):
+        hits = n = 0
+        for crop in kharif_crops:
+            m = national_by_ag(ours, crop, "area"); fa = fao[fao["crop"] == crop].set_index("ag")["area"]
+            if y in m.index and y in fa.index and (y + 1) in fa.index:
+                n += 1; hits += abs(m[y] / fa[y + 1] - 1) < abs(m[y] / fa[y] - 1)
+        shift_scan[str(y)] = {"share_fitting_next_label": round(hits / n, 2) if n else None, "n_crops": n}
+    # Printed names, and the prose's groups for the main table's row order.
+    table["name"] = [display(SOURCE_TO_SLUG[c]) if c in SOURCE_TO_SLUG else c for c in table["crop"]]
+    verdicts_path = Path(args.verdicts)
+    if verdicts_path.exists():
+        v = pd.read_csv(verdicts_path).set_index("crop")
+        table["group"] = table["crop"].map(v["group"]).fillna("")
+        table["area_share_pct"] = table["crop"].map(v["area_share_pct"]).fillna(0.0)
+        rank = {g: i for i, g in enumerate(GROUP_ORDER)}
+        table = (table.assign(_g=table["group"].map(rank).fillna(len(rank)))
+                      .sort_values(["_g", "area_share_pct"], ascending=[True, False]).drop(columns="_g"))
+    else:
+        print(f"note: {verdicts_path} absent (run analysis/national_verdicts.py); rows ordered by Kharif share")
+        table["group"] = ""; table["area_share_pct"] = np.nan
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     csv_path = out_dir / "year_offsets.csv"
@@ -255,9 +507,19 @@ def main() -> int:
         ]) + r" \\")
     tex_path = Path(args.tex)
     tex_path.write_text("\n".join(lines) + "\n")
+    drawn = write_national_table(table, Path(args.tex_main))
+    write_preview(drawn, Path(args.preview))
+    print(f"main table: {args.tex_main} ({len(drawn)} rows); preview: {args.preview}")
 
     summary = {
         "windows": {"early": EARLY, "late": LATE, "icrisat": ICRISAT_WINDOW},
+        "main_table_bins": {"offset_pct": BINS_OFFSET, "delta_r": BINS_DELTA_R, "district_r2": BINS_R2},
+        "shift_from_ag_year": SHIFT_FROM_AG_YEAR,
+        "kharif_shift_scan": shift_scan,
+        "fao_shift_helps": {r["crop"]: {"delta_r_face": r["fao_delta_r"], "delta_r_shifted": r["fao_delta_r_shifted"],
+                                         "gain_ci_lo": r["fao_delta_r_shift_gain_ci_lo"]}
+                            for r in rows if r.get("fao_delta_r_shift_significant")},
+        "conventions": CONVENTION_NOTES,
         "season_offset_to_harvest_year": SEASON_OFFSET,
         "n_crops": int(len(table)),
         "n_with_icrisat": int(table["icrisat_n_years"].notna().sum()),

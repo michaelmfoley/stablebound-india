@@ -104,8 +104,9 @@ $(OUT)/02_crop_stats_merged.csv: pipeline/02_merge_des_update.py pipeline/_des_w
 misattribution: ## naive-name-match misattribution (share of land area at 1997)
 	$(PY) pipeline/08_misattribution.py
 
-paper-stats: ## regenerate out/stats.tex (the numbers the paper quotes)
+paper-stats: ## regenerate out/stats.tex (the numbers the paper quotes) and the two comparison tables
 	$(PY) analysis/national_verdicts.py
+	$(PY) analysis/year_offsets.py
 	$(PY) pipeline/07_paper_stats.py
 
 
