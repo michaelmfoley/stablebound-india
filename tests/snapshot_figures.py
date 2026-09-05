@@ -189,6 +189,18 @@ def capture_images() -> int:
     return 0
 
 
+def reset() -> int:
+    """Re-record the baseline from the current outputs after a deliberate change (keeps volatile)."""
+    base = json.loads(BASELINE.read_text())
+    new = collect()
+    volatile = set(base.get("volatile", []))
+    _copy_images(new, volatile)
+    BASELINE.write_text(json.dumps({"runs": base.get("runs", 1), "entries": new, "volatile": sorted(volatile)},
+                                   indent=2, sort_keys=True) + "\n")
+    print(f"baseline reset from the current outputs: {len(new)} entries, {len(volatile)} volatile kept")
+    return 0
+
+
 def capture() -> int:
     new = collect()
     if BASELINE.exists():
@@ -304,12 +316,16 @@ def main(argv=None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--capture", action="store_true", help="record (or refine) the baseline")
     mode.add_argument("--check", action="store_true", help="compare the current outputs with it")
+    mode.add_argument("--reset", action="store_true",
+                      help="after a DELIBERATE change: re-record every entry from the current outputs, keeping the volatile list")
     mode.add_argument("--capture-images", action="store_true",
                       help="add or refine only the inline-image hashes of the executed notebooks")
     parser.add_argument("--only", help="check only entries whose path contains this text (case-insensitive)")
     args = parser.parse_args(argv)
     if args.capture_images:
         return capture_images()
+    if args.reset:
+        return reset()
     return capture() if args.capture else check(args.only)
 
 

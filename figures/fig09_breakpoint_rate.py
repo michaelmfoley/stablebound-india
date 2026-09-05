@@ -297,6 +297,49 @@ for crop in CROPS:
                                  for lo, hi, c in negligible_rises],
     }
 
+# %% [markdown]
+# ## 5b. Composition or smoothing? Singletons, and merged groups against their own constituents
+#
+# The national rate can fall with $q$ for two reasons the figure pools: the
+# polygons left unmerged are increasingly the large producers (a change of
+# membership), and the merged groups are smoother than the districts they pool (a
+# change of series). The cache separates them. A polygon that is still a singleton
+# at $q$ has the same series it had at $q = 0$, so its count should not change
+# (it does not, up to the MCMC noise of the unseeded cache). A merged group can be
+# set against the pooled counts of its own constituents at $q = 0$: the same
+# territory before and after merging. These numbers back the manuscript's
+# adaptive-coarsening paragraph (macros Paired*, SingletonIdenticalMin,
+# AdaptiveGroupSize*).
+
+# %%
+PAIRED_Q = [0.3, 0.7]                                            # EDIT: thresholds to report
+_base = counts[counts.q == 0].set_index(['crop', 'adaptive_id'])[['n_breakpoints', 'n_years']]
+_rate = lambda g: float(g.n_breakpoints.sum() / g.n_years.sum())
+paired, identical_pct, group_size = {}, {}, {}
+print(f"{'crop':10s} {'q':>4s} {'singletons identical':>21s} {'merged groups':>14s} {'constituents@q0':>16s} {'change':>8s}")
+for q in PAIRED_Q:
+    n_groups_all = n_cons_all = 0
+    for crop in CROPS:
+        dq = counts[(counts.crop == crop) & (counts.q == q)]
+        single, merged = dq[dq.n_members == 1], dq[dq.n_members > 1]
+        b = _base.loc[crop]
+        same = (b.reindex(single.adaptive_id).n_breakpoints.values == single.n_breakpoints.values).mean()
+        members = merged.members_key.str.split(',').explode()
+        cons = b.loc[b.index.intersection(members.values)]
+        r_group, r_cons = _rate(merged), _rate(cons)
+        paired.setdefault(crop, {})[str(q)] = {
+            'rate_merged_groups': round(r_group, 6), 'rate_constituents_at_q0': round(r_cons, 6),
+            'change_pct': round(100 * (r_group / r_cons - 1), 1),
+            'n_groups': int(len(merged)), 'n_constituents': int(len(cons))}
+        identical_pct.setdefault(crop, {})[str(q)] = round(100 * float(same), 1)
+        n_groups_all += len(merged); n_cons_all += len(cons)
+        print(f"{crop:10s} {q:4.1f} {100 * same:20.0f}% {r_group:14.5f} {r_cons:16.5f} {100 * (r_group / r_cons - 1):+7.0f}%")
+    group_size[str(q)] = round(n_cons_all / n_groups_all, 1)
+numbers['paired_same_territory'] = paired
+numbers['singleton_identical_pct'] = identical_pct
+numbers['merged_group_mean_constituents'] = group_size
+print('mean constituents per merged group, all crops:', group_size)
+
 numbers_path = OUT_DIR / 'fig09_breakpoint_rate_numbers.json'
 numbers_path.write_text(json.dumps(numbers, indent=2) + '\n')
 

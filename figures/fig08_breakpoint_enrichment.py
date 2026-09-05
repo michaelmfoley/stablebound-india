@@ -499,8 +499,17 @@ numbers = {
         'enrichment_w2': [round(float(v), 4) for v in stable_tab_w2['enrichment']],
     },
 }
+for _side, _tab in (('naive', naive_tab), ('stable', stable_tab)):
+    # The two rates behind each ratio. The background rate is the smoothing gauge:
+    # it would fall if aggregation removed breakpoints everywhere.
+    numbers[_side]['rate_event'] = [round(float(v), 4) for v in _tab['rate_event']]
+    numbers[_side]['rate_bg'] = [round(float(v), 4) for v in _tab['rate_bg']]
 _i09 = THRESHOLDS.index(0.9)
 numbers['headline_tau'] = 0.9
+for _side in ('naive', 'stable'):
+    numbers[f'{_side}_rate_event_at_0_9'] = numbers[_side]['rate_event'][_i09]
+    numbers[f'{_side}_rate_bg_at_0_9'] = numbers[_side]['rate_bg'][_i09]
+    numbers[f'{_side}_ci_at_0_9'] = [numbers[_side]['ci_low'][_i09], numbers[_side]['ci_high'][_i09]]
 numbers['naive_enrichment_at_0_9'] = numbers['naive']['enrichment'][_i09]
 numbers['stable_enrichment_at_0_9'] = numbers['stable']['enrichment'][_i09]
 numbers['naive_enrichment_at_max_tau'] = numbers['naive']['enrichment'][-1]

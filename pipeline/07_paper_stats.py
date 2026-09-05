@@ -99,6 +99,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     split_map = _figure_numbers("fig04_split_overview_numbers.json")
     amritsar = _figure_numbers("fig01_case_study_numbers.json").get("Amritsar", {})
     enrichment = _figure_numbers("fig08_breakpoint_enrichment/fig08_enrichment_numbers.json")
+    bp_rate = _figure_numbers("fig09_breakpoint_rate/fig09_breakpoint_rate_numbers.json")
 
     # The released product: the package's long form from stage 06, trimmed to the
     # release window by construction. Late-reporting rows are excluded from the
@@ -109,6 +110,13 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     live_extensive = stabilized[~late & ~is_yield]
     incomplete_share = round(
         100 * (~live_extensive["complete"].astype(str).str.lower().eq("true")).mean(), 2)
+    # How much of the record sits in merged stable polygons: the smoothing question
+    # in the Breakpoints section turns on it.
+    constituents = stabilized.groupby("stable_id")["n_constituents"].max()
+    n_merged_polygons = int((constituents > 1).sum())
+    merged_median_constituents = int(constituents[constituents > 1].median())
+    area_rows = stabilized[stabilized["variable"].str.endswith("_area_ha")]
+    share_points_single = int(round(100 * (area_rows["stable_id"].map(constituents) <= 1).mean()))
     stable_geojson = out / "06_stabilized" / f"stable_{BASE_YEAR}.geojson"
     n_stable_polygons = (len(json.loads(stable_geojson.read_text())["features"])
                          if stable_geojson.exists() else None)
@@ -316,6 +324,48 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             ("EnrichmentNaiveMaxTau", round(enrichment["naive_enrichment_at_max_tau"], 2), "-",
              f"fig08: name matching at tau={enrichment['thresholds'][-1]}"),
         ]
+        if "naive_rate_bg_at_0_9" in enrichment:
+            quantities += [
+                ("BgRateNaive", enrichment["naive_rate_bg_at_0_9"], "-",
+                 "fig08: breakpoints per data point outside event windows, name matching, tau=0.9"),
+                ("BgRateStable", enrichment["stable_rate_bg_at_0_9"], "-",
+                 "fig08: same under the stable boundary (the smoothing gauge)"),
+                ("EventRateNaive", enrichment["naive_rate_event_at_0_9"], "-",
+                 "fig08: breakpoints per data point within +-1 year of an event, name matching, tau=0.9"),
+                ("EventRateStable", enrichment["stable_rate_event_at_0_9"], "-",
+                 "fig08: same under the stable boundary"),
+                ("EnrichmentNaiveLo", round(enrichment["naive_ci_at_0_9"][0], 1), "-",
+                 "fig08: 95% bootstrap interval of the name-matching enrichment at tau=0.9, low"),
+                ("EnrichmentNaiveHi", round(enrichment["naive_ci_at_0_9"][1], 1), "-", "fig08: same, high"),
+                ("EnrichmentStableLo", round(enrichment["stable_ci_at_0_9"][0], 1), "-",
+                 "fig08: 95% bootstrap interval of the stable-boundary enrichment at tau=0.9, low"),
+                ("EnrichmentStableHi", round(enrichment["stable_ci_at_0_9"][1], 1), "-", "fig08: same, high"),
+            ]
+
+    # Stable polygons that pool more than one district, and the share of the record in them.
+    quantities += [
+        ("NstablePolygonsMerged", n_merged_polygons, "-",
+         "stage 06: stable polygons with more than one constituent district"),
+        ("MergedMedianConstituents", merged_median_constituents, "-",
+         "stage 06: median constituents per merged stable polygon"),
+        ("SharePointsSingleDistrict", share_points_single, "-",
+         "stage 06: share of area data points (polygon-crop-years) in single-district stable polygons (%)"),
+    ]
+
+    # fig09 -- composition vs smoothing in the adaptive-coarsening experiment.
+    paired = bp_rate.get("paired_same_territory", {})
+    if paired:
+        words = {"0.3": "Three", "0.7": "Seven"}
+        for crop, by_q in paired.items():
+            for q, row in by_q.items():
+                quantities.append((f"Paired{crop.capitalize()}Q{words[q]}", f"{row['change_pct']:+.0f}", "-",
+                                   f"fig09: merged groups' breakpoint rate vs their own constituents at q=0, {crop}, q={q} (% change)"))
+        quantities.append(("SingletonIdenticalMin",
+                           int(min(v for by_q in bp_rate["singleton_identical_pct"].values() for v in by_q.values())),
+                           "-", "fig09: least share of unmerged polygons whose count is identical to q=0 (%)"))
+        for q, size in bp_rate["merged_group_mean_constituents"].items():
+            quantities.append((f"AdaptiveGroupSizeQ{words[q]}", size, "-",
+                               f"fig09: mean constituents per merged group, all crops, q={q}"))
 
     reported = []
     for macro, value, claimed, how in quantities:
