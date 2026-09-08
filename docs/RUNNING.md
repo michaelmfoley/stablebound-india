@@ -269,7 +269,7 @@ seasonal total that replaces it differ by more than 1%, so this is not purely a 
 removal. Every dropped row is written to `out/05_model_inputs/dropped_whole_year.csv` with
 both values side by side. This is the only place the pipeline removes source observations.
 
-**The source has real reporting gaps.** Jharkhand reports nothing in 2000 or 2001. Delhi
+**The source has real reporting gaps.** Jharkhand reports nothing in 2000 or 2001, and in 1999-2000 the Autumn rice rows of Bihar and Jharkhand are missing while every district and every other crop is present: 0.87 Mha of rice for the two states against about 4.4 Mha in the years around. ICRISAT carries 3.05 Mha there, so the two records disagree on rice's 1998-to-1999 change for that reason. Delhi
 is missing for 13 of the 26 years — every year up to 2007, and 2021 and 2022. Jammu
 and Kashmir's rice series has four missing years (2008, 2013, 2021, 2022). A blank district
 on a map is usually missing data, not zero planting, and the gaps are per crop as well as

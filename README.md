@@ -291,7 +291,7 @@ Three more worth knowing before you plot anything:
   therefore absent from 1997–2020. No other crop is affected this way; Tur, Moong and Lentil
   in the workbook are merged into Arhar/Tur, Moong (Green Gram) and Masoor by their CPCv2
   code.
-- **The source statistics have real gaps.** Jharkhand reports nothing in 2000–2001; Delhi
+- **The source statistics have real gaps.** Jharkhand reports nothing in 2000–2001, and in 1999-2000 the Autumn rice rows of Bihar and Jharkhand are absent (0.87 Mha of rice for the two against about 4.4 Mha in the years around, with every district and every other crop present); Delhi
   is absent for 13 of the 26 released years (1997–2007 and 2021–2022); J&K's rice series has
   four missing years. None of these are introduced by this pipeline. A blank unit on a map
   is not necessarily a boundary artifact.
