@@ -99,10 +99,15 @@ CONVENTION_NOTES = {"a": "DES reports milled rice, FAOSTAT paddy",
                     "b": "nut counts converted at 5000 nuts per tonne here, fresh weight in FAOSTAT",
                     "c": "FAOSTAT's single millet item also contains finger millet and the small millets",
                     "d": "ICRISAT reports sugarcane as gur (jaggery), roughly one tenth of cane"}
-#: Row order of the main table: the groups the prose names (analysis/national_verdicts.py).
+#: Row order of the main table: the groups the prose names (analysis/national_verdicts.py),
+#: and the label of the group row printed above each block (single-reference crops share one).
 GROUP_ORDER = ["agree_both", "icrisat_not_fao", "fao_not_icrisat", "disagree_both",
                "icrisat_only_agree", "icrisat_only_disagree", "fao_only_agree", "fao_only_disagree",
                "untestable"]
+GROUP_LABEL = {"agree_both": "Agree with both", "icrisat_not_fao": "Agree with ICRISAT, not FAOSTAT",
+               "fao_not_icrisat": "Agree with FAOSTAT, not ICRISAT", "disagree_both": "Agree with neither",
+               "icrisat_only_agree": "ICRISAT only", "icrisat_only_disagree": "ICRISAT only",
+               "fao_only_agree": "FAOSTAT only", "fao_only_disagree": "FAOSTAT only", "untestable": "Not testable"}
 
 
 def national_by_ag(ours: pd.DataFrame, crop: str, measure: str = "area") -> pd.Series:
@@ -252,16 +257,24 @@ def agreement_bin(v, kind: str) -> str | None:
     return "cvAgree" if v >= a else ("cvPartial" if v >= b else "cvDisagree")
 
 
-def cell(v, kind: str, marker: str | None = None, shifted=None, note: str | None = None) -> str:
-    """One coloured table cell. A convention marker suppresses the colour. ``shifted`` is
-    the value once FAOSTAT's label shift is undone, shown with an asterisk when the shift
-    helps significantly; the colour stays that of the face value."""
-    txt = "--" if _isnan(v) else (f"{v:+.1f}" if kind == "offset" else f"{v:.2f}")
+def fmt_offset(v, percent: str = "\\%") -> str:
+    """A median offset as a whole percentage: '+3%', '-20%', and a clean '0%' when it rounds to zero."""
+    if _isnan(v):
+        return "--"
+    n = int(round(v))
+    return f"0{percent}" if n == 0 else f"{n:+d}{percent}"
+
+
+def cell(v, kind: str, marker: str | None = None, starred: bool = False, note: str | None = None) -> str:
+    """One coloured table cell, one number. A convention marker suppresses the colour; an
+    asterisk marks a FAOSTAT correlation that the label shift raises significantly (the
+    raised values are macros for the caption); a note letter keeps the colour."""
+    txt = fmt_offset(v) if kind == "offset" else ("--" if _isnan(v) else f"{v:.2f}")
     colour = None if marker else agreement_bin(v, kind)
     if marker:
         txt += f"$^{{{marker}}}$"
-    if shifted is not None and not _isnan(shifted):
-        txt += f" ({shifted:.2f})$^{{*}}$"
+    if starred and not _isnan(v):
+        txt += "$^{*}$"
     if note and not _isnan(v):
         txt += f"$^{{{note}}}$"
     return f"\\cellcolor{{{colour}}}{txt}" if colour else txt
@@ -277,9 +290,11 @@ def write_national_table(table: pd.DataFrame, path: Path) -> list[dict]:
         "% (%, agricultural-year join, 1998-2017), correlation of year-to-year changes of",
         "% log area, district-level R^2 of area; FAOSTAT median offset of area and",
         "% production (%, at the year FAO's rule prescribes, 1998-2022) and the same",
-        "% correlation at face value over 1998-2022; where joining FAOSTAT one year later from"
-        f"% agricultural {SHIFT_FROM_AG_YEAR} raises it significantly (paired bootstrap), the raised value"
-        "% follows in parentheses with an asterisk. Cell colour = agreement bin: |offset| <= "
+        "% correlation at face value over 1998-2022, starred where joining FAOSTAT one year later"
+        f"% from agricultural {SHIFT_FROM_AG_YEAR} raises it significantly (paired bootstrap; the raised"
+        "% values are the \\FaoShiftHelps macro). Offsets are whole percent. A group row precedes"
+        "% each block; the column spec is  l rrrr|rrr  (a rule between the two references)."
+        " Cell colour = agreement bin: |offset| <= "
         f"{BINS_OFFSET[0]:g} / {BINS_OFFSET[1]:g}%; delta-r >= {BINS_DELTA_R[0]} / {BINS_DELTA_R[1]}; "
         f"R^2 >= {BINS_R2[0]} / {BINS_R2[1]}.",
         "% Letters mark unit conventions (no colour): " + "; ".join(f"{k}: {v}" for k, v in CONVENTION_NOTES.items()),
@@ -287,7 +302,7 @@ def write_national_table(table: pd.DataFrame, path: Path) -> list[dict]:
         "% '--' = no series, or fewer than four (five for delta-r) usable shared years.",
         "% Preamble needs \\usepackage[table]{xcolor} (or colortbl) and:",
     ] + [f"%   \\definecolor{{{name}}}{{HTML}}{{{hexv}}}" for name, hexv in COLOR_HEX.items()]
-    drawn = []
+    drawn, last_label = [], None
     for _, r in table.iterrows():
         vals = [("icrisat_area_offset_pct_ag", "offset", ("ICRISAT", r["crop"], "area")),
                 ("icrisat_prod_offset_pct_ag", "offset", ("ICRISAT", r["crop"], "prod")),
@@ -298,48 +313,74 @@ def write_national_table(table: pd.DataFrame, path: Path) -> list[dict]:
                 ("fao_delta_r", "delta_r", None)]
         if all(_isnan(r[col]) for col, _, _ in vals):
             continue
-        shifted = r["fao_delta_r_shifted"] if bool(r.get("fao_delta_r_shift_significant", False)) else None
+        label = GROUP_LABEL.get(r["group"], r["group"] or "")
+        if label and label != last_label:
+            lines.append(f"\\addlinespace[2pt]\\multicolumn{{{1 + len(vals)}}}{{@{{}}l}}{{\\textit{{{tex_escape(label)}}}}} \\\\")
+            drawn.append({"group_row": label})
+            last_label = label
+        starred = bool(r.get("fao_delta_r_shift_significant", False))
         note = EXCLUSION_NOTE[0] if r["crop"] in EXCLUDE_FROM_DELTA_R else None
         cells = [cell(r[col], kind, CONVENTIONS.get(key) if key else None,
-                      shifted if col == "fao_delta_r" else None,
-                      note if kind == "delta_r" else None) for col, kind, key in vals]
+                      starred and col == "fao_delta_r", note if kind == "delta_r" else None)
+                 for col, kind, key in vals]
         lines.append(" & ".join([tex_escape(r["name"])] + cells) + r" \\")
-        drawn.append({"name": r["name"], "group": r["group"], "shifted": shifted, "note": note,
+        drawn.append({"name": r["name"], "group": r["group"], "starred": starred, "note": note,
                       "values": [(r[col], kind, CONVENTIONS.get(key) if key else None) for col, kind, key in vals]})
     path.write_text("\n".join(lines) + "\n")
     return drawn
 
 
 def write_preview(drawn: list[dict], path: Path) -> None:
-    """Render the main table with its cell colours to a PNG, for a visual check."""
+    """Render the main table as the manuscript will show it (colours, group rows, the rule
+    between the references) to a PNG, for a visual check."""
     try:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
     except ImportError:  # pragma: no cover
         return
-    header = ["Crop", "ICR area", "ICR prod", "ICR \u0394r", "ICR R\u00b2", "FAO area", "FAO prod", "FAO \u0394r"]
+    header = ["", "Area", "Prod.", "Year-to-\nyear r", "District\nR\u00b2", "Area", "Prod.", "Year-to-\nyear r"]
+    widths = [0.34] + [0.088] * 7
     text, colours = [], []
     for row in drawn:
+        if "group_row" in row:
+            text.append([row["group_row"]] + [""] * 7); colours.append(["#efefef"] * 8); continue
         t, c = [row["name"]], ["white"]
-        for i, (v, kind, marker) in enumerate(row["values"]):
-            txt = "--" if _isnan(v) else (f"{v:+.1f}" if kind == "offset" else f"{v:.2f}") + (marker or "")
-            if i == 6 and row.get("shifted") is not None:
-                txt += f" ({row['shifted']:.2f})*"
+        for v, kind, marker in row["values"]:
+            txt = fmt_offset(v, "%") if kind == "offset" else ("--" if _isnan(v) else f"{v:.2f}")
+            if marker:
+                txt += marker
+            if kind == "delta_r" and len(t) == 7 and row.get("starred") and not _isnan(v):
+                txt += "*"
             if kind == "delta_r" and row.get("note") and not _isnan(v):
                 txt += row["note"]
             t.append(txt)
             b = None if marker else agreement_bin(v, kind)
             c.append("#" + COLOR_HEX[b] if b else "white")
         text.append(t); colours.append(c)
-    fig, ax = plt.subplots(figsize=(8.5, 0.28 * len(text) + 0.8))
+    fig, ax = plt.subplots(figsize=(7.4, 0.235 * len(text) + 1.2))
     ax.axis("off")
     tab = ax.table(cellText=text, colLabels=header, cellColours=colours, loc="center", cellLoc="center",
-                   colWidths=[0.22] + [0.11] * 7)
-    tab.auto_set_font_size(False); tab.set_fontsize(7); tab.scale(1, 1.15)
-    for (row_i, col_i), c in tab.get_celld().items():
-        if col_i == 7:
-            c.set_width(0.17)
+                   colWidths=widths)
+    tab.auto_set_font_size(False); tab.set_fontsize(7); tab.scale(1, 1.12)
+    cells = tab.get_celld()
+    for (ri, ci), c in cells.items():
+        c.set_linewidth(0.3)
+        if ri == 0:
+            c.set_height(c.get_height() * 1.9); c.set_text_props(weight="bold")
+        elif text[ri - 1][1] == "":                       # a group row: label may run past its cell
+            if ci == 0:
+                c.set_text_props(ha="left", style="italic", weight="bold")
+                c.get_text().set_clip_on(False)
+        elif ci == 0:
+            c.set_text_props(ha="left")
+    fig.canvas.draw()
+    bb = tab.get_window_extent(fig.canvas.get_renderer()).transformed(ax.transAxes.inverted())
+    x_rule = bb.x0 + bb.width * sum(widths[:5]) / sum(widths)
+    ax.plot([x_rule, x_rule], [bb.y0, bb.y1], color="black", lw=1.2, transform=ax.transAxes, clip_on=False)
+    for label, lo, hi in (("ICRISAT (1998\u20132017)", 1, 5), ("FAOSTAT (1998\u20132022)", 5, 8)):
+        x = bb.x0 + bb.width * (sum(widths[:lo]) + sum(widths[lo:hi]) / 2) / sum(widths)
+        ax.text(x, bb.y1 + 0.006, label, ha="center", va="bottom", transform=ax.transAxes, fontsize=7.5, weight="bold")
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150, bbox_inches="tight"); plt.close(fig)
 

@@ -362,6 +362,25 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             quantities.append(("WheatFaoAreaLate", round(float(yo.loc["Wheat", "fao_area_offset_pct_late"]), 1), "-",
                                "year_offsets: wheat area vs FAOSTAT, 2018-2022 window, at the rule's join (%)"))
 
+    # The FAOSTAT correlations the label shift raises significantly (analysis/year_offsets.py):
+    # the table stars them, the caption names them through this macro.
+    yo_summary_path = out / "cross_validation" / "year_offsets_summary.json"
+    if yo_summary_path.exists():
+        helps = json.loads(yo_summary_path.read_text()).get("fao_shift_helps", {})
+        if helps:
+            sys.path.insert(0, str(REPO_ROOT / "figures"))
+            from _crops import SOURCE_TO_SLUG as _s2s, display as _display
+            def _lower_name(crop):
+                name = _display(_s2s[crop]) if crop in _s2s else crop
+                return name[0].lower() + name[1:]
+            parts = [f"{_lower_name(c)} ({v['delta_r_face']:.2f} to {v['delta_r_shifted']:.2f})" for c, v in helps.items()]
+            text = ", ".join(parts[:-1]) + (" and " if len(parts) > 1 else "") + parts[-1]
+            quantities += [
+                ("NcropsFaoShiftHelps", len(helps), "-",
+                 "year_offsets: FAOSTAT crops whose year-to-year correlation the 2017 label shift raises significantly"),
+                ("FaoShiftHelps", _escape_tex(text), "-", "year_offsets: those crops with the correlation before and after undoing the shift"),
+            ]
+
     # National comparison groups (analysis/national_verdicts.py): counts, area shares
     # and the crop lists the validation section names.
     if verdicts:
