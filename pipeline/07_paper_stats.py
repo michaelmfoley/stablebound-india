@@ -368,7 +368,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     if yo_summary_path.exists():
         helps = json.loads(yo_summary_path.read_text()).get("fao_shift_helps", {})
         if helps:
-            sys.path.insert(0, str(REPO_ROOT / "figures"))
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "figures"))
             from _crops import SOURCE_TO_SLUG as _s2s, display as _display
             def _lower_name(crop):
                 name = _display(_s2s[crop]) if crop in _s2s else crop
