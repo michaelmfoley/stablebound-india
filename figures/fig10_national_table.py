@@ -249,7 +249,10 @@ for (ri, ci), cell in tab.get_celld().items():
 # The rule between the two reference blocks, and the block titles above the headings.
 n_first = sum(1 for c in COLUMNS if c["ref"] == COLUMNS[0]["ref"])
 x_rule = sum(widths[:1 + n_first])
-LINES["divider"].plot(ax, [x_rule, x_rule], [0, 1], transform=ax.transAxes, clip_on=False, solid_capstyle="butt")
+fig.canvas.draw()                                                # lay the table out, then measure it
+bb = tab.get_window_extent(fig.canvas.get_renderer()).transformed(ax.transAxes.inverted())
+LINES["divider"].plot(ax, [x_rule, x_rule], [bb.y0, bb.y1], transform=ax.transAxes, clip_on=False,
+                      solid_capstyle="butt")
 for ref in dict.fromkeys(c["ref"] for c in COLUMNS):
     idx = [i for i, c in enumerate(COLUMNS) if c["ref"] == ref]
     x = sum(widths[:1 + idx[0]]) + sum(widths[1 + idx[0]:2 + idx[-1]]) / 2
