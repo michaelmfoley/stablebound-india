@@ -302,7 +302,7 @@ Three more worth knowing before you plot anything:
   marked in the data. The policy is flag, never repair, and the flagging layer is not
   part of this release: `analysis/national_cross_validation.py` writes a table of
   suspicious cells under `out/cross_validation/`, but it does not ship in the deposit
-  and does not join to the product.
+  and does not join to the product. Maharashtra's 2010-11 Rabi table carries, under the crop name "Small millets", a row in every district equal to 95--99% of that district's total Rabi area (4.48 Mha for the state against 0.01 Mha in the years around, 4.75 Mt of production): a total row filed as a crop. It multiplies national small-millets area by seven for that year and doubles Maharashtra's Rabi area.
 - **The ICRISAT-frame extension ends at agricultural year 2021-22.** The deposit's
   `products/icrisat_extension/` re-expresses this record on ICRISAT's 1966 district
   frame and splices it onto the published ICRISAT series; its last agricultural year is

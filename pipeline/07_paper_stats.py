@@ -381,6 +381,16 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 ("FaoShiftHelps", _escape_tex(text), "-", "year_offsets: those crops with the correlation before and after undoing the shift"),
             ]
 
+    # FAOSTAT's millet item against our three millets summed (analysis/year_offsets.py).
+    if yo_summary_path.exists():
+        ms = json.loads(yo_summary_path.read_text()).get("millet_sum_vs_faostat_pct", {})
+        if ms:
+            quantities += [
+                ("MilletSumAreaOffset", ms["area"], "-", "year_offsets: bajra+ragi+small millets vs FAOSTAT millet, area, median % offset"),
+                ("MilletSumProdOffset", ms["prod"], "-", "year_offsets: same, production"),
+                ("BajraAloneAreaOffset", ms["area_bajra_alone"], "-", "year_offsets: bajra alone vs FAOSTAT millet, area, median % offset"),
+            ]
+
     # National comparison groups (analysis/national_verdicts.py): counts, area shares
     # and the crop lists the validation section names.
     if verdicts:

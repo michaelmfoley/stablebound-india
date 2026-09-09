@@ -93,6 +93,8 @@ CONVENTIONS = {("FAOSTAT", "Rice", "prod"): "a", ("FAOSTAT", "Coconut", "prod"):
 #: single year's spike would otherwise let dominate a correlation of changes. The values
 #: stay in the product and in every level statistic; only the year-to-year test skips them.
 EXCLUDE_FROM_DELTA_R = {"Rice": {2012}}     # Odisha Summer rice 2012-13, ~32x inflated (usage notes)
+#: Our crops that FAOSTAT's "Millet" item pools (convention letter c).
+MILLETS = ["Bajra", "Ragi", "Small millets"]
 EXCLUSION_NOTE = ("e", "year-to-year changes touching agricultural 2012-13 excluded: the Odisha "
                        "Summer-rice reporting defect of the usage notes")
 CONVENTION_NOTES = {"a": "DES reports milled rice, FAOSTAT paddy",
@@ -510,6 +512,19 @@ def main() -> int:
                         "fao_join_rule": "", "fao_matches_rule": ""})
         rows.append(row)
 
+    # FAOSTAT's single millet item against our three millets summed: the check behind
+    # convention letter c (pearl millet alone sits a fifth below it).
+    millet_sum = {}
+    if "Bajra" in set(fao["crop"]):
+        fm = fao[fao["crop"] == "Bajra"].set_index("ag")
+        for measure in ("area", "prod"):
+            summed = ours[ours["Source crop"].isin(MILLETS)].groupby("ag")[measure].sum()
+            alone = national_by_ag(ours, "Bajra", measure)
+            for label, series in (("", summed), ("_bajra_alone", alone)):
+                j = pd.DataFrame({"m": series, "f": fm[measure]}).dropna()
+                j = j[(j.index >= EARLY[0]) & (j.index <= ANALYSIS_END)]
+                pct = 100 * (j["m"] / j["f"] - 1)
+                millet_sum[measure + label] = round(float(pct.median()), 1)
     table = pd.DataFrame(rows)
     # The scan behind SHIFT_FROM_AG_YEAR: per agricultural year, the share of Kharif crops
     # (rule y) whose national area sits closer to FAOSTAT's next label than to its own.
@@ -587,6 +602,7 @@ def main() -> int:
                             for r in rows if r.get("fao_delta_r_shift_significant")},
         "conventions": CONVENTION_NOTES,
         "delta_r_excluded_years": {k: sorted(v) for k, v in EXCLUDE_FROM_DELTA_R.items()},
+        "millet_sum_vs_faostat_pct": millet_sum,
         "season_offset_to_harvest_year": SEASON_OFFSET,
         "n_crops": int(len(table)),
         "n_with_icrisat": int(table["icrisat_n_years"].notna().sum()),
