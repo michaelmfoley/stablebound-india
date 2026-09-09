@@ -87,8 +87,12 @@ BOOT_N = 4000                  # bootstrap draws for the "shift helps" test
 COLOR_HEX = {"cvAgree": "DDEFD9", "cvPartial": "F7DFA4", "cvDisagree": "F2A99F"}
 #: Cells where the two sides measure different things: footnote marker, no colour.
 CONVENTIONS = {("FAOSTAT", "Rice", "prod"): "a", ("FAOSTAT", "Coconut", "prod"): "b",
-               ("FAOSTAT", "Bajra", "area"): "c", ("FAOSTAT", "Bajra", "prod"): "c",
                ("ICRISAT", "Sugarcane", "prod"): "d"}
+#: Cells that compare like with like after a stated adjustment: letter, colour kept.
+#: FAOSTAT's single millet item pools the millets, so its cells for pearl millet compare
+#: our three millets summed (MILLETS) with it.
+CELL_NOTES = {("FAOSTAT", "Bajra", "area"): "c", ("FAOSTAT", "Bajra", "prod"): "c"}
+MILLET_FAO_CROP = "Bajra"      # the row whose FAOSTAT cells carry the summed comparison
 #: Agricultural years dropped from delta-r for a crop: documented source defects that a
 #: single year's spike would otherwise let dominate a correlation of changes. The values
 #: stay in the product and in every level statistic; only the year-to-year test skips them.
@@ -99,7 +103,8 @@ EXCLUSION_NOTE = ("e", "year-to-year changes touching agricultural 2012-13 exclu
                        "Summer-rice reporting defect of the usage notes")
 CONVENTION_NOTES = {"a": "DES reports milled rice, FAOSTAT paddy",
                     "b": "nut counts converted at 5000 nuts per tonne here, fresh weight in FAOSTAT",
-                    "c": "FAOSTAT's single millet item also contains finger millet and the small millets",
+                    "c": "FAOSTAT's single millet item pools pearl, finger and small millets; these cells compare "
+                         "our three summed (Maharashtra's 2010-11 total row filed as small millets is in the sum)",
                     "d": "ICRISAT reports sugarcane as gur (jaggery), roughly one tenth of cane"}
 #: Row order of the main table: the groups the prose names (analysis/national_verdicts.py),
 #: and the label of the group row printed above each block (single-reference crops share one).
@@ -323,11 +328,13 @@ def write_national_table(table: pd.DataFrame, path: Path) -> list[dict]:
         starred = bool(r.get("fao_delta_r_shift_significant", False))
         note = EXCLUSION_NOTE[0] if r["crop"] in EXCLUDE_FROM_DELTA_R else None
         cells = [cell(r[col], kind, CONVENTIONS.get(key) if key else None,
-                      starred and col == "fao_delta_r", note if kind == "delta_r" else None)
+                      starred and col == "fao_delta_r",
+                      (note if kind == "delta_r" else None) or (CELL_NOTES.get(key) if key else None))
                  for col, kind, key in vals]
         lines.append(" & ".join([tex_escape(r["name"])] + cells) + r" \\")
         drawn.append({"name": r["name"], "group": r["group"], "starred": starred, "note": note,
-                      "values": [(r[col], kind, CONVENTIONS.get(key) if key else None) for col, kind, key in vals]})
+                      "values": [(r[col], kind, CONVENTIONS.get(key) if key else None,
+                                  CELL_NOTES.get(key) if key else None) for col, kind, key in vals]})
     path.write_text("\n".join(lines) + "\n")
     return drawn
 
@@ -348,10 +355,12 @@ def write_preview(drawn: list[dict], path: Path) -> None:
         if "group_row" in row:
             text.append([row["group_row"]] + [""] * 7); colours.append(["#efefef"] * 8); continue
         t, c = [row["name"]], ["white"]
-        for v, kind, marker in row["values"]:
+        for v, kind, marker, cnote in row["values"]:
             txt = fmt_offset(v, "%") if kind == "offset" else ("--" if _isnan(v) else f"{v:.2f}")
             if marker:
                 txt += marker
+            if cnote and not _isnan(v):
+                txt += cnote
             if kind == "delta_r" and len(t) == 7 and row.get("starred") and not _isnan(v):
                 txt += "*"
             if kind == "delta_r" and row.get("note") and not _isnan(v):
@@ -473,6 +482,11 @@ def main() -> int:
         # --- FAOSTAT: harvest-year keyed; the paired alignment test per window,
         # and the level at the offset FAO's rule prescribes.
         if crop in set(fao["crop"]):
+            if crop == MILLET_FAO_CROP:
+                # FAOSTAT's item pools the millets: compare the sum of ours with it.
+                millets = ours[ours["Source crop"].isin(MILLETS)]
+                mine_area = millets.groupby("ag")["area"].sum()
+                mine_prod = millets.groupby("ag")["prod"].sum()
             f_area = fao[fao["crop"] == crop].set_index("ag")["area"].dropna()
             f_prod = fao[fao["crop"] == crop].set_index("ag")["prod"].dropna()
             f_area = f_area[f_area > FLOOR_HA]

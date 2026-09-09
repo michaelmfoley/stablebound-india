@@ -105,6 +105,9 @@ misattribution: ## naive-name-match misattribution (share of land area at 1997)
 	$(PY) pipeline/08_misattribution.py
 
 paper-stats: ## regenerate out/stats.tex (the numbers the paper quotes) and the two comparison tables
+	@# The verdicts read year_offsets.csv and the table bodies read the verdicts, so the
+	@# metrics run first and the (cheap) table pass runs again once the groups exist.
+	$(PY) analysis/year_offsets.py
 	$(PY) analysis/national_verdicts.py
 	$(PY) analysis/year_offsets.py
 	$(PY) pipeline/07_paper_stats.py

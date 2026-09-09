@@ -14,12 +14,15 @@ THE RULE
 --------
 A crop AGREES with a reference when the median relative offset of our national
 planted area from that reference, over the years both carry, is within
-AGREE_PCT (5%). ICRISAT is joined on the agricultural year; FAOSTAT at the year
-FAO's rule prescribes for the crop (y for Kharif-dominated crops, y+1 for
-Rabi-dominated and long-duration crops), the same join as the table. Area, not
-production, decides, because three production offsets are unit conventions
-(rice milled vs paddy, coconut nut counts vs weight, ICRISAT's sugarcane as gur)
-rather than disagreements; they are listed separately.
+AGREE_PCT (5%). The offsets are the ones the comparison table prints
+(`year_offsets.csv`, written by analysis/year_offsets.py): ICRISAT joined on the
+agricultural year; FAOSTAT at the year FAO's rule prescribes for the crop (y for
+Kharif-dominated crops, y+1 for Rabi-dominated and long-duration crops), and for
+pearl millet our three millets summed against FAOSTAT's single millet item. A
+crop with fewer than four usable shared years has no offset there and is
+"untestable". Area, not production, decides, because three production offsets
+are unit conventions (rice milled vs paddy, coconut nut counts vs weight,
+ICRISAT's sugarcane as gur) rather than disagreements; they are listed separately.
 
 Groups: agree_both, icrisat_not_fao, fao_not_icrisat, disagree_both,
 icrisat_only (no FAOSTAT series) split into agree/disagree, fao_only likewise,
@@ -46,7 +49,7 @@ from _crops import SOURCE_TO_SLUG, display  # noqa: E402
 
 XV = REPO / "out" / "cross_validation"
 AGREE_PCT = 5.0                    # |median area offset| within this = agreement
-MIN_YEARS = 4                      # fewer shared years than this and the comparison is not made (gram: one year)
+MIN_YEARS = 4                      # the table's floor: fewer shared years and it prints no offset (gram: one year)
 #: Production offsets that are unit conventions, not disagreements (kept out of the groups).
 CONVENTIONS = {
     "Rice": "DES reports milled rice, FAOSTAT paddy",
@@ -58,15 +61,15 @@ CONVENTIONS = {
 
 def main() -> int:
     yo = pd.read_csv(XV / "year_offsets.csv").set_index("crop")
-    co = pd.read_csv(XV / "crop_offsets.csv")
     area_share = _area_share()
     unvalidated = json.load(open(XV / "summary.json")).get("crops_unvalidated_by_A", []) if (XV / "summary.json").exists() else []
 
     def offset(crop, source, align):
-        q = co[(co.crop == crop) & (co.source == source) & (co.measure == "area") & (co.align_offset == align)]
-        if not len(q) or int(q.n_years.iloc[0]) < MIN_YEARS:
-            return None
-        return float(q.median_offset_pct.iloc[0])
+        """The table's median area offset for this crop and reference; None when the
+        table has none (no series, or fewer than MIN_YEARS shared years)."""
+        col = "icrisat_area_offset_pct_ag" if source == "ICRISAT" else "fao_area_offset_pct"
+        v = yo.loc[crop, col] if col in yo.columns else float("nan")
+        return None if pd.isna(v) else float(v)
 
     shift_path = XV / "faostat_label_shift.json"
     marks = json.load(open(shift_path))["crops"] if shift_path.exists() else {}

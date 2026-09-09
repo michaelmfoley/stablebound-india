@@ -145,7 +145,7 @@ LINES = {
     'late_window':   pc.Line(None, color='#e34948', alpha=0.07, zorder=0),
     # Step 4b supplement grids (harvest year, FAOSTAT at face value)
     'fao_published': pc.Line('FAOSTAT, year as published', color=pc.C_REF2, marker='s', ms=pc.MARKER_REF - 0.5, lw=pc.LINE_REF, zorder=3),
-    'fao_shifted':   pc.Line('FAOSTAT moved one year earlier', color=pc.C_REF2, ls=(0, (1, 1.5)), lw=pc.LINE_REF, alpha=0.7, zorder=2),
+    'fao_shifted':   pc.Line('FAOSTAT moved one year earlier (marked crops only)', color='#004D3A', ls=(0, (2, 1.2)), lw=pc.LINE_REF + 0.2, zorder=4),
     'ours_hy':       pc.Line('this record (harvest year)', color=pc.C_OURS, lw=pc.LINE_OURS, zorder=5),
 }
 pc.lines_table(LINES)
@@ -603,9 +603,13 @@ plt.show()
 # A user of the released product and of FAOSTAT's file would join the two on
 # year, since both say they give the harvest year. These grids draw exactly that:
 # this record by harvest year (black) against FAOSTAT at its published label
-# (green), plus a faint dotted copy of FAOSTAT moved one year earlier. Where the
-# dotted line sits on the black one, FAOSTAT's label is a year later than the
-# harvest this record dates.
+# (green). For the crops the test below marks, a dark dotted copy of FAOSTAT
+# moved one year earlier is added; where it sits on the black line, FAOSTAT's
+# label is a year later than the harvest this record dates. Note the axis: this
+# record's year is the harvest year, so a crop's Rabi and Summer harvests fall
+# one year later here than on the agricultural-year axis of the main grids, and
+# mixed-season crops (sorghum, sesamum) look different from there for that
+# reason, not because of the data.
 #
 # The dagger in a panel title marks a crop for which, in the late window, the
 # one-year-earlier copy fits our series better than the label itself (paired
@@ -690,7 +694,7 @@ def plot_face_value_grid(var, name, ylabel, scale=1e6):
             drawn.append(LINES['fao_published'].plot(ax, f_in.index, f_in.values / scale))
         fs = f.copy(); fs.index = fs.index - 1                      # FAOSTAT's Y+1 value drawn at Y
         fs = fs[(fs.index >= lo) & (fs.index <= hi)]
-        if len(fs):
+        if len(fs) and FLAGS[slug]["mark"]:                        # only where the shift is claimed
             LINES['fao_shifted'].plot(ax, fs.index, fs.values / scale)   # not in `drawn`: the axis fits the published series
         if slug in OURS_HY.index.get_level_values("crop"):
             o = OURS_HY.loc[slug][var].dropna()
@@ -707,7 +711,7 @@ def plot_face_value_grid(var, name, ylabel, scale=1e6):
     note = [(pc.Line(None).handle(ls="none"),
              f"{DAGGER} FAOSTAT's label is one year later than this record's harvest year "
              f"in {LATE[0]}\u2013{LATE[1]}")] if mark_fao else []
-    pc.figure_legend(fig, [next(iter(axes.values()))], LINES, extra=note, loc=SUPP_LEGEND_LOC, ncol=2)
+    pc.figure_legend(fig, axes.values(), LINES, extra=note, loc=SUPP_LEGEND_LOC, ncol=2)   # all panels: the shifted line is on a few
     pc.save_figure(fig, name, lines=LINES)                          # + the manuscript copy (PAPER_FIGURES)
     plt.show()
 

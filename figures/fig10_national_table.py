@@ -108,7 +108,8 @@ COLORS = {"agree": "#" + Y.COLOR_HEX["cvAgree"], "partial": "#" + Y.COLOR_HEX["c
 
 # --- Marks. Convention letters: no colour. Exclusion letter: colour kept. The
 #     asterisk marks a FAOSTAT correlation the 2017 label shift raises significantly.
-CONVENTIONS = dict(Y.CONVENTIONS)                                     # (reference, crop, 'area'|'prod') -> letter
+CONVENTIONS = dict(Y.CONVENTIONS)                                     # (reference, crop, 'area'|'prod') -> letter, no colour
+CELL_NOTES = dict(Y.CELL_NOTES)                                       # the same, colour kept (the summed millets)
 EXCLUDED = dict(Y.EXCLUDE_FROM_DELTA_R)                               # crop -> years dropped from the correlation
 EXCLUSION_LETTER = Y.EXCLUSION_NOTE[0]
 DASH = "–"                                                       # no series, or too few shared years
@@ -194,8 +195,11 @@ for _, r in yo.iterrows():
         s = fmt(v, c["kind"])
         measure = "prod" if "prod" in c["key"] else "area"
         conv = CONVENTIONS.get((c["ref"], r["crop"], measure)) if c["kind"] == "offset" else None
+        cnote = CELL_NOTES.get((c["ref"], r["crop"], measure)) if c["kind"] == "offset" else None
         if conv and not isnan(v):
             s += f"$^{{{conv}}}$"
+        if cnote and not isnan(v):
+            s += f"$^{{{cnote}}}$"
         if c["key"] == STAR_COLUMN and r["crop"] in starred and not isnan(v):
             s += "$^{*}$"
         if c["key"] in EXCLUSION_COLUMNS and r["crop"] in EXCLUDED and not isnan(v):
