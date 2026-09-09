@@ -147,6 +147,8 @@ PAPER_FIGURES = {
     # Supplement: FAOSTAT taken at face value (analysis/faostat_year_alignment.py)
     "fig_faostat_face_value_area":       ("FAOSTAT_face_value_area", W_FULL),
     "fig_faostat_face_value_production": ("FAOSTAT_face_value_production", W_FULL),
+    # The national comparison table drawn as a figure (figures/fig10_national_table.py)
+    "fig10_national_table":              ("NationalComparisonTable", W_FULL),
 }
 
 #: Where figures land: out/figures under the repo root.

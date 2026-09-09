@@ -336,6 +336,12 @@ make figures-check   # widths/dpi test + out/figures/_contact_sheet.png at print
 Without the font step the figures render in Helvetica or DejaVu Sans and
 `save_figure` says so; the layout is otherwise identical.
 
+The national comparison table is also a figure: `figures/fig10_national_table.py`
+draws `NationalComparisonTable.{png,pdf}` from the outputs of `make paper-stats`
+(`analysis/year_offsets.py` and `analysis/national_verdicts.py`), one row per crop
+coloured by agreement with ICRISAT and FAOSTAT. Labels, colours and columns are
+its parameters; the numbers are never typed.
+
 ## Data
 
 - **Statistics.** Directorate of Economics and Statistics (DES), Ministry of Agriculture
