@@ -250,7 +250,7 @@ Summer rice area for 2012-13 is inflated roughly 32 times, which puts national r
 hectares across 38 crops and 1,517 rows — is filed under `Whole Year` instead of being
 split by season, so any season-filtered analysis loses that state for that year. Both are defects in the
 Ministry's published tables. The project's policy is to reproduce the source as published
-rather than correct it, so neither is currently marked in the data.
+rather than correct it, so neither is currently marked in the data. Maharashtra's 2010-11 Rabi table carries, under the crop name "Small millets", a row in every district equal to 95--99% of that district's total Rabi area (4.48 Mha for the state against 0.01 Mha in the years around, 4.75 Mt of production): a total row filed as a crop. It multiplies national small-millets area by seven for that year and doubles Maharashtra's Rabi area.
 
 **The earliest year is thinner than the rest.** 1997 has 42 crops and 444 stable groups
 against 470 later, and no Rabi or Summer rows (those belong to agricultural year 1996-97,
