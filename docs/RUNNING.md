@@ -244,7 +244,7 @@ absent from 1997–2020 in this release. The workbook's Tur, Moong and Lentil ar
 the historical Arhar/Tur, Moong (Green Gram) and Masoor series by CPCv2 code and have no
 such gap.
 
-**Two source cells are known to be wrong, and are published here unchanged.** Odisha's
+**Three source cells are known to be wrong, and are published here unchanged.** Odisha's
 Summer rice area for 2012-13 is inflated roughly 32 times, which puts national rice about
 19% above its neighbouring years. Madhya Pradesh's entire 2009-10 record — 16.23 million
 hectares across 38 crops and 1,517 rows — is filed under `Whole Year` instead of being

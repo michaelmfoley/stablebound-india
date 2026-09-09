@@ -295,10 +295,10 @@ Three more worth knowing before you plot anything:
   is absent for 13 of the 26 released years (1997–2007 and 2021–2022); J&K's rice series has
   four missing years. None of these are introduced by this pipeline. A blank unit on a map
   is not necessarily a boundary artifact.
-- **Two source cells are known to be wrong and are not corrected.** Odisha's Summer rice
+- **Three source cells are known to be wrong and are not corrected.** Odisha's Summer rice
   area for 2012-13 is inflated about 32 times, and Madhya Pradesh's entire 2009-10 record is
-  filed under `Whole Year` rather than split across seasons. Both are defects in the
-  Ministry's published tables, both are reproduced here as published, and neither is
+  filed under `Whole Year` rather than split across seasons. All three are defects in the
+  Ministry's published tables, all are reproduced here as published, and neither is
   marked in the data. The policy is flag, never repair, and the flagging layer is not
   part of this release: `analysis/national_cross_validation.py` writes a table of
   suspicious cells under `out/cross_validation/`, but it does not ship in the deposit
