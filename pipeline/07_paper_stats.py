@@ -391,6 +391,18 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 ("BajraAloneAreaOffset", ms["area_bajra_alone"], "-", "year_offsets: bajra alone vs FAOSTAT millet, area, median % offset"),
             ]
 
+    # ICRISAT's sugarcane (gur) compared at ten times: the agreement and the implied ratio.
+    if yo_summary_path.exists() and yo_path.exists():
+        gur = json.loads(yo_summary_path.read_text()).get("sugarcane_gur", {})
+        yo_tab = pd.read_csv(yo_path).set_index("crop")
+        if gur and "Sugarcane" in yo_tab.index:
+            quantities += [
+                ("SugarcaneGurOffset", round(float(yo_tab.loc["Sugarcane", "icrisat_prod_offset_pct_ag"]), 1), "-",
+                 f"year_offsets: our sugarcane production vs ICRISAT gur x{gur['factor']}, median % offset, 1998-2017"),
+                ("GurRatioMin", gur["ratio_min"], "-", "year_offsets: smallest yearly cane-to-gur ratio the two records imply"),
+                ("GurRatioMax", gur["ratio_max"], "-", "year_offsets: largest yearly cane-to-gur ratio the two records imply"),
+            ]
+
     # National comparison groups (analysis/national_verdicts.py): counts, area shares
     # and the crop lists the validation section names.
     if verdicts:

@@ -49,11 +49,13 @@
 # year-to-year changes of log area in the two records: near 1 they rise and fall
 # together whatever their levels. *District R²* is the fit of our district-level
 # area to ICRISAT's. Colour is the agreement bin. Superscript letters are
-# explained in the caption: a, b, d are unit conventions (no colour); c says the
-# FAOSTAT cells for pearl millet compare our three millets summed (colour kept);
-# e says the year with the Odisha rice defect is left out of the correlation.
-# An asterisk marks a FAOSTAT correlation that rises significantly when the
-# 2017 label shift is undone.
+# explained in the caption: a and b are unit conventions (no colour); c says the
+# FAOSTAT cells for pearl millet compare our three millets summed, and d that
+# ICRISAT's sugarcane (gur) is compared multiplied by ten (colour kept); f sits
+# on a dash where ICRISAT publishes no production. An asterisk marks a FAOSTAT
+# correlation that rises significantly when the 2017 label shift is undone. A
+# crop whose correlation leaves out a defective year (rice: Odisha 2012-13) gets
+# a second, italic row, "as published", with the correlations on every year.
 #
 # ## Sections
 # 1. Setup: find the repo, the inputs, the output folder
@@ -161,20 +163,21 @@ BINS = None                                                           # EDIT: No
 # ---------------------------------------------------------------------------
 # Marks on a cell. All come from analysis/year_offsets.py so the letters mean
 # the same thing in both versions of the table:
-#   CONVENTIONS   (reference, crop, "area"|"prod") -> letter; the two sides measure
-#                 different things, so the cell gets the letter and NO colour
-#   CELL_NOTES    same shape; a stated adjustment (the summed millets), letter
-#                 and colour both kept
-#   EXCLUDED      crop -> years left out of its year-to-year correlation; the
-#                 correlation cells get EXCLUSION_LETTER
-#   the asterisk  goes on STAR_COLUMN for the crops the summary lists under
-#                 fao_shift_helps (the 2017 label shift raises the correlation)
+#   CONVENTIONS      (reference, crop, "area"|"prod") -> letter; the two sides measure
+#                    different things, so the cell gets the letter and NO colour
+#   CELL_NOTES       same shape; a stated adjustment (the summed millets, gur x10),
+#                    letter and colour both kept
+#   NO_SERIES_NOTES  same shape; a letter on the dash of a cell with no series
+#   EXCLUDED         crop -> years left out of its year-to-year correlation; such a
+#                    crop gets a second, italic row "as published" with every year in
+#   the asterisk     goes on STAR_COLUMN for the crops the summary lists under
+#                    fao_shift_helps (the 2017 label shift raises the correlation)
 # ---------------------------------------------------------------------------
 CONVENTIONS = dict(Y.CONVENTIONS)
 CELL_NOTES = dict(Y.CELL_NOTES)
+NO_SERIES_NOTES = dict(Y.NO_SERIES_NOTES)
 EXCLUDED = dict(Y.EXCLUDE_FROM_DELTA_R)
-EXCLUSION_LETTER = Y.EXCLUSION_NOTE[0]
-EXCLUSION_COLUMNS = {"icrisat_delta_r", "fao_delta_r"}
+AS_PUBLISHED = Y.AS_PUBLISHED                                         # the second row's suffix
 STAR_COLUMN = "fao_delta_r"
 DASH = "–"           # printed when there is no series, or too few shared years
 MINUS = "−"          # a typographic minus, so "−20%" does not read as a hyphen
@@ -270,11 +273,12 @@ def number_text(value, kind):
     return f"{value:.2f}".replace("-", MINUS)
 
 
-def marks(crop, column):
+def marks(crop, column, is_starred):
     """The superscript letters and asterisk a cell carries, and whether it keeps its colour.
 
-    Returns (suffix, coloured). A unit-convention letter removes the colour; a
-    note letter, the exclusion letter and the asterisk do not.
+    Returns (suffix, coloured, missing_suffix). A unit-convention letter removes
+    the colour; a note letter and the asterisk do not; missing_suffix is the
+    letter printed on the dash when the cell has no series.
     """
     measure = "prod" if "prod" in column["key"] else "area"
     where = (column["ref"], crop, measure)
@@ -285,28 +289,35 @@ def marks(crop, column):
             coloured = False
         if where in CELL_NOTES:
             suffix += f"$^{{{CELL_NOTES[where]}}}$"
-    if column["key"] == STAR_COLUMN and crop in starred:
+    if column["key"] == STAR_COLUMN and is_starred:
         suffix += "$^{*}$"
-    if column["key"] in EXCLUSION_COLUMNS and crop in EXCLUDED:
-        suffix += f"$^{{{EXCLUSION_LETTER}}}$"
-    return suffix, coloured
+    missing_suffix = f"$^{{{NO_SERIES_NOTES[where]}}}$" if where in NO_SERIES_NOTES else ""
+    return suffix, coloured, missing_suffix
 
 
-def crop_row(record):
-    """One crop's row: (texts, colours, csv_record)."""
-    texts, colours = [record["name"]], [COLORS["none"]]
-    csv_record = {"crop": record["crop"], "name": record["name"]}
+def crop_row(record, name, is_starred):
+    """One row of the table: (texts, colours, csv_record) for the values in ``record``."""
+    texts, colours = [name], [COLORS["none"]]
+    csv_record = {"crop": record["crop"], "name": name}
     for column in COLUMNS:
         value = record[column["key"]]
         text = number_text(value, column["kind"])
-        suffix, coloured = marks(record["crop"], column)
-        if not is_missing(value):
-            text += suffix
+        suffix, coloured, missing_suffix = marks(record["crop"], column, is_starred)
+        text += missing_suffix if is_missing(value) else suffix
         bin_name = agreement(value, column["kind"]) if coloured else None
         texts.append(text)
         colours.append(COLORS[bin_name] if bin_name else COLORS["none"])
         csv_record[column["key"]] = text
     return texts, colours, csv_record
+
+
+def as_published(record):
+    """The record with the correlations on every year, for the second row of a crop
+    that leaves defective years out (rice: Odisha 2012-13)."""
+    copy = dict(record)
+    copy["icrisat_delta_r"] = record["icrisat_delta_r_as_published"]
+    copy["fao_delta_r"] = record["fao_delta_r_as_published"]
+    return copy
 
 
 def group_row(label):
@@ -319,20 +330,33 @@ def is_group_row(texts):
     return texts[1] == ""
 
 
-cell_texts, cell_colours, csv_records = [], [], []
+cell_texts, cell_colours, italic_rows, csv_records = [], [], set(), []
 current_label = None
+
+
+def add_row(texts, colours, csv_record=None, label=None, italic=False):
+    if italic:
+        italic_rows.add(len(cell_texts))
+    cell_texts.append(texts); cell_colours.append(colours)
+    if csv_record is not None:
+        csv_records.append({"crop": csv_record["crop"], "name": csv_record["name"], "group": label,
+                            **{key: text for key, text in csv_record.items() if key not in ("crop", "name")}})
+
+
 for _, record in metrics.iterrows():
     if all(is_missing(record[column["key"]]) for column in COLUMNS):
         continue                                   # nothing to compare (gram: one shared year)
     label = GROUP_LABEL.get(record["group"], record["group"])
     if label and label != current_label:           # first crop of a block: its group row
-        texts, colours = group_row(label)
-        cell_texts.append(texts); cell_colours.append(colours)
+        add_row(*group_row(label))
         current_label = label
-    texts, colours, csv_record = crop_row(record)
-    cell_texts.append(texts); cell_colours.append(colours)
-    csv_records.append({"crop": csv_record["crop"], "name": csv_record["name"], "group": label,
-                        **{key: text for key, text in csv_record.items() if key not in ("crop", "name")}})
+    starred_here = record["crop"] in starred
+    add_row(*crop_row(record, record["name"], starred_here), label=label)
+    if record["crop"] in EXCLUDED:                 # the same crop with nothing left out
+        second = as_published(record)
+        add_row(*crop_row(second, f"{record['name']}, {AS_PUBLISHED}",
+                          bool(record.get("fao_delta_r_shift_significant_as_published", False))),
+                label=label, italic=True)
 
 pd.DataFrame(csv_records).to_csv(OUT_DIR / "fig10_national_table_rows.csv", index=False)
 n_group_rows = sum(1 for t in cell_texts if is_group_row(t))
@@ -385,7 +409,7 @@ for (row, col), cell in table.get_celld().items():
     else:                                                 # a crop row
         cell.set_height(height_of["crop"])
         if col == 0:
-            cell.set_text_props(ha="left")
+            cell.set_text_props(ha="left", style="italic" if (row - 1) in italic_rows else "normal")
             cell.PAD = CELL_PAD
 
 # The vertical rule between the two reference blocks: at the right edge of the

@@ -86,12 +86,17 @@ BOOT_N = 4000                  # bootstrap draws for the "shift helps" test
 #: (\definecolor{cvAgree}{HTML}{DDEFD9} etc.). Light tints, black text on all.
 COLOR_HEX = {"cvAgree": "DDEFD9", "cvPartial": "F7DFA4", "cvDisagree": "F2A99F"}
 #: Cells where the two sides measure different things: footnote marker, no colour.
-CONVENTIONS = {("FAOSTAT", "Rice", "prod"): "a", ("FAOSTAT", "Coconut", "prod"): "b",
-               ("ICRISAT", "Sugarcane", "prod"): "d"}
+CONVENTIONS = {("FAOSTAT", "Rice", "prod"): "a", ("FAOSTAT", "Coconut", "prod"): "b"}
+#: ICRISAT reports sugarcane production as gur (jaggery), about a tenth of cane: its
+#: production is compared multiplied by this, and the implied ratio is written to the summary.
+ICRISAT_PROD_FACTOR = {"Sugarcane": 10}
+#: Missing cells that deserve a word: ICRISAT publishes no production for these crops.
+NO_SERIES_NOTES = {("ICRISAT", "Potato", "prod"): "f", ("ICRISAT", "Onion", "prod"): "f"}
 #: Cells that compare like with like after a stated adjustment: letter, colour kept.
 #: FAOSTAT's single millet item pools the millets, so its cells for pearl millet compare
 #: our three millets summed (MILLETS) with it.
-CELL_NOTES = {("FAOSTAT", "Bajra", "area"): "c", ("FAOSTAT", "Bajra", "prod"): "c"}
+CELL_NOTES = {("FAOSTAT", "Bajra", "area"): "c", ("FAOSTAT", "Bajra", "prod"): "c",
+              ("ICRISAT", "Sugarcane", "prod"): "d"}
 MILLET_FAO_CROP = "Bajra"      # the row whose FAOSTAT cells carry the summed comparison
 #: Agricultural years dropped from delta-r for a crop: documented source defects that a
 #: single year's spike would otherwise let dominate a correlation of changes. The values
@@ -99,13 +104,15 @@ MILLET_FAO_CROP = "Bajra"      # the row whose FAOSTAT cells carry the summed co
 EXCLUDE_FROM_DELTA_R = {"Rice": {2012}}     # Odisha Summer rice 2012-13, ~32x inflated (usage notes)
 #: Our crops that FAOSTAT's "Millet" item pools (convention letter c).
 MILLETS = ["Bajra", "Ragi", "Small millets"]
-EXCLUSION_NOTE = ("e", "year-to-year changes touching agricultural 2012-13 excluded: the Odisha "
-                       "Summer-rice reporting defect of the usage notes")
+#: A crop with excluded years gets a second row, "<name>, as published", with the
+#: correlations computed on every year, so the effect of the defect is visible.
+AS_PUBLISHED = "as published"
 CONVENTION_NOTES = {"a": "DES reports milled rice, FAOSTAT paddy",
                     "b": "nut counts converted at 5000 nuts per tonne here, fresh weight in FAOSTAT",
                     "c": "FAOSTAT's single millet item pools pearl, finger and small millets; these cells compare "
                          "our three summed (Maharashtra's 2010-11 total row filed as small millets is in the sum)",
-                    "d": "ICRISAT reports sugarcane as gur (jaggery), roughly one tenth of cane"}
+                    "d": "ICRISAT reports sugarcane as gur (jaggery); this cell compares its production multiplied by ten",
+                    "f": "ICRISAT publishes no production for potato and onion"}
 #: Row order of the main table: the groups the prose names (analysis/national_verdicts.py),
 #: and the label of the group row printed above each block (single-reference crops share one).
 GROUP_ORDER = ["agree_both", "icrisat_not_fao", "fao_not_icrisat", "disagree_both",
@@ -272,17 +279,21 @@ def fmt_offset(v, percent: str = "\\%") -> str:
     return f"0{percent}" if n == 0 else f"{n:+d}{percent}"
 
 
-def cell(v, kind: str, marker: str | None = None, starred: bool = False, note: str | None = None) -> str:
+def cell(v, kind: str, marker: str | None = None, starred: bool = False, note: str | None = None,
+         missing_note: str | None = None) -> str:
     """One coloured table cell, one number. A convention marker suppresses the colour; an
     asterisk marks a FAOSTAT correlation that the label shift raises significantly (the
-    raised values are macros for the caption); a note letter keeps the colour."""
+    raised values are macros for the caption); a note letter keeps the colour; a
+    missing_note letter goes on the dash of a cell that has no series."""
     txt = fmt_offset(v) if kind == "offset" else ("--" if _isnan(v) else f"{v:.2f}")
+    if _isnan(v):
+        return txt + (f"$^{{{missing_note}}}$" if missing_note else "")
     colour = None if marker else agreement_bin(v, kind)
     if marker:
         txt += f"$^{{{marker}}}$"
-    if starred and not _isnan(v):
+    if starred:
         txt += "$^{*}$"
-    if note and not _isnan(v):
+    if note:
         txt += f"$^{{{note}}}$"
     return f"\\cellcolor{{{colour}}}{txt}" if colour else txt
 
@@ -305,7 +316,8 @@ def write_national_table(table: pd.DataFrame, path: Path) -> list[dict]:
         f"{BINS_OFFSET[0]:g} / {BINS_OFFSET[1]:g}%; delta-r >= {BINS_DELTA_R[0]} / {BINS_DELTA_R[1]}; "
         f"R^2 >= {BINS_R2[0]} / {BINS_R2[1]}.",
         "% Letters mark unit conventions (no colour): " + "; ".join(f"{k}: {v}" for k, v in CONVENTION_NOTES.items()),
-        f"% {EXCLUSION_NOTE[0]}: {EXCLUSION_NOTE[1]} (colour kept).",
+        "% A crop with years excluded from its correlation (EXCLUDE_FROM_DELTA_R) gets a second,"
+        f"% italic row '<name>, {AS_PUBLISHED}' with the correlations on every year.",
         "% '--' = no series, or fewer than four (five for delta-r) usable shared years.",
         "% Preamble needs \\usepackage[table]{xcolor} (or colortbl) and:",
     ] + [f"%   \\definecolor{{{name}}}{{HTML}}{{{hexv}}}" for name, hexv in COLOR_HEX.items()]
@@ -325,16 +337,29 @@ def write_national_table(table: pd.DataFrame, path: Path) -> list[dict]:
             lines.append(f"\\addlinespace[2pt]\\multicolumn{{{1 + len(vals)}}}{{@{{}}l}}{{\\textit{{{tex_escape(label)}}}}} \\\\")
             drawn.append({"group_row": label})
             last_label = label
+        def row_cells(values, is_starred):
+            return [cell(values[col], kind, CONVENTIONS.get(key) if key else None, is_starred and col == "fao_delta_r",
+                         CELL_NOTES.get(key) if key else None, NO_SERIES_NOTES.get(key) if key else None)
+                    for col, kind, key in vals]
+
+        def row_values(values):
+            return [(values[col], kind, CONVENTIONS.get(key) if key else None,
+                     CELL_NOTES.get(key) if key else None, NO_SERIES_NOTES.get(key) if key else None)
+                    for col, kind, key in vals]
+
         starred = bool(r.get("fao_delta_r_shift_significant", False))
-        note = EXCLUSION_NOTE[0] if r["crop"] in EXCLUDE_FROM_DELTA_R else None
-        cells = [cell(r[col], kind, CONVENTIONS.get(key) if key else None,
-                      starred and col == "fao_delta_r",
-                      (note if kind == "delta_r" else None) or (CELL_NOTES.get(key) if key else None))
-                 for col, kind, key in vals]
-        lines.append(" & ".join([tex_escape(r["name"])] + cells) + r" \\")
-        drawn.append({"name": r["name"], "group": r["group"], "starred": starred, "note": note,
-                      "values": [(r[col], kind, CONVENTIONS.get(key) if key else None,
-                                  CELL_NOTES.get(key) if key else None) for col, kind, key in vals]})
+        lines.append(" & ".join([tex_escape(r["name"])] + row_cells(r, starred)) + r" \\")
+        drawn.append({"name": r["name"], "group": r["group"], "starred": starred, "values": row_values(r)})
+        if r["crop"] in EXCLUDE_FROM_DELTA_R:
+            # The same crop with nothing excluded: the correlations on every year.
+            ap = dict(r)
+            ap["icrisat_delta_r"] = r["icrisat_delta_r_as_published"]
+            ap["fao_delta_r"] = r["fao_delta_r_as_published"]
+            ap_starred = bool(r.get("fao_delta_r_shift_significant_as_published", False))
+            label = f"\\textit{{{tex_escape(r['name'])}, {AS_PUBLISHED}}}"
+            lines.append(" & ".join([label] + row_cells(ap, ap_starred)) + r" \\")
+            drawn.append({"name": f"{r['name']}, {AS_PUBLISHED}", "group": r["group"], "starred": ap_starred,
+                          "italic": True, "values": row_values(ap)})
     path.write_text("\n".join(lines) + "\n")
     return drawn
 
@@ -355,16 +380,14 @@ def write_preview(drawn: list[dict], path: Path) -> None:
         if "group_row" in row:
             text.append([row["group_row"]] + [""] * 7); colours.append(["#efefef"] * 8); continue
         t, c = [row["name"]], ["white"]
-        for v, kind, marker, cnote in row["values"]:
+        for v, kind, marker, cnote, mnote in row["values"]:
             txt = fmt_offset(v, "%") if kind == "offset" else ("--" if _isnan(v) else f"{v:.2f}")
-            if marker:
-                txt += marker
-            if cnote and not _isnan(v):
-                txt += cnote
+            if _isnan(v):
+                txt += mnote or ""
+            else:
+                txt += (marker or "") + (cnote or "")
             if kind == "delta_r" and len(t) == 7 and row.get("starred") and not _isnan(v):
                 txt += "*"
-            if kind == "delta_r" and row.get("note") and not _isnan(v):
-                txt += row["note"]
             t.append(txt)
             b = None if marker else agreement_bin(v, kind)
             c.append("#" + COLOR_HEX[b] if b else "white")
@@ -384,7 +407,7 @@ def write_preview(drawn: list[dict], path: Path) -> None:
                 c.set_text_props(ha="left", style="italic", weight="bold")
                 c.get_text().set_clip_on(False)
         elif ci == 0:
-            c.set_text_props(ha="left")
+            c.set_text_props(ha="left", style="italic" if drawn[ri - 1].get("italic") else "normal")
     fig.canvas.draw()
     bb = tab.get_window_extent(fig.canvas.get_renderer()).transformed(ax.transAxes.inverted())
     x_rule = bb.x0 + bb.width * sum(widths[:5]) / sum(widths)
@@ -464,9 +487,8 @@ def main() -> int:
                 "icrisat_area_iqr_pp_ag": s0["iqr_pp"],
                 "icrisat_area_iqr_pp_agplus1": s1["iqr_pp"],
                 "icrisat_best_year_key": "agricultural year" if best == 0 else "ag year + 1",
-                "icrisat_prod_offset_pct_ag": (
-                    offset_stats(mine_prod, ref_prod, 0, *ICRISAT_WINDOW)["median_pct"]
-                    if ("ICRISAT", crop, "prod") not in X.INCOMPARABLE else np.nan),
+                "icrisat_prod_offset_pct_ag": offset_stats(
+                    mine_prod, ref_prod * ICRISAT_PROD_FACTOR.get(crop, 1), 0, *ICRISAT_WINDOW)["median_pct"],
                 "icrisat_delta_r": delta_r(mine_area, ref_area, 0, *ICRISAT_WINDOW,
                                            exclude=EXCLUDE_FROM_DELTA_R.get(crop, set())),
                 "icrisat_district_r2": (round(float(district_r2[SOURCE_TO_SLUG[crop]]), 2)
@@ -479,6 +501,10 @@ def main() -> int:
                                               "icrisat_district_r2")})
             row["icrisat_best_year_key"] = ""
 
+        # --- The same correlations on every year, for the "as published" row.
+        excluded = EXCLUDE_FROM_DELTA_R.get(crop, set())
+        row["icrisat_delta_r_as_published"] = (delta_r(mine_area, ref_area, 0, *ICRISAT_WINDOW)
+                                               if excluded and crop in ic_map else np.nan)
         # --- FAOSTAT: harvest-year keyed; the paired alignment test per window,
         # and the level at the offset FAO's rule prescribes.
         if crop in set(fao["crop"]):
@@ -498,6 +524,11 @@ def main() -> int:
             prod_lvl = offset_stats(mine_prod, f_prod, off, EARLY[0], ANALYSIS_END,
                                     floor=X.MIN_PROD_MT)
             area_lvl = offset_stats(mine_area, f_area, off, EARLY[0], ANALYSIS_END) if len(f_area) else {"median_pct": np.nan}
+            if excluded:
+                t = (delta_r_with_shift(mine_area, f_area, off, EARLY[0], ANALYSIS_END, SHIFT_FROM_AG_YEAR, rng)
+                     if len(f_area) else {"face": np.nan, "shifted": np.nan, "significant": False})
+                row.update({"fao_delta_r_as_published": t["face"], "fao_delta_r_shifted_as_published": t["shifted"],
+                            "fao_delta_r_shift_significant_as_published": t["significant"]})
             row.update({
                 "fao_area_offset_pct": area_lvl["median_pct"],
                 # At face value over the whole record: what a user joining the two files at
@@ -539,6 +570,15 @@ def main() -> int:
                 j = j[(j.index >= EARLY[0]) & (j.index <= ANALYSIS_END)]
                 pct = 100 * (j["m"] / j["f"] - 1)
                 millet_sum[measure + label] = round(float(pct.median()), 1)
+    # The cane-to-gur ratio ICRISAT's sugarcane implies, year by year over the overlap.
+    gur = {}
+    if "Sugarcane" in ic_map:
+        ours_cane = national_by_ag(ours, "Sugarcane", "prod")
+        icr_gur = icr[icr["crop"] == "Sugarcane"].set_index("ag")["prod"]
+        ratio = (ours_cane / icr_gur).dropna()
+        ratio = ratio[(ratio.index >= ICRISAT_WINDOW[0]) & (ratio.index <= ICRISAT_WINDOW[1])]
+        gur = {"factor": ICRISAT_PROD_FACTOR["Sugarcane"], "ratio_min": round(float(ratio.min()), 1),
+               "ratio_max": round(float(ratio.max()), 1), "ratio_median": round(float(ratio.median()), 1)}
     table = pd.DataFrame(rows)
     # The scan behind SHIFT_FROM_AG_YEAR: per agricultural year, the share of Kharif crops
     # (rule y) whose national area sits closer to FAOSTAT's next label than to its own.
@@ -617,6 +657,8 @@ def main() -> int:
         "conventions": CONVENTION_NOTES,
         "delta_r_excluded_years": {k: sorted(v) for k, v in EXCLUDE_FROM_DELTA_R.items()},
         "millet_sum_vs_faostat_pct": millet_sum,
+        "sugarcane_gur": gur,
+        "as_published_rows": sorted(EXCLUDE_FROM_DELTA_R),
         "season_offset_to_harvest_year": SEASON_OFFSET,
         "n_crops": int(len(table)),
         "n_with_icrisat": int(table["icrisat_n_years"].notna().sum()),
