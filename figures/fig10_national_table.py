@@ -16,22 +16,51 @@
 # %% [markdown]
 # # The national comparison table, drawn as a figure
 #
-# Produces `NationalComparisonTable.{png,pdf}` (`fig:national_comparison`): one row
-# per crop, in the groups the text names, coloured by agreement with ICRISAT and
-# FAOSTAT. Nothing here is computed: the numbers come from
-# `analysis/year_offsets.py` (median offsets, the year-to-year correlation, the
-# district-level $R^2$, the label-shift test) and the groups from
-# `analysis/national_verdicts.py`; `make paper-stats` regenerates both. The same
-# script writes a LaTeX body (`out/national_table.tex`) for a `tabular` version;
-# this notebook is the version that needs no `colortbl`, and the one to edit
-# when a label, a colour or a column should change.
+# **What this makes.** `NationalComparisonTable.png` and `.pdf`, the table of the
+# section *National, ICRISAT, and FAOSTAT Comparison*: one row per crop, sorted
+# into the groups the text names ("Agree with both", "ICRISAT only", ...), and
+# every cell coloured by how well our national total agrees with the reference.
+#
+# **Where the numbers come from.** Nothing is computed here. Three files under
+# `out/cross_validation/`, all written by `make paper-stats`, carry everything:
+#
+# | file | written by | what this notebook takes from it |
+# |---|---|---|
+# | `year_offsets.csv` | `analysis/year_offsets.py` | one row per crop: the median offsets, the year-to-year correlations, the district $R^2$, the label-shift test |
+# | `national_verdicts.csv` | `analysis/national_verdicts.py` | which group each crop belongs to, and its share of planted area (the row order) |
+# | `year_offsets_summary.json` | `analysis/year_offsets.py` | the agreement bins, and which crops the label shift helps (the asterisks) |
+#
+# The same script also writes a LaTeX `tabular` body (`out/national_table.tex`)
+# with the same numbers, bins and letters, for the version of the table that is
+# typeset rather than drawn. The two cannot disagree because they read the same
+# files; if you change a *definition* (a bin, a convention letter), change it in
+# `analysis/year_offsets.py` so both versions move together.
+#
+# **What to edit here.** Anything about how the table *looks*: column headings,
+# the block titles, group labels, a crop's printed name, the colours, row
+# heights, the font. All of it is in the "Parameters you may want to change"
+# cell. Run the notebook (or `make notebooks`) afterwards; the PNG and PDF land
+# in `out/figures/` and, through `_plot_config.PAPER_FIGURES`, under the
+# manuscript's file name.
+#
+# **How to read a cell.** An offset is the median over the shared years of
+# (ours − reference) / reference, to the nearest percent, negative when our total
+# is below the reference. *Year-to-year r* is the correlation between the
+# year-to-year changes of log area in the two records: near 1 they rise and fall
+# together whatever their levels. *District R²* is the fit of our district-level
+# area to ICRISAT's. Colour is the agreement bin. Superscript letters are
+# explained in the caption: a, b, d are unit conventions (no colour); c says the
+# FAOSTAT cells for pearl millet compare our three millets summed (colour kept);
+# e says the year with the Odisha rice defect is left out of the correlation.
+# An asterisk marks a FAOSTAT correlation that rises significantly when the
+# 2017 label shift is undone.
 #
 # ## Sections
-# 1. Setup
+# 1. Setup: find the repo, the inputs, the output folder
 # 2. Parameters you may want to change
-# 3. Load the numbers
-# 4. Build the rows
-# 5. Draw and save
+# 3. Load the three files and put the crops in group order
+# 4. Turn each crop into a row of texts and colours
+# 5. Draw the table, the divider and the block titles; save
 
 # %% [markdown]
 # ## 1. Setup
@@ -46,7 +75,9 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-# Find the repo without depending on the working directory (see fig09 for why).
+# Find the repo without depending on the working directory: `__file__` exists
+# when this runs as a script, a notebook cell has none, so fall back to the cwd
+# and walk up until the pipeline is found.
 try:
     _START = Path(__file__).resolve().parent
 except NameError:                                  # notebook: no __file__
@@ -55,13 +86,15 @@ REPO = next(p for p in (_START, *_START.parents)
                   if (p / "pipeline" / "_paths.py").exists())
 for sub in ("pipeline", "figures", "analysis"):
     sys.path.insert(0, str(REPO / sub))
-import _plot_config as pc   # noqa: E402  (applies the shared figure style on import)
-import year_offsets as Y    # noqa: E402  (the definitions the table shares with the LaTeX body)
 
+import _plot_config as pc   # noqa: E402  the shared figure style; importing it applies the style
+import year_offsets as Y    # noqa: E402  the definitions this table shares with the LaTeX body
+
+# The three inputs (see the table at the top) and where the figure goes.
 XV = REPO / "out" / "cross_validation"
-YEAR_OFFSETS = XV / "year_offsets.csv"            # the metrics, one row per crop
-VERDICTS = XV / "national_verdicts.csv"           # the groups and area shares
-SUMMARY = XV / "year_offsets_summary.json"        # bins, conventions, the shift test
+YEAR_OFFSETS = XV / "year_offsets.csv"
+VERDICTS = XV / "national_verdicts.csv"
+SUMMARY = XV / "year_offsets_summary.json"
 for path in (YEAR_OFFSETS, VERDICTS, SUMMARY):
     if not path.exists():
         raise SystemExit(f"{path} is missing: run `make paper-stats` first.")
@@ -70,198 +103,308 @@ OUT_DIR = REPO / "out" / "figures" / "fig10_national_table"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # %% [markdown]
-# ## Parameters you may want to change
+# ## 2. Parameters you may want to change
 #
 # Style (font, sizes) comes from `figures/_plot_config.py`; nothing here sets
-# rcParams. The definitions that must agree with the LaTeX table (bins, group
-# order, convention letters, the exclusion) are imported from
-# `analysis/year_offsets.py` and copied into names you can override below.
+# rcParams. Everything that must agree with the LaTeX version of the table (the
+# group order, the letters, which years the correlation skips) is imported from
+# `analysis/year_offsets.py` and copied into a name you can override.
 
 # %%
-# --- The columns. key: column of year_offsets.csv; kind: 'offset' (whole percent),
-#     'corr' or 'r2' (two decimals) -- decides the format and the colour bins;
-#     ref: the block the column sits in. A rule is drawn between the blocks.
+# ---------------------------------------------------------------------------
+# The columns, left to right. Each entry says:
+#   key     the column of year_offsets.csv it shows
+#   header  the heading text; "\n" breaks it over two lines
+#   kind    how to format and colour it: "offset" (whole percent) or
+#           "corr" / "r2" (two decimals; higher is better)
+#   ref     the reference block it belongs to; a vertical rule separates blocks
+# ---------------------------------------------------------------------------
 COLUMNS = [
-    dict(key="icrisat_area_offset_pct_ag", header="Area",            kind="offset", ref="ICRISAT"),
-    dict(key="icrisat_prod_offset_pct_ag", header="Prod.",           kind="offset", ref="ICRISAT"),
-    dict(key="icrisat_delta_r",            header="Year-to-\nyear $r$", kind="corr", ref="ICRISAT"),
-    dict(key="icrisat_district_r2",        header="District\n$R^2$", kind="r2",     ref="ICRISAT"),
-    dict(key="fao_area_offset_pct",        header="Area",            kind="offset", ref="FAOSTAT"),
-    dict(key="fao_prod_offset_pct",        header="Prod.",           kind="offset", ref="FAOSTAT"),
-    dict(key="fao_delta_r",                header="Year-to-\nyear $r$", kind="corr", ref="FAOSTAT"),
+    dict(key="icrisat_area_offset_pct_ag", header="Area",               kind="offset", ref="ICRISAT"),
+    dict(key="icrisat_prod_offset_pct_ag", header="Prod.",              kind="offset", ref="ICRISAT"),
+    dict(key="icrisat_delta_r",            header="Year-to-\nyear $r$", kind="corr",   ref="ICRISAT"),
+    dict(key="icrisat_district_r2",        header="District\n$R^2$",    kind="r2",     ref="ICRISAT"),
+    dict(key="fao_area_offset_pct",        header="Area",               kind="offset", ref="FAOSTAT"),
+    dict(key="fao_prod_offset_pct",        header="Prod.",              kind="offset", ref="FAOSTAT"),
+    dict(key="fao_delta_r",                header="Year-to-\nyear $r$", kind="corr",   ref="FAOSTAT"),
 ]
+# The title printed above each block of columns.
 BLOCK_TITLE = {"ICRISAT": "ICRISAT (1998–2017)", "FAOSTAT": "FAOSTAT (1998–2022)"}   # EDIT
-STAR_COLUMN = "fao_delta_r"          # the column that carries the label-shift asterisk
-EXCLUSION_COLUMNS = {"icrisat_delta_r", "fao_delta_r"}   # the columns the exclusion letter applies to
 
-# --- Rows: the groups in order, and the label printed above each block.
+# ---------------------------------------------------------------------------
+# The rows. GROUP_ORDER is the order of the blocks (the text's order);
+# GROUP_LABEL the italic label printed above each block. Within a block, crops
+# are ordered by their share of planted area. CROP_NAMES overrides a printed
+# crop name, e.g. {"Rice": "Paddy"}; the default names come from figures/_crops.py.
+# ---------------------------------------------------------------------------
 GROUP_ORDER = list(Y.GROUP_ORDER)                                     # EDIT
-GROUP_LABEL = dict(Y.GROUP_LABEL)                                     # EDIT: the printed labels
-CROP_NAMES = {}                                                       # EDIT: {'Rice': 'Paddy'} overrides the printed name
+GROUP_LABEL = dict(Y.GROUP_LABEL)                                     # EDIT
+CROP_NAMES = {}                                                       # EDIT
 
-# --- Agreement bins and colours. BINS = None reads the bins the LaTeX table uses
-#     (year_offsets_summary.json); set a dict to experiment, e.g.
-#     {'offset': (5, 15), 'corr': (0.8, 0.5), 'r2': (0.9, 0.7)}.
-BINS = None                                                           # EDIT
-COLORS = {"agree": "#" + Y.COLOR_HEX["cvAgree"], "partial": "#" + Y.COLOR_HEX["cvPartial"],
-          "disagree": "#" + Y.COLOR_HEX["cvDisagree"], "group": "#EFEFEF", "none": "white"}   # EDIT
+# ---------------------------------------------------------------------------
+# Colours. One per agreement bin, plus the group-row fill and "no colour".
+# The bins themselves (5% / 15% for offsets, 0.8 / 0.5 for r, 0.9 / 0.7 for R^2)
+# are read from year_offsets_summary.json so this figure and the LaTeX table
+# cannot drift apart; to experiment, set BINS to a dict such as
+#   {"offset": (5, 15), "corr": (0.8, 0.5), "r2": (0.9, 0.7)}
+# and remember that the LaTeX body will not follow.
+# ---------------------------------------------------------------------------
+COLORS = {                                                            # EDIT
+    "agree":    "#" + Y.COLOR_HEX["cvAgree"],
+    "partial":  "#" + Y.COLOR_HEX["cvPartial"],
+    "disagree": "#" + Y.COLOR_HEX["cvDisagree"],
+    "group":    "#EFEFEF",                                            # the group rows
+    "none":     "white",                                              # crop names, dashes, conventions
+}
+BINS = None                                                           # EDIT: None = the summary's bins
 
-# --- Marks. Convention letters: no colour. Exclusion letter: colour kept. The
-#     asterisk marks a FAOSTAT correlation the 2017 label shift raises significantly.
-CONVENTIONS = dict(Y.CONVENTIONS)                                     # (reference, crop, 'area'|'prod') -> letter, no colour
-CELL_NOTES = dict(Y.CELL_NOTES)                                       # the same, colour kept (the summed millets)
-EXCLUDED = dict(Y.EXCLUDE_FROM_DELTA_R)                               # crop -> years dropped from the correlation
+# ---------------------------------------------------------------------------
+# Marks on a cell. All come from analysis/year_offsets.py so the letters mean
+# the same thing in both versions of the table:
+#   CONVENTIONS   (reference, crop, "area"|"prod") -> letter; the two sides measure
+#                 different things, so the cell gets the letter and NO colour
+#   CELL_NOTES    same shape; a stated adjustment (the summed millets), letter
+#                 and colour both kept
+#   EXCLUDED      crop -> years left out of its year-to-year correlation; the
+#                 correlation cells get EXCLUSION_LETTER
+#   the asterisk  goes on STAR_COLUMN for the crops the summary lists under
+#                 fao_shift_helps (the 2017 label shift raises the correlation)
+# ---------------------------------------------------------------------------
+CONVENTIONS = dict(Y.CONVENTIONS)
+CELL_NOTES = dict(Y.CELL_NOTES)
+EXCLUDED = dict(Y.EXCLUDE_FROM_DELTA_R)
 EXCLUSION_LETTER = Y.EXCLUSION_NOTE[0]
-DASH = "–"                                                       # no series, or too few shared years
-MINUS = "−"                                                      # a typographic minus in the cells
+EXCLUSION_COLUMNS = {"icrisat_delta_r", "fao_delta_r"}
+STAR_COLUMN = "fao_delta_r"
+DASH = "–"           # printed when there is no series, or too few shared years
+MINUS = "−"          # a typographic minus, so "−20%" does not read as a hyphen
 
-# --- Layout. The figure is placed at full text width (17 cm) in the manuscript.
+# ---------------------------------------------------------------------------
+# Layout. The figure is placed at full text width (17 cm) in the manuscript and
+# is never scaled there, so the heights below are real centimetres on the page.
+# ---------------------------------------------------------------------------
 FIG_WIDTH = pc.W_FULL
-ROW_H_CM = 0.42                 # height of a crop row                                    # EDIT
-HEADER_H_CM = 0.80              # the two-line column headings                             # EDIT
-GROUP_H_CM = 0.36               # a group row                                              # EDIT
-TITLE_H_CM = 0.45               # the block titles above the headings                      # EDIT
-CROP_COL_FRAC = 0.28            # share of the width for the crop column                   # EDIT
-FONT = pc.TICK_SIZE             # 7 pt in the cells and headings
-EDGE = "0.7"                    # cell border colour
-# --- Lines: the one drawn line, the rule between the two reference blocks.
+ROW_H_CM = 0.42                 # a crop row                                              # EDIT
+GROUP_H_CM = 0.36               # a group row                                             # EDIT
+HEADER_H_CM = 0.80              # the two-line column headings                            # EDIT
+TITLE_H_CM = 0.45               # the strip above the headings that holds the block titles # EDIT
+CROP_COL_FRAC = 0.28            # share of the width given to the crop-name column        # EDIT
+FONT = pc.TICK_SIZE             # 7 pt in cells and headings
+EDGE = "0.7"                    # cell border grey
+CELL_PAD = 0.02                 # inset of left-aligned text from the cell edge
+
+# The one drawn line: the rule between the two reference blocks.
 LINES = {
-    "divider": pc.Line(None, color="black", lw=1.0),                 # show=False removes the rule
+    "divider": pc.Line(None, color="black", lw=1.0),                 # show=False removes it
 }
 pc.lines_table(LINES)
 
 # %% [markdown]
-# ## 3. Load the numbers
+# ## 3. Load the three files and put the crops in group order
 
 # %%
-yo = pd.read_csv(YEAR_OFFSETS)
+metrics = pd.read_csv(YEAR_OFFSETS)
 verdicts = pd.read_csv(VERDICTS).set_index("crop")
 summary = json.loads(SUMMARY.read_text())
-bins = BINS or {"offset": tuple(summary["main_table_bins"]["offset_pct"]),
-                "corr": tuple(summary["main_table_bins"]["delta_r"]),
-                "r2": tuple(summary["main_table_bins"]["district_r2"])}
+
+# The agreement bins: (agree, partial) boundaries, beyond which is "disagree".
+bins = BINS or {
+    "offset": tuple(summary["main_table_bins"]["offset_pct"]),
+    "corr":   tuple(summary["main_table_bins"]["delta_r"]),
+    "r2":     tuple(summary["main_table_bins"]["district_r2"]),
+}
+# The crops whose FAOSTAT correlation the label shift raises significantly.
 starred = set(summary.get("fao_shift_helps", {}))
-yo["group"] = yo["crop"].map(verdicts["group"]).fillna("")
-yo["area_share_pct"] = yo["crop"].map(verdicts["area_share_pct"]).fillna(0.0)
-yo["name"] = [CROP_NAMES.get(c, n) for c, n in zip(yo["crop"], yo["name"])]
-rank = {g: i for i, g in enumerate(GROUP_ORDER)}
-yo = (yo.assign(_g=yo["group"].map(rank).fillna(len(rank)))
-        .sort_values(["_g", "area_share_pct"], ascending=[True, False]).drop(columns="_g"))
-print(f"{len(yo)} crops; bins {bins}; starred {sorted(starred)}; excluded {EXCLUDED}")
+
+# Attach each crop's group and area share, apply any name overrides, and sort:
+# blocks in GROUP_ORDER, then the largest crops first within a block.
+metrics["group"] = metrics["crop"].map(verdicts["group"]).fillna("")
+metrics["area_share_pct"] = metrics["crop"].map(verdicts["area_share_pct"]).fillna(0.0)
+metrics["name"] = [CROP_NAMES.get(crop, name) for crop, name in zip(metrics["crop"], metrics["name"])]
+group_rank = {group: i for i, group in enumerate(GROUP_ORDER)}
+metrics = (metrics
+           .assign(_rank=metrics["group"].map(group_rank).fillna(len(group_rank)))
+           .sort_values(["_rank", "area_share_pct"], ascending=[True, False])
+           .drop(columns="_rank"))
+
+print(f"{len(metrics)} crops; bins {bins}; starred {sorted(starred)}; excluded {EXCLUDED}")
 
 # %% [markdown]
-# ## 4. Build the rows
+# ## 4. Turn each crop into a row of texts and colours
 #
-# One list of cell texts and one of cell colours, a group row before each block.
-# The rows are also written to `fig10_national_table_rows.csv` so the figure can
-# be checked against the LaTeX body without reading either.
+# A row is a list of cell texts (the crop name, then one per column) and a
+# matching list of cell colours. A group row is a label followed by empty cells.
+# The rows are also written to `fig10_national_table_rows.csv`, so the figure
+# can be checked against the LaTeX body without reading either.
 
 # %%
-def isnan(v):
-    return v is None or (isinstance(v, float) and np.isnan(v))
+def is_missing(value):
+    """True for a NaN or None cell (no series, or too few shared years)."""
+    return value is None or (isinstance(value, float) and np.isnan(value))
 
 
-def agreement(v, kind):
-    """'agree' / 'partial' / 'disagree', or None for a missing value."""
-    if isnan(v):
+def agreement(value, kind):
+    """The bin a value falls in: 'agree', 'partial' or 'disagree'; None if missing.
+
+    Offsets are judged by their size in either direction; correlations and R^2
+    by their value, higher being better.
+    """
+    if is_missing(value):
         return None
-    a, b = bins[kind]
+    agree_edge, partial_edge = bins[kind]
     if kind == "offset":
-        return "agree" if abs(v) <= a else ("partial" if abs(v) <= b else "disagree")
-    return "agree" if v >= a else ("partial" if v >= b else "disagree")
+        size = abs(value)
+        return "agree" if size <= agree_edge else ("partial" if size <= partial_edge else "disagree")
+    return "agree" if value >= agree_edge else ("partial" if value >= partial_edge else "disagree")
 
 
-def fmt(v, kind):
-    if isnan(v):
+def number_text(value, kind):
+    """The number as printed: '+3%', '−20%', a clean '0%', or '0.75'; a dash if missing."""
+    if is_missing(value):
         return DASH
     if kind == "offset":
-        n = int(round(v))
-        return "0%" if n == 0 else (f"+{n}%" if n > 0 else f"{MINUS}{-n}%")
-    return f"{v:.2f}".replace("-", MINUS)
+        whole = int(round(value))
+        if whole == 0:
+            return "0%"
+        return f"+{whole}%" if whole > 0 else f"{MINUS}{-whole}%"
+    return f"{value:.2f}".replace("-", MINUS)
 
 
-text, colours, last_label = [], [], None
-records = []
-for _, r in yo.iterrows():
-    if all(isnan(r[c["key"]]) for c in COLUMNS):
-        continue                                             # nothing to compare (gram)
-    label = GROUP_LABEL.get(r["group"], r["group"])
-    if label and label != last_label:
-        text.append([label] + [""] * len(COLUMNS)); colours.append([COLORS["group"]] * (len(COLUMNS) + 1))
-        last_label = label
-    row, cc, rec = [r["name"]], [COLORS["none"]], {"crop": r["crop"], "name": r["name"], "group": label}
-    for c in COLUMNS:
-        v = r[c["key"]]
-        s = fmt(v, c["kind"])
-        measure = "prod" if "prod" in c["key"] else "area"
-        conv = CONVENTIONS.get((c["ref"], r["crop"], measure)) if c["kind"] == "offset" else None
-        cnote = CELL_NOTES.get((c["ref"], r["crop"], measure)) if c["kind"] == "offset" else None
-        if conv and not isnan(v):
-            s += f"$^{{{conv}}}$"
-        if cnote and not isnan(v):
-            s += f"$^{{{cnote}}}$"
-        if c["key"] == STAR_COLUMN and r["crop"] in starred and not isnan(v):
-            s += "$^{*}$"
-        if c["key"] in EXCLUSION_COLUMNS and r["crop"] in EXCLUDED and not isnan(v):
-            s += f"$^{{{EXCLUSION_LETTER}}}$"
-        bin_ = None if conv else agreement(v, c["kind"])
-        row.append(s); cc.append(COLORS[bin_] if bin_ else COLORS["none"])
-        rec[c["key"]] = s
-    text.append(row); colours.append(cc); records.append(rec)
-pd.DataFrame(records).to_csv(OUT_DIR / "fig10_national_table_rows.csv", index=False)
-print(f"{sum(1 for t in text if t[1] != '')} crop rows, {sum(1 for t in text if t[1] == '')} group rows")
+def marks(crop, column):
+    """The superscript letters and asterisk a cell carries, and whether it keeps its colour.
+
+    Returns (suffix, coloured). A unit-convention letter removes the colour; a
+    note letter, the exclusion letter and the asterisk do not.
+    """
+    measure = "prod" if "prod" in column["key"] else "area"
+    where = (column["ref"], crop, measure)
+    suffix, coloured = "", True
+    if column["kind"] == "offset":
+        if where in CONVENTIONS:
+            suffix += f"$^{{{CONVENTIONS[where]}}}$"
+            coloured = False
+        if where in CELL_NOTES:
+            suffix += f"$^{{{CELL_NOTES[where]}}}$"
+    if column["key"] == STAR_COLUMN and crop in starred:
+        suffix += "$^{*}$"
+    if column["key"] in EXCLUSION_COLUMNS and crop in EXCLUDED:
+        suffix += f"$^{{{EXCLUSION_LETTER}}}$"
+    return suffix, coloured
+
+
+def crop_row(record):
+    """One crop's row: (texts, colours, csv_record)."""
+    texts, colours = [record["name"]], [COLORS["none"]]
+    csv_record = {"crop": record["crop"], "name": record["name"]}
+    for column in COLUMNS:
+        value = record[column["key"]]
+        text = number_text(value, column["kind"])
+        suffix, coloured = marks(record["crop"], column)
+        if not is_missing(value):
+            text += suffix
+        bin_name = agreement(value, column["kind"]) if coloured else None
+        texts.append(text)
+        colours.append(COLORS[bin_name] if bin_name else COLORS["none"])
+        csv_record[column["key"]] = text
+    return texts, colours, csv_record
+
+
+def group_row(label):
+    """A group row: the label in the first cell, the rest empty and grey."""
+    return [label] + [""] * len(COLUMNS), [COLORS["group"]] * (len(COLUMNS) + 1)
+
+
+def is_group_row(texts):
+    """Group rows are the only rows whose second cell is empty."""
+    return texts[1] == ""
+
+
+cell_texts, cell_colours, csv_records = [], [], []
+current_label = None
+for _, record in metrics.iterrows():
+    if all(is_missing(record[column["key"]]) for column in COLUMNS):
+        continue                                   # nothing to compare (gram: one shared year)
+    label = GROUP_LABEL.get(record["group"], record["group"])
+    if label and label != current_label:           # first crop of a block: its group row
+        texts, colours = group_row(label)
+        cell_texts.append(texts); cell_colours.append(colours)
+        current_label = label
+    texts, colours, csv_record = crop_row(record)
+    cell_texts.append(texts); cell_colours.append(colours)
+    csv_records.append({"crop": csv_record["crop"], "name": csv_record["name"], "group": label,
+                        **{key: text for key, text in csv_record.items() if key not in ("crop", "name")}})
+
+pd.DataFrame(csv_records).to_csv(OUT_DIR / "fig10_national_table_rows.csv", index=False)
+n_group_rows = sum(1 for t in cell_texts if is_group_row(t))
+print(f"{len(cell_texts) - n_group_rows} crop rows, {n_group_rows} group rows")
 
 # %% [markdown]
-# ## 5. Draw and save
+# ## 5. Draw the table, the divider and the block titles; save
 #
-# Reads the layout knobs and `LINES`. The table fills the figure's width exactly,
-# so the PNG is at the width the manuscript places it (tests/test_figure_dims.py).
+# The table fills the figure's width exactly, so the PNG is at the width the
+# manuscript places it at (`tests/test_figure_dims.py` checks this). Heights are
+# set per row from the centimetre knobs above; the axes leaves a strip at the
+# top for the block titles.
 
 # %%
-n_group = sum(1 for t in text if t[1] == "")
-n_crop = len(text) - n_group
 CM = 1 / 2.54
-table_h = (HEADER_H_CM + n_group * GROUP_H_CM + n_crop * ROW_H_CM) * CM
-fig_h = table_h + TITLE_H_CM * CM
-fig = plt.figure(figsize=(FIG_WIDTH, fig_h))
-ax = fig.add_axes([0, 0, 1, table_h / fig_h])
+n_crop_rows = len(cell_texts) - n_group_rows
+table_height = (HEADER_H_CM + n_group_rows * GROUP_H_CM + n_crop_rows * ROW_H_CM) * CM
+figure_height = table_height + TITLE_H_CM * CM
+
+fig = plt.figure(figsize=(FIG_WIDTH, figure_height))
+ax = fig.add_axes([0, 0, 1, table_height / figure_height])   # the table's box; the titles sit above it
 ax.axis("off")
 
-n_col = len(COLUMNS)
-widths = [CROP_COL_FRAC] + [(1 - CROP_COL_FRAC) / n_col] * n_col
-header = [""] + [c["header"] for c in COLUMNS]
-tab = ax.table(cellText=text, colLabels=header, cellColours=colours, colWidths=widths,
-               loc="upper center", cellLoc="center")
-tab.auto_set_font_size(False)
-tab.set_fontsize(FONT)
-h_header, h_group, h_row = (HEADER_H_CM * CM / table_h, GROUP_H_CM * CM / table_h, ROW_H_CM * CM / table_h)
-for (ri, ci), cell in tab.get_celld().items():
-    cell.set_edgecolor(EDGE); cell.set_linewidth(0.4)
-    if ri == 0:
-        cell.set_height(h_header); cell.set_text_props(weight="bold")
-    elif text[ri - 1][1] == "":                              # a group row
-        cell.set_height(h_group)
-        if ci == 0:
+# Column widths as fractions of the axes: the crop column, then equal shares.
+n_columns = len(COLUMNS)
+widths = [CROP_COL_FRAC] + [(1 - CROP_COL_FRAC) / n_columns] * n_columns
+headings = [""] + [column["header"] for column in COLUMNS]
+
+table = ax.table(cellText=cell_texts, colLabels=headings, cellColours=cell_colours,
+                 colWidths=widths, loc="upper center", cellLoc="center")
+table.auto_set_font_size(False)
+table.set_fontsize(FONT)
+
+# Row heights as fractions of the axes, and the per-row typography.
+height_of = {"header": HEADER_H_CM * CM / table_height,
+             "group":  GROUP_H_CM * CM / table_height,
+             "crop":   ROW_H_CM * CM / table_height}
+for (row, col), cell in table.get_celld().items():
+    cell.set_edgecolor(EDGE)
+    cell.set_linewidth(0.4)
+    if row == 0:                                          # the headings
+        cell.set_height(height_of["header"])
+        cell.set_text_props(weight="bold")
+    elif is_group_row(cell_texts[row - 1]):               # a group row
+        cell.set_height(height_of["group"])
+        if col == 0:
             cell.set_text_props(ha="left", style="italic", weight="bold")
-            cell.get_text().set_clip_on(False)
-            cell.PAD = 0.02
-    else:
-        cell.set_height(h_row)
-        if ci == 0:
-            cell.set_text_props(ha="left"); cell.PAD = 0.02
+            cell.get_text().set_clip_on(False)            # the label may run past its cell
+            cell.PAD = CELL_PAD
+    else:                                                 # a crop row
+        cell.set_height(height_of["crop"])
+        if col == 0:
+            cell.set_text_props(ha="left")
+            cell.PAD = CELL_PAD
 
-# The rule between the two reference blocks, and the block titles above the headings.
-n_first = sum(1 for c in COLUMNS if c["ref"] == COLUMNS[0]["ref"])
-x_rule = sum(widths[:1 + n_first])
-fig.canvas.draw()                                                # lay the table out, then measure it
-bb = tab.get_window_extent(fig.canvas.get_renderer()).transformed(ax.transAxes.inverted())
-LINES["divider"].plot(ax, [x_rule, x_rule], [bb.y0, bb.y1], transform=ax.transAxes, clip_on=False,
-                      solid_capstyle="butt")
-for ref in dict.fromkeys(c["ref"] for c in COLUMNS):
-    idx = [i for i, c in enumerate(COLUMNS) if c["ref"] == ref]
-    x = sum(widths[:1 + idx[0]]) + sum(widths[1 + idx[0]:2 + idx[-1]]) / 2
-    ax.text(x, 1.02, BLOCK_TITLE.get(ref, ref), ha="center", va="bottom", transform=ax.transAxes,
-            fontsize=pc.FONT_SIZE, fontweight="bold")
+# The vertical rule between the two reference blocks: at the right edge of the
+# first block's last column, spanning exactly the drawn table (measure it after
+# a draw, since the table's height is the sum of the row heights above).
+n_first_block = sum(1 for column in COLUMNS if column["ref"] == COLUMNS[0]["ref"])
+x_rule = sum(widths[:1 + n_first_block])
+fig.canvas.draw()
+table_box = table.get_window_extent(fig.canvas.get_renderer()).transformed(ax.transAxes.inverted())
+LINES["divider"].plot(ax, [x_rule, x_rule], [table_box.y0, table_box.y1],
+                      transform=ax.transAxes, clip_on=False, solid_capstyle="butt")
 
-pc.save_figure(fig, "fig10_national_table", fig_dir=OUT_DIR, lines=LINES)   # + the paper copy NationalComparisonTable.*
+# The block titles, centred over their columns, just above the headings.
+for ref in dict.fromkeys(column["ref"] for column in COLUMNS):
+    members = [i for i, column in enumerate(COLUMNS) if column["ref"] == ref]
+    left = sum(widths[:1 + members[0]])
+    span = sum(widths[1 + members[0]:2 + members[-1]])
+    ax.text(left + span / 2, 1.02, BLOCK_TITLE.get(ref, ref), ha="center", va="bottom",
+            transform=ax.transAxes, fontsize=pc.FONT_SIZE, fontweight="bold")
+
+pc.save_figure(fig, "fig10_national_table", fig_dir=OUT_DIR, lines=LINES)   # + the manuscript copy
 plt.show()
