@@ -99,12 +99,12 @@ read ICRISAT, FAOSTAT or the BEAST posteriors (`fig06`, `fig08`,
 `breakpoint_attribution`, and the three cross-validation notebooks). They fail
 with an error naming the environment variable to set, not a stack trace.
 
-`fig06` also reads `out/cross_validation/faostat_label_shift.json` (written under
-`out/` by `make all`), which
-`analysis/faostat_year_alignment.py` writes (the crops whose FAOSTAT year label
-runs a year later than our harvest year). `make notebooks` runs the analysis
-notebooks first; run fig06 alone before that file exists and its national grids
-are drawn without the dagger marks, with a printed note.
+The national comparison (this record's national totals against ICRISAT and
+FAOSTAT) is one notebook, `analysis/national_comparison.py`. It writes
+`out/cross_validation/national_comparison.{csv,json}`, the two LaTeX table
+bodies and the Supplement's FAOSTAT grids; `figures/fig10_national_table.py`
+draws the table from that CSV, so run `make paper-stats` (or `make notebooks`,
+which runs the analysis notebooks first) before it.
 
 **Turning lines on and off.** Every notebook declares its drawn series once, in
 its "Parameters you may want to change" cell, as a `LINES` dict of
@@ -158,7 +158,7 @@ python package_deposit.py --out ~/deposit --verify-only
 pipeline/     01..09, one stage per file, run in order by the Makefile
 figures/      one notebook per manuscript figure, jupytext-paired
 analysis/     breakpoint attribution; national / ICRISAT / FAOSTAT cross-validation and
-              the year-offset table (year_offsets.py); shapefile dating against the
+              the national comparison (national_comparison.py); shapefile dating against the
               lineage (shapefile_vintage.py); adaptive coarsening under analysis/adaptive/
 viewer/       builds the interactive explorer as one self-contained HTML file
 tests/        pytest; no data root needed
@@ -337,8 +337,8 @@ Without the font step the figures render in Helvetica or DejaVu Sans and
 `save_figure` says so; the layout is otherwise identical.
 
 The national comparison table is also a figure: `figures/fig10_national_table.py`
-draws `NationalComparisonTable.{png,pdf}` from the outputs of `make paper-stats`
-(`analysis/year_offsets.py` and `analysis/national_verdicts.py`), one row per crop
+draws `NationalComparisonTable.{png,pdf}` from the output of `make paper-stats`
+(`analysis/national_comparison.py`), one row per crop
 coloured by agreement with ICRISAT and FAOSTAT. Labels, colours and columns are
 its parameters; the numbers are never typed.
 

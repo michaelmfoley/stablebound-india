@@ -100,8 +100,6 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     amritsar = _figure_numbers("fig01_case_study_numbers.json").get("Amritsar", {})
     enrichment = _figure_numbers("fig08_breakpoint_enrichment/fig08_enrichment_numbers.json")
     bp_rate = _figure_numbers("fig09_breakpoint_rate/fig09_breakpoint_rate_numbers.json")
-    verdicts_path = out / "cross_validation" / "national_verdicts.json"
-    verdicts = json.loads(verdicts_path.read_text()) if verdicts_path.exists() else {}
 
     # The released product: the package's long form from stage 06, trimmed to the
     # release window by construction. Late-reporting rows are excluded from the
@@ -354,79 +352,82 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
          "stage 06: share of area data points (polygon-crop-years) in single-district stable polygons (%)"),
     ]
 
-    # The one FAOSTAT offset the text still quotes as a number: wheat's late-window area gap.
-    yo_path = out / "cross_validation" / "year_offsets.csv"
-    if yo_path.exists():
-        yo = pd.read_csv(yo_path).set_index("crop")
-        if "Wheat" in yo.index:
-            quantities.append(("WheatFaoAreaLate", round(float(yo.loc["Wheat", "fao_area_offset_pct_late"]), 1), "-",
-                               "year_offsets: wheat area vs FAOSTAT, 2018-2022 window, at the rule's join (%)"))
+    # The national comparison (analysis/national_comparison.py, run by `make paper-stats`):
+    # one CSV with a row per crop and one JSON with the scalars. Every macro of the
+    # validation section's national part comes from these two files.
+    nc_csv = out / "cross_validation" / "national_comparison.csv"
+    nc_json = out / "cross_validation" / "national_comparison.json"
+    if nc_csv.exists() and nc_json.exists():
+        nc = pd.read_csv(nc_csv).set_index("crop")
+        national = json.loads(nc_json.read_text())
 
-    # The FAOSTAT correlations the label shift raises significantly (analysis/year_offsets.py):
-    # the table stars them, the caption names them through this macro.
-    yo_summary_path = out / "cross_validation" / "year_offsets_summary.json"
-    if yo_summary_path.exists():
-        helps = json.loads(yo_summary_path.read_text()).get("fao_shift_helps", {})
-        if helps:
-            sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "figures"))
-            from _crops import SOURCE_TO_SLUG as _s2s, display as _display
-            def _lower_name(crop):
-                name = _display(_s2s[crop]) if crop in _s2s else crop
-                return name[0].lower() + name[1:]
-            parts = [f"{_lower_name(c)} ({v['delta_r_face']:.2f} to {v['delta_r_shifted']:.2f})" for c, v in helps.items()]
-            text = ", ".join(parts[:-1]) + (" and " if len(parts) > 1 else "") + parts[-1]
+        # Wheat's late-window area gap: the one FAOSTAT offset the text quotes as a number.
+        if "wheat" in nc.index:
+            quantities.append(("WheatFaoAreaLate", round(float(nc.loc["wheat", "faostat_area_offset_pct_late"]), 1), "-",
+                               "national comparison: wheat area vs FAOSTAT, 2018-2022, harvest year as published (%)"))
+
+        # The FAOSTAT correlations that joining FAOSTAT one year later from FaoShiftFrom raises
+        # significantly: the table stars them, the caption names them through this macro.
+        helps = national.get("fao_shift_helps", {})
+        def _lower_name(name):
+            return name[0].lower() + name[1:]
+        parts = [f"{_lower_name(v['name'])} ({v['r_face']:.2f} to {v['r_shifted']:.2f})" for v in helps.values()]
+        helps_text = (", ".join(parts[:-1]) + (" and " if len(parts) > 1 else "") + parts[-1]) if parts else "none"
+        quantities += [
+            ("FaoShiftFrom", national["shift_from"], "-",
+             "national comparison: harvest year from which FAOSTAT is joined one year later in the shifted correlation"),
+            ("NcropsFaoShiftHelps", len(helps), "-",
+             "national comparison: FAOSTAT crops whose year-to-year correlation the later join raises significantly"),
+            ("FaoShiftHelps", _escape_tex(helps_text), "-",
+             "national comparison: those crops with the correlation at face value and with the later join"),
+        ]
+
+        # FAOSTAT's millet item against our three millets summed (the table's letter c).
+        ms = national["millet_sum_vs_faostat_pct"]
+        quantities += [
+            ("MilletSumAreaOffset", ms["area"], "-", "national comparison: bajra+ragi+small millets vs FAOSTAT millet, area, median % offset"),
+            ("MilletSumProdOffset", ms["prod"], "-", "national comparison: same, production"),
+            ("BajraAloneAreaOffset", ms["area_bajra_alone"], "-", "national comparison: bajra alone vs FAOSTAT millet, area, median % offset"),
+        ]
+
+        # ICRISAT's sugarcane (gur) compared at ten times: the agreement and the implied ratio.
+        gur = national["sugarcane_gur"]
+        if "sugarcane" in nc.index:
             quantities += [
-                ("NcropsFaoShiftHelps", len(helps), "-",
-                 "year_offsets: FAOSTAT crops whose year-to-year correlation the 2017 label shift raises significantly"),
-                ("FaoShiftHelps", _escape_tex(text), "-", "year_offsets: those crops with the correlation before and after undoing the shift"),
+                ("SugarcaneGurOffset", round(float(nc.loc["sugarcane", "icrisat_prod_offset_pct"]), 1), "-",
+                 f"national comparison: our sugarcane production vs ICRISAT gur x{gur['factor']}, median % offset, 1998-2017"),
+                ("GurRatioMin", gur["ratio_min"], "-", "national comparison: smallest yearly cane-to-gur ratio the two records imply"),
+                ("GurRatioMax", gur["ratio_max"], "-", "national comparison: largest yearly cane-to-gur ratio the two records imply"),
             ]
 
-    # FAOSTAT's millet item against our three millets summed (analysis/year_offsets.py).
-    if yo_summary_path.exists():
-        ms = json.loads(yo_summary_path.read_text()).get("millet_sum_vs_faostat_pct", {})
-        if ms:
-            quantities += [
-                ("MilletSumAreaOffset", ms["area"], "-", "year_offsets: bajra+ragi+small millets vs FAOSTAT millet, area, median % offset"),
-                ("MilletSumProdOffset", ms["prod"], "-", "year_offsets: same, production"),
-                ("BajraAloneAreaOffset", ms["area_bajra_alone"], "-", "year_offsets: bajra alone vs FAOSTAT millet, area, median % offset"),
-            ]
-
-    # ICRISAT's sugarcane (gur) compared at ten times: the agreement and the implied ratio.
-    if yo_summary_path.exists() and yo_path.exists():
-        gur = json.loads(yo_summary_path.read_text()).get("sugarcane_gur", {})
-        yo_tab = pd.read_csv(yo_path).set_index("crop")
-        if gur and "Sugarcane" in yo_tab.index:
-            quantities += [
-                ("SugarcaneGurOffset", round(float(yo_tab.loc["Sugarcane", "icrisat_prod_offset_pct_ag"]), 1), "-",
-                 f"year_offsets: our sugarcane production vs ICRISAT gur x{gur['factor']}, median % offset, 1998-2017"),
-                ("GurRatioMin", gur["ratio_min"], "-", "year_offsets: smallest yearly cane-to-gur ratio the two records imply"),
-                ("GurRatioMax", gur["ratio_max"], "-", "year_offsets: largest yearly cane-to-gur ratio the two records imply"),
-            ]
-
-    # National comparison groups (analysis/national_verdicts.py): counts, area shares
-    # and the crop lists the validation section names.
-    if verdicts:
+        # The groups the text names: counts, area shares and crop lists. FaoLabelShifted is
+        # the daggered set (FAOSTAT's label a year later than our harvest year in 2018-2022);
+        # its two halves say whether that held throughout or only in recent years.
         names = {"agree_both": "AgreeBoth", "icrisat_not_fao": "IcrisatNotFao", "fao_not_icrisat": "FaoNotIcrisat",
                  "disagree_both": "DisagreeBoth", "icrisat_only_agree": "IcrisatOnlyAgree",
                  "icrisat_only_disagree": "IcrisatOnlyDisagree", "fao_only_agree": "FaoOnlyAgree",
-                 "fao_only_disagree": "FaoOnlyDisagree", "fao_label_shifted": "FaoLabelShifted", "untestable": "Untestable"}
+                 "fao_only_disagree": "FaoOnlyDisagree", "untestable": "Untestable",
+                 "fao_label_later": "FaoLabelShifted", "fao_label_later_throughout": "FaoLabelLaterThroughout",
+                 "fao_label_later_recent": "FaoLabelLaterRecent"}
         for key, stem in names.items():
-            crops = verdicts["groups"].get(key, [])
+            crops = national["groups"].get(key, [])
             quantities += [
-                (f"Ncrops{stem}", len(crops), "-", f"national verdicts: number of crops in group {key}"),
+                (f"Ncrops{stem}", len(crops), "-", f"national comparison: number of crops in group {key}"),
                 (f"Crops{stem}", ", ".join(_escape_tex(c) for c in crops) or "none", "-",
-                 f"national verdicts: the crops in group {key}, by planted area"),
-                (f"ShareArea{stem}", verdicts["area_share_pct"].get(key, 0), "-",
-                 f"national verdicts: share of the record's planted area in group {key} (%)"),
+                 f"national comparison: the crops in group {key}, by planted area"),
+                (f"ShareArea{stem}", national["area_share_pct"].get(key, 0), "-",
+                 f"national comparison: share of the record's planted area in group {key} (%)"),
             ]
         quantities += [
-            ("AgreePct", int(verdicts["agree_pct"]), "-", "national verdicts: |median area offset| threshold for agreement (%)"),
-            ("ShareAreaValidated", verdicts["validated_area_share_pct"], "-",
-             "national verdicts: share of planted area in crops compared with at least one reference (%)"),
-            ("NcropsUnvalidated", verdicts["n_unvalidated"], "-", "national verdicts: crops with no national reference series"),
-            ("CropsUnvalidated", ", ".join(_escape_tex(c) for c in verdicts["unvalidated"]), "-",
-             "national verdicts: the crops with no national reference series"),
+            ("AgreePct", int(national["agree_pct"]), "-", "national comparison: |median area offset| threshold for agreement (%)"),
+            ("ShareAreaValidated", national["validated_area_share_pct"], "-",
+             "national comparison: share of planted area in crops compared with at least one reference (%)"),
+            ("NcropsUnvalidated", national["n_unvalidated"], "-", "national comparison: crops with no national reference series"),
+            ("CropsUnvalidated", ", ".join(_escape_tex(c) for c in national["unvalidated"]), "-",
+             "national comparison: the crops with no national reference series"),
         ]
+    else:
+        print(f"note: {nc_csv.name} / {nc_json.name} absent; run `make paper-stats` (the national macros are skipped)")
 
     # fig09 -- composition vs smoothing in the adaptive-coarsening experiment.
     paired = bp_rate.get("paired_same_territory", {})

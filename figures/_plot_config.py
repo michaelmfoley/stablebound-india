@@ -144,9 +144,9 @@ PAPER_FIGURES = {
     "fig_national_production":           ("ICRISAT_production_comparison", W_FULL),
     "breakpoint_enrichment_sensitivity": ("breakpoint_enrichment_sensitivity", W_MID),
     "BreakpointRate":                    ("BreakpointRate", W_SINGLE),
-    # Supplement: FAOSTAT taken at face value (analysis/faostat_year_alignment.py)
-    "fig_faostat_face_value_area":       ("FAOSTAT_face_value_area", W_FULL),
-    "fig_faostat_face_value_production": ("FAOSTAT_face_value_production", W_FULL),
+    # Supplement: FAOSTAT at the year it publishes, on the harvest year (analysis/national_comparison.py)
+    "fig_faostat_area":                  ("FAOSTAT_area", W_FULL),
+    "fig_faostat_production":            ("FAOSTAT_production", W_FULL),
     # The national comparison table drawn as a figure (figures/fig10_national_table.py)
     "fig10_national_table":              ("NationalComparisonTable", W_FULL),
 }

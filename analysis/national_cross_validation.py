@@ -228,12 +228,16 @@ def load_icrisat(path: Path, cropkey: Path) -> tuple[pd.DataFrame, dict[str, str
 
 
 def load_faostat(path: Path) -> pd.DataFrame:
-    """FAOSTAT QCL export for India, national, melted to (crop, ag year, measure).
+    """FAOSTAT QCL export for India, national, melted to (crop, year, measure).
 
-    FAOSTAT's `Year` for India's crop calendar is the agricultural start year, the same
-    convention as ICRISAT and our `Source Year`. Area is HARVESTED, not planted -- the
-    per-crop median offset absorbs the difference, and the crops where it does not are
-    in FAOSTAT_AREA_INCOMPARABLE.
+    The `ag` column is FAOSTAT's published year, which its methodology calls the
+    harvest year ("the calendar year in which the bulk of the harvest took place").
+    It is NOT the agricultural start year; the column keeps the name `ag` only
+    because this module's district-level scorer joins every reference on one key.
+    The national comparison the paper reports (analysis/national_comparison.py)
+    renames it to `year` and joins it on our harvest year, as published. Area is
+    HARVESTED, not planted -- the per-crop median offset absorbs the difference,
+    and the crops where it does not are in FAOSTAT_AREA_INCOMPARABLE.
     """
     # utf-8-sig: the FAOSTAT export carries a byte-order mark that would
     # otherwise become part of the first column's name.

@@ -21,46 +21,39 @@
 # into the groups the text names ("Agree with both", "ICRISAT only", ...), and
 # every cell coloured by how well our national total agrees with the reference.
 #
-# **Where the numbers come from.** Nothing is computed here. Three files under
-# `out/cross_validation/`, all written by `make paper-stats`, carry everything:
+# **Where the numbers come from.** Nothing is computed here. One file,
+# `out/cross_validation/national_comparison.csv`, written by
+# `analysis/national_comparison.py` (run by `make paper-stats`), carries every
+# number, letter, asterisk and group, one row per crop, already in table order.
+# The same notebook writes the LaTeX `tabular` body (`out/national_table.tex`)
+# from the same rows, so the drawn and the typeset table cannot disagree. To
+# change a *definition* (a bin, a letter, which years a correlation skips), edit
+# that notebook's parameters cell; this one only decides how the table looks.
 #
-# | file | written by | what this notebook takes from it |
-# |---|---|---|
-# | `year_offsets.csv` | `analysis/year_offsets.py` | one row per crop: the median offsets, the year-to-year correlations, the district $R^2$, the label-shift test |
-# | `national_verdicts.csv` | `analysis/national_verdicts.py` | which group each crop belongs to, and its share of planted area (the row order) |
-# | `year_offsets_summary.json` | `analysis/year_offsets.py` | the agreement bins, and which crops the label shift helps (the asterisks) |
-#
-# The same script also writes a LaTeX `tabular` body (`out/national_table.tex`)
-# with the same numbers, bins and letters, for the version of the table that is
-# typeset rather than drawn. The two cannot disagree because they read the same
-# files; if you change a *definition* (a bin, a convention letter), change it in
-# `analysis/year_offsets.py` so both versions move together.
-#
-# **What to edit here.** Anything about how the table *looks*: column headings,
-# the block titles, group labels, a crop's printed name, the colours, row
-# heights, the font. All of it is in the "Parameters you may want to change"
-# cell. Run the notebook (or `make notebooks`) afterwards; the PNG and PDF land
-# in `out/figures/` and, through `_plot_config.PAPER_FIGURES`, under the
-# manuscript's file name.
+# **What to edit here.** Column headings, the block titles, group labels, a
+# crop's printed name, the colours, row heights, the font: all in the
+# "Parameters you may want to change" cell. Run the notebook (or `make
+# notebooks`) afterwards; the PNG and PDF land in `out/figures/` and, through
+# `_plot_config.PAPER_FIGURES`, under the manuscript's file name.
 #
 # **How to read a cell.** An offset is the median over the shared years of
 # (ours − reference) / reference, to the nearest percent, negative when our total
-# is below the reference. *Year-to-year r* is the correlation between the
-# year-to-year changes of log area in the two records: near 1 they rise and fall
-# together whatever their levels. *District R²* is the fit of our district-level
-# area to ICRISAT's. Colour is the agreement bin. Superscript letters are
-# explained in the caption: a and b are unit conventions (no colour); c says the
-# FAOSTAT cells for pearl millet compare our three millets summed, and d that
-# ICRISAT's sugarcane (gur) is compared multiplied by ten (colour kept); f sits
-# on a dash where ICRISAT publishes no production. An asterisk marks a FAOSTAT
-# correlation that rises significantly when the 2017 label shift is undone. A
-# crop whose correlation leaves out a defective year (rice: Odisha 2012-13) gets
-# a second, italic row, "as published", with the correlations on every year.
+# is below the reference: ICRISAT on the agricultural year it publishes, FAOSTAT
+# on the harvest year it publishes. *Year-to-year r* is the correlation between
+# the year-to-year changes of log area in the two records: near 1 they rise and
+# fall together whatever their levels. *District R²* is the fit of our
+# district-level area to ICRISAT's. Colour is the agreement bin. Superscript
+# letters are explained in the caption; the CSV says for each whether the cell
+# keeps its colour (an adjustment, such as the summed millets) or not (a unit
+# convention, such as milled against paddy rice). An asterisk marks a FAOSTAT
+# correlation that rises significantly when FAOSTAT is joined one year later
+# from 2017. A crop whose correlation leaves out a defective year (rice: Odisha
+# 2012-13) gets a second, italic row, "as published", with every year in.
 #
 # ## Sections
-# 1. Setup: find the repo, the inputs, the output folder
+# 1. Setup: find the repo, the input, the output folder
 # 2. Parameters you may want to change
-# 3. Load the three files and put the crops in group order
+# 3. Load the rows
 # 4. Turn each crop into a row of texts and colours
 # 5. Draw the table, the divider and the block titles; save
 
@@ -69,7 +62,6 @@
 
 # %%
 # %matplotlib inline
-import json
 import sys
 from pathlib import Path
 
@@ -86,20 +78,14 @@ except NameError:                                  # notebook: no __file__
     _START = Path.cwd().resolve()
 REPO = next(p for p in (_START, *_START.parents)
                   if (p / "pipeline" / "_paths.py").exists())
-for sub in ("pipeline", "figures", "analysis"):
-    sys.path.insert(0, str(REPO / sub))
+sys.path.insert(0, str(REPO / "figures"))
 
 import _plot_config as pc   # noqa: E402  the shared figure style; importing it applies the style
-import year_offsets as Y    # noqa: E402  the definitions this table shares with the LaTeX body
 
-# The three inputs (see the table at the top) and where the figure goes.
-XV = REPO / "out" / "cross_validation"
-YEAR_OFFSETS = XV / "year_offsets.csv"
-VERDICTS = XV / "national_verdicts.csv"
-SUMMARY = XV / "year_offsets_summary.json"
-for path in (YEAR_OFFSETS, VERDICTS, SUMMARY):
-    if not path.exists():
-        raise SystemExit(f"{path} is missing: run `make paper-stats` first.")
+# The one input, and where the figure goes.
+TABLE_CSV = REPO / "out" / "cross_validation" / "national_comparison.csv"
+if not TABLE_CSV.exists():
+    raise SystemExit(f"{TABLE_CSV} is missing: run `make paper-stats` first.")
 
 OUT_DIR = REPO / "out" / "figures" / "fig10_national_table"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -108,77 +94,67 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # ## 2. Parameters you may want to change
 #
 # Style (font, sizes) comes from `figures/_plot_config.py`; nothing here sets
-# rcParams. Everything that must agree with the LaTeX version of the table (the
-# group order, the letters, which years the correlation skips) is imported from
-# `analysis/year_offsets.py` and copied into a name you can override.
+# rcParams.
 
 # %%
 # ---------------------------------------------------------------------------
 # The columns, left to right. Each entry says:
-#   key     the column of year_offsets.csv it shows
+#   key     the column of national_comparison.csv it shows
 #   header  the heading text; "\n" breaks it over two lines
 #   kind    how to format and colour it: "offset" (whole percent) or
 #           "corr" / "r2" (two decimals; higher is better)
 #   ref     the reference block it belongs to; a vertical rule separates blocks
+#   letter  the CSV column holding the cell's superscript letter, if any
 # ---------------------------------------------------------------------------
 COLUMNS = [
-    dict(key="icrisat_area_offset_pct_ag", header="Area",               kind="offset", ref="ICRISAT"),
-    dict(key="icrisat_prod_offset_pct_ag", header="Prod.",              kind="offset", ref="ICRISAT"),
-    dict(key="icrisat_delta_r",            header="Year-to-\nyear $r$", kind="corr",   ref="ICRISAT"),
-    dict(key="icrisat_district_r2",        header="District\n$R^2$",    kind="r2",     ref="ICRISAT"),
-    dict(key="fao_area_offset_pct",        header="Area",               kind="offset", ref="FAOSTAT"),
-    dict(key="fao_prod_offset_pct",        header="Prod.",              kind="offset", ref="FAOSTAT"),
-    dict(key="fao_delta_r",                header="Year-to-\nyear $r$", kind="corr",   ref="FAOSTAT"),
+    dict(key="icrisat_area_offset_pct", header="Area",               kind="offset", ref="ICRISAT"),
+    dict(key="icrisat_prod_offset_pct", header="Prod.",              kind="offset", ref="ICRISAT", letter="icrisat_prod_letter"),
+    dict(key="icrisat_r",               header="Year-to-\nyear $r$", kind="corr",   ref="ICRISAT"),
+    dict(key="icrisat_district_r2",     header="District\n$R^2$",    kind="r2",     ref="ICRISAT"),
+    dict(key="faostat_area_offset_pct", header="Area",               kind="offset", ref="FAOSTAT", letter="faostat_area_letter"),
+    dict(key="faostat_prod_offset_pct", header="Prod.",              kind="offset", ref="FAOSTAT", letter="faostat_prod_letter"),
+    dict(key="faostat_r",               header="Year-to-\nyear $r$", kind="corr",   ref="FAOSTAT"),
 ]
-# The title printed above each block of columns.
-BLOCK_TITLE = {"ICRISAT": "ICRISAT (1998–2017)", "FAOSTAT": "FAOSTAT (1998–2022)"}   # EDIT
+# The title printed above each block of columns: the reference and the year axis it
+# publishes, on two lines so that each fits over its own columns.
+BLOCK_TITLE = {"ICRISAT": "ICRISAT, 1998–2017\nagricultural year",                   # EDIT
+               "FAOSTAT": "FAOSTAT, 1998–2022\nharvest year as published"}
+# The "as published" row: the correlation columns it replaces, and the suffix on its name.
+AS_PUBLISHED = {"icrisat_r": "icrisat_r_all_years", "faostat_r": "faostat_r_all_years"}
+AS_PUBLISHED_SUFFIX = ", as published"                                # EDIT
+STAR_COLUMN = "faostat_r"       # the asterisk goes here, on the crops whose faostat_shift_helps is True
 
 # ---------------------------------------------------------------------------
-# The rows. GROUP_ORDER is the order of the blocks (the text's order);
-# GROUP_LABEL the italic label printed above each block. Within a block, crops
-# are ordered by their share of planted area. CROP_NAMES overrides a printed
-# crop name, e.g. {"Rice": "Paddy"}; the default names come from figures/_crops.py.
+# The rows come in the CSV's order: the groups in the text's order, the largest
+# crops first within a group. GROUP_LABEL is the italic label printed above each
+# block (single-reference groups share one); CROP_NAMES overrides a printed
+# crop name, e.g. {"rice": "Paddy"}; the defaults are the CSV's `name` column.
 # ---------------------------------------------------------------------------
-GROUP_ORDER = list(Y.GROUP_ORDER)                                     # EDIT
-GROUP_LABEL = dict(Y.GROUP_LABEL)                                     # EDIT
+GROUP_LABEL = {                                                       # EDIT
+    "agree_both": "Agree with both",
+    "icrisat_not_fao": "Agree with ICRISAT, not FAOSTAT",
+    "fao_not_icrisat": "Agree with FAOSTAT, not ICRISAT",
+    "disagree_both": "Agree with neither",
+    "icrisat_only_agree": "ICRISAT only", "icrisat_only_disagree": "ICRISAT only",
+    "fao_only_agree": "FAOSTAT only", "fao_only_disagree": "FAOSTAT only",
+    "untestable": "Not testable",
+}
 CROP_NAMES = {}                                                       # EDIT
 
 # ---------------------------------------------------------------------------
-# Colours. One per agreement bin, plus the group-row fill and "no colour".
-# The bins themselves (5% / 15% for offsets, 0.8 / 0.5 for r, 0.9 / 0.7 for R^2)
-# are read from year_offsets_summary.json so this figure and the LaTeX table
-# cannot drift apart; to experiment, set BINS to a dict such as
-#   {"offset": (5, 15), "corr": (0.8, 0.5), "r2": (0.9, 0.7)}
-# and remember that the LaTeX body will not follow.
+# Colours and bins. The bins are the ones analysis/national_comparison.py uses
+# for the LaTeX body (its BINS and COLOUR_HEX); change them there and here
+# together, or the two versions of the table will disagree.
 # ---------------------------------------------------------------------------
+BINS = {"offset": (5, 15), "corr": (0.8, 0.5), "r2": (0.9, 0.7)}    # (agree, partial) edges
 COLORS = {                                                            # EDIT
-    "agree":    "#" + Y.COLOR_HEX["cvAgree"],
-    "partial":  "#" + Y.COLOR_HEX["cvPartial"],
-    "disagree": "#" + Y.COLOR_HEX["cvDisagree"],
+    "agree":    "#DDEFD9",
+    "partial":  "#F7DFA4",
+    "disagree": "#F2A99F",
     "group":    "#EFEFEF",                                            # the group rows
     "none":     "white",                                              # crop names, dashes, conventions
 }
-BINS = None                                                           # EDIT: None = the summary's bins
-
-# ---------------------------------------------------------------------------
-# Marks on a cell. All come from analysis/year_offsets.py so the letters mean
-# the same thing in both versions of the table:
-#   CONVENTIONS      (reference, crop, "area"|"prod") -> letter; the two sides measure
-#                    different things, so the cell gets the letter and NO colour
-#   CELL_NOTES       same shape; a stated adjustment (the summed millets, gur x10),
-#                    letter and colour both kept
-#   NO_SERIES_NOTES  same shape; a letter on the dash of a cell with no series
-#   EXCLUDED         crop -> years left out of its year-to-year correlation; such a
-#                    crop gets a second, italic row "as published" with every year in
-#   the asterisk     goes on STAR_COLUMN for the crops the summary lists under
-#                    fao_shift_helps (the 2017 label shift raises the correlation)
-# ---------------------------------------------------------------------------
-CONVENTIONS = dict(Y.CONVENTIONS)
-CELL_NOTES = dict(Y.CELL_NOTES)
-NO_SERIES_NOTES = dict(Y.NO_SERIES_NOTES)
-EXCLUDED = dict(Y.EXCLUDE_FROM_DELTA_R)
-AS_PUBLISHED = Y.AS_PUBLISHED                                         # the second row's suffix
-STAR_COLUMN = "fao_delta_r"
+LETTERS_KEEP_COLOUR = {"c", "d"}    # adjustments keep the colour; unit conventions (a, b) lose it; f sits on a dash
 DASH = "–"           # printed when there is no series, or too few shared years
 MINUS = "−"          # a typographic minus, so "−20%" does not read as a hyphen
 
@@ -190,7 +166,7 @@ FIG_WIDTH = pc.W_FULL
 ROW_H_CM = 0.42                 # a crop row                                              # EDIT
 GROUP_H_CM = 0.36               # a group row                                             # EDIT
 HEADER_H_CM = 0.80              # the two-line column headings                            # EDIT
-TITLE_H_CM = 0.45               # the strip above the headings that holds the block titles # EDIT
+TITLE_H_CM = 0.80               # the strip above the headings that holds the two-line block titles # EDIT
 CROP_COL_FRAC = 0.28            # share of the width given to the crop-name column        # EDIT
 FONT = pc.TICK_SIZE             # 7 pt in cells and headings
 EDGE = "0.7"                    # cell border grey
@@ -203,34 +179,13 @@ LINES = {
 pc.lines_table(LINES)
 
 # %% [markdown]
-# ## 3. Load the three files and put the crops in group order
+# ## 3. Load the rows
 
 # %%
-metrics = pd.read_csv(YEAR_OFFSETS)
-verdicts = pd.read_csv(VERDICTS).set_index("crop")
-summary = json.loads(SUMMARY.read_text())
-
-# The agreement bins: (agree, partial) boundaries, beyond which is "disagree".
-bins = BINS or {
-    "offset": tuple(summary["main_table_bins"]["offset_pct"]),
-    "corr":   tuple(summary["main_table_bins"]["delta_r"]),
-    "r2":     tuple(summary["main_table_bins"]["district_r2"]),
-}
-# The crops whose FAOSTAT correlation the label shift raises significantly.
-starred = set(summary.get("fao_shift_helps", {}))
-
-# Attach each crop's group and area share, apply any name overrides, and sort:
-# blocks in GROUP_ORDER, then the largest crops first within a block.
-metrics["group"] = metrics["crop"].map(verdicts["group"]).fillna("")
-metrics["area_share_pct"] = metrics["crop"].map(verdicts["area_share_pct"]).fillna(0.0)
-metrics["name"] = [CROP_NAMES.get(crop, name) for crop, name in zip(metrics["crop"], metrics["name"])]
-group_rank = {group: i for i, group in enumerate(GROUP_ORDER)}
-metrics = (metrics
-           .assign(_rank=metrics["group"].map(group_rank).fillna(len(group_rank)))
-           .sort_values(["_rank", "area_share_pct"], ascending=[True, False])
-           .drop(columns="_rank"))
-
-print(f"{len(metrics)} crops; bins {bins}; starred {sorted(starred)}; excluded {EXCLUDED}")
+rows = pd.read_csv(TABLE_CSV)
+rows["name"] = [CROP_NAMES.get(crop, name) for crop, name in zip(rows["crop"], rows["name"])]
+print(f"{len(rows)} crops; starred: {rows.loc[rows['faostat_shift_helps'], 'name'].tolist()}; "
+      f"second row: {rows.loc[rows['as_published_row'], 'name'].tolist()}")
 
 # %% [markdown]
 # ## 4. Turn each crop into a row of texts and colours
@@ -254,7 +209,7 @@ def agreement(value, kind):
     """
     if is_missing(value):
         return None
-    agree_edge, partial_edge = bins[kind]
+    agree_edge, partial_edge = BINS[kind]
     if kind == "offset":
         size = abs(value)
         return "agree" if size <= agree_edge else ("partial" if size <= partial_edge else "disagree")
@@ -273,51 +228,32 @@ def number_text(value, kind):
     return f"{value:.2f}".replace("-", MINUS)
 
 
-def marks(crop, column, is_starred):
-    """The superscript letters and asterisk a cell carries, and whether it keeps its colour.
-
-    Returns (suffix, coloured, missing_suffix). A unit-convention letter removes
-    the colour; a note letter and the asterisk do not; missing_suffix is the
-    letter printed on the dash when the cell has no series.
-    """
-    measure = "prod" if "prod" in column["key"] else "area"
-    where = (column["ref"], crop, measure)
-    suffix, coloured = "", True
-    if column["kind"] == "offset":
-        if where in CONVENTIONS:
-            suffix += f"$^{{{CONVENTIONS[where]}}}$"
-            coloured = False
-        if where in CELL_NOTES:
-            suffix += f"$^{{{CELL_NOTES[where]}}}$"
-    if column["key"] == STAR_COLUMN and is_starred:
-        suffix += "$^{*}$"
-    missing_suffix = f"$^{{{NO_SERIES_NOTES[where]}}}$" if where in NO_SERIES_NOTES else ""
-    return suffix, coloured, missing_suffix
+def cell_text_and_colour(record, column, value, is_starred):
+    """One cell: its text (number, letter, asterisk) and its fill colour."""
+    text = number_text(value, column["kind"])
+    letter = record.get(column.get("letter", ""), "")
+    letter = "" if (letter is None or (isinstance(letter, float) and np.isnan(letter))) else str(letter)
+    if letter:
+        text += f"$^{{{letter}}}$"
+    if column["key"] == STAR_COLUMN and is_starred and not is_missing(value):
+        text += "$^{*}$"
+    coloured = not letter or letter in LETTERS_KEEP_COLOUR
+    bin_name = agreement(value, column["kind"]) if coloured else None
+    return text, COLORS[bin_name] if bin_name else COLORS["none"]
 
 
-def crop_row(record, name, is_starred):
-    """One row of the table: (texts, colours, csv_record) for the values in ``record``."""
+def crop_row(record, name, is_starred, all_years=False):
+    """One row of the table: (texts, colours, csv_record). With all_years=True the
+    correlation columns show the values with every year in (the 'as published' row)."""
     texts, colours = [name], [COLORS["none"]]
     csv_record = {"crop": record["crop"], "name": name}
     for column in COLUMNS:
-        value = record[column["key"]]
-        text = number_text(value, column["kind"])
-        suffix, coloured, missing_suffix = marks(record["crop"], column, is_starred)
-        text += missing_suffix if is_missing(value) else suffix
-        bin_name = agreement(value, column["kind"]) if coloured else None
+        key = AS_PUBLISHED.get(column["key"], column["key"]) if all_years else column["key"]
+        text, colour = cell_text_and_colour(record, column, record[key], is_starred)
         texts.append(text)
-        colours.append(COLORS[bin_name] if bin_name else COLORS["none"])
+        colours.append(colour)
         csv_record[column["key"]] = text
     return texts, colours, csv_record
-
-
-def as_published(record):
-    """The record with the correlations on every year, for the second row of a crop
-    that leaves defective years out (rice: Odisha 2012-13)."""
-    copy = dict(record)
-    copy["icrisat_delta_r"] = record["icrisat_delta_r_as_published"]
-    copy["fao_delta_r"] = record["fao_delta_r_as_published"]
-    return copy
 
 
 def group_row(label):
@@ -343,19 +279,17 @@ def add_row(texts, colours, csv_record=None, label=None, italic=False):
                             **{key: text for key, text in csv_record.items() if key not in ("crop", "name")}})
 
 
-for _, record in metrics.iterrows():
+for _, record in rows.iterrows():
     if all(is_missing(record[column["key"]]) for column in COLUMNS):
         continue                                   # nothing to compare (gram: one shared year)
     label = GROUP_LABEL.get(record["group"], record["group"])
     if label and label != current_label:           # first crop of a block: its group row
         add_row(*group_row(label))
         current_label = label
-    starred_here = record["crop"] in starred
+    starred_here = bool(record["faostat_shift_helps"])
     add_row(*crop_row(record, record["name"], starred_here), label=label)
-    if record["crop"] in EXCLUDED:                 # the same crop with nothing left out
-        second = as_published(record)
-        add_row(*crop_row(second, f"{record['name']}, {AS_PUBLISHED}",
-                          bool(record.get("fao_delta_r_shift_significant_as_published", False))),
+    if record["as_published_row"]:                 # the same crop with nothing left out
+        add_row(*crop_row(record, record["name"] + AS_PUBLISHED_SUFFIX, False, all_years=True),
                 label=label, italic=True)
 
 pd.DataFrame(csv_records).to_csv(OUT_DIR / "fig10_national_table_rows.csv", index=False)

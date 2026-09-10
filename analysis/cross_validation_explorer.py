@@ -94,7 +94,7 @@ REPO = next(p for p in (_START, *_START.parents)
 sys.path.insert(0, str(REPO / "analysis"))
 sys.path.insert(0, str(REPO / "pipeline"))
 # No os.environ.setdefault for the data root -- see the note in
-# faostat_year_alignment.py. A guessed root fails later and less clearly.
+# national_comparison.py. A guessed root fails later and less clearly.
 
 import national_cross_validation as X  # noqa: E402
 from _paths import require, resolve_root  # noqa: E402

@@ -171,24 +171,22 @@ CALIB_ANCHOR = ANCHOR_YEAR      # year at which ours is matched to ICRISAT
 CALIB_LEVEL = 'crop_national'   # 'crop_national' | 'crop_district'
 
 # --- The two paper figures (section 11) ----------------------------------------
-# Both grids are drawn by plot_national_grid(); the FAOSTAT notebook draws its
-# grid with the same helper and the same crop order, so a crop sits in the same
-# panel in every comparison figure.
+# Both grids are drawn by plot_national_grid(); the FAOSTAT grids of
+# analysis/national_comparison.py use the same helper and the same crop order,
+# so a crop sits in the same panel in every comparison figure.
 GRID_NCOL = 4                   # panels per row; 5 rows for 19 crops             # EDIT
 GRID_WIDTH = pc.W_FULL          # placed at full text width (17 cm) in the paper
 GRID_PANEL_H = 1.15             # inches per row of panels                        # EDIT
 SCALE_BAR = dict(frac=0.10, loc='lower left')   # placement of the "10%" bar (frac of OUR national mean)   # EDIT
 LEGEND_LOC = 'outside upper center'   # one legend for the whole grid, above the panels   # EDIT
 ICR_SCALED = {'sugarcane': 10}  # crops that get an extra 'ICRISAT xN' line: ICRISAT reports sugarcane as gur (jaggery)
-DAGGER = '\u2020'               # title mark: FAOSTAT's label a year later than our harvest year (late window)
 # --- Lines: one entry per drawn series. show=False hides it in every panel of
 #     both grids; edit the fields to restyle. The legend follows this order.
-#     Later, in any cell:  LINES['faostat'].show = False
+#     Later, in any cell:  LINES['frame'].show = False
 LINES = {
     'ours':    pc.Line('this record (all India)', color=pc.C_OURS, lw=pc.LINE_OURS, zorder=5),
     'frame':   pc.Line("this record on ICRISAT's districts", color=pc.C_OURS, ls=(0, (3, 2)), lw=pc.LINE_FRAME, zorder=4),
     'icrisat': pc.Line('ICRISAT', color=pc.C_REF, marker='o', ms=pc.MARKER_REF, lw=pc.LINE_REF, zorder=3),
-    'faostat': pc.Line('FAOSTAT', color=pc.C_REF2, marker='s', ms=pc.MARKER_REF - 0.5, lw=pc.LINE_REF, zorder=2),
     'icr_x':   pc.Line('ICRISAT \u00d7N', color=pc.C_REF, ls='--', lw=pc.LINE_REF, alpha=0.5, zorder=2),   # ICR_SCALED crops; the label gets the factor
     'naive':   pc.Line('name-matched', color=pc.C_NAIVE, lw=pc.LINE_NAIVE, zorder=4),          # drawn only if built (OVERLAY_SOURCES)
     'modern':  pc.Line('modern product', color=pc.CROP_COLORS[1], lw=pc.LINE_NAIVE, zorder=4),  # drawn only if built (OVERLAY_SOURCES)
@@ -234,10 +232,6 @@ MODERN_GEOJSON = Path(os.environ.get(
 # literals in the repo.
 ICRISAT_CSV = require('icrisat_stats', _ROOT0, _LAYOUT0, what='ICRISAT apportioned statistics')
 ICRISAT_SHP = require('icrisat_shapefile', _ROOT0, _LAYOUT0, what='ICRISAT boundary match')
-# Written by analysis/faostat_year_alignment.py (Step 4b): which crops' FAOSTAT
-# label runs a year later than our harvest year in the late window. Optional --
-# without it the grids are drawn with no daggers and say so.
-SHIFT_FLAGS_JSON = REPO / 'out' / 'cross_validation' / 'faostat_label_shift.json'
 
 OUT_DIR = REPO / 'out' / 'figures' / 'fig06_icrisat'
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -305,7 +299,7 @@ ANNUAL   = {'Whole Year', 'Annual', 'Total Year'}
 # calendar year). Rabi and Summer harvests fall in the second calendar year of
 # their agricultural year, so they move back one year before anything is
 # compared or spliced. Kharif, Autumn, Winter and Whole Year already coincide.
-# Same rule as analysis/year_offsets.py::SEASON_OFFSET.
+# Same rule as analysis/national_comparison.py (SECOND_YEAR_SEASONS).
 HARVEST_TO_AG_OFFSET = {'Rabi': -1, 'Summer': -1}
 
 
@@ -849,49 +843,39 @@ print(f'comparison lines built: {[s for s in OVERLAY_SOURCES if s != "stable"] o
 # %% [markdown]
 # ## 11. The national comparison grids (paper figures)
 #
-# Every line is an entry of `LINES` in the parameters cell: `LINES['faostat'].show
-# = False` removes FAOSTAT from every panel and from the legend; the y-axis refits
-# to what is shown. The 10% bar is keyed to the data, not to what is drawn.
+# Every line is an entry of `LINES` in the parameters cell: `LINES['frame'].show
+# = False` removes the footprint line from every panel and from the legend; the
+# y-axis refits to what is shown. The 10% bar is keyed to the data, not to what
+# is drawn.
 #
-# One panel per crop, up to four lines: **this record** (all India, black),
-# **this record on ICRISAT's districts** (thin dashed black; where it differs
-# from the solid line, ICRISAT's frame does not cover the crop fully),
-# **ICRISAT** (blue, markers) and **FAOSTAT** (green, at the year FAO's own rule
-# prescribes: y for Kharif crops, y+1 for Rabi and long-duration crops). Both
-# grids show the same panels in the same places; potato and onion keep their
-# production panel although ICRISAT publishes no production for them.
+# One panel per crop ICRISAT carries, on ICRISAT's year axis: the agricultural
+# year (July-June, named for its first calendar year). Up to three lines: **this
+# record** (all India, black; Rabi and Summer harvests moved back to the
+# agricultural year that sowed them, the rule of section 2), **this record on
+# ICRISAT's districts** (thin dashed black; where it differs from the solid
+# line, ICRISAT's frame does not cover the crop fully) and **ICRISAT** (blue,
+# markers). FAOSTAT is not on these grids: it publishes harvest years, and the
+# comparison with it is drawn on that axis by `analysis/national_comparison.py`.
+# Both grids show the same panels in the same places; potato and onion keep
+# their production panel although ICRISAT publishes no production for them.
 #
 
 # %%
 from matplotlib.ticker import MaxNLocator
-from _national import (ours_national, kharif_share, fao_join_offset,
-                       faostat_national, faostat_on_ag_axis)
 
-# Dagger marks, from the FAOSTAT alignment notebook's face-value test.
-if SHIFT_FLAGS_JSON.exists():
-    SHIFT_MARKED = {c for c, v in json.load(open(SHIFT_FLAGS_JSON))['crops'].items() if v.get('mark')}
-    print(f"daggered (FAOSTAT label a year later than our harvest year, late window): {sorted(SHIFT_MARKED)}")
-else:
-    SHIFT_MARKED = set()
-    print(f"no {SHIFT_FLAGS_JSON.name} -- run analysis/faostat_year_alignment.py first; grids drawn without daggers")
-
-# Agricultural years drawn. FAOSTAT and our national total run past ICRISAT;
-# the dotted seam marks where ICRISAT ends and our extension begins.
+# Agricultural years drawn. Our national total runs past ICRISAT; the dotted
+# seam marks where ICRISAT ends and our extension begins.
 DISPLAY_MIN, DISPLAY_MAX = STABLE_MIN, EXT_MAX
 SEAM_X = ICRISAT_MAX + 0.5
 
-# The year rules (Rabi/Summer -> previous agricultural year; FAO's y / y+1)
-# live in figures/_national.py, shared with the FAOSTAT alignment notebook.
-# FAOSTAT's placement on this axis is a TRANSLATION of its harvest-year label by
-# each crop's dominant season, not a correction: see section 11b for FAOSTAT as
-# a user of its file would take it.
-ours_nat = ours_national(stats_agg).set_index(['crop', 'ag']).sort_index()
-KHARIF_PCT = kharif_share(stats_agg)
-fao_nat = faostat_national(require('faostat_qcl', _ROOT0, _LAYOUT0, what='FAOSTAT QCL national series'))
-FAO_OFFSET = {c: fao_join_offset(c, float(KHARIF_PCT.get(c, 0))) for c in fao_nat['crop'].unique()}
-fao_on_ag = faostat_on_ag_axis(fao_nat, FAO_OFFSET)
-print(f"FAOSTAT crops on the grid: {len(fao_on_ag)}; joined at y+1: "
-      f"{sorted(c for c, o in FAO_OFFSET.items() if o)}")
+# This record, every district in India, on ICRISAT's axis. stable_long (section 3)
+# is the product's long form with Rabi and Summer moved back one year
+# (to_agricultural_year) and restricted to the mapped crops; summed nationally
+# per crop, year and measure it is the solid black line.
+ours_nat = (stable_long.groupby(['crop', 'year', 'var_type'])['value'].sum(min_count=1)
+            .unstack('var_type').sort_index())          # index (crop, agricultural year); columns area, production
+print(f"national totals on the agricultural year: {ours_nat.index.get_level_values('crop').nunique()} crops, "
+      f"{ours_nat.index.get_level_values('year').min()}-{ours_nat.index.get_level_values('year').max()}")
 
 
 def national_series(wide_df, vt_col):
@@ -915,10 +899,10 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
     scale       base units -> plotted units (1e6: ha -> Mha, t -> Mt)
     icr_scaled  {crop: factor}: an extra dashed "ICRISAT xN" line (unit check)
 
-    Panels: every crop ICRISAT or FAOSTAT carries, ICRISAT's first, in
-    _crops.comparison_grid_order, so a crop sits in the same panel in both
-    grids. Rules from _plot_config: zero-based y-axis (comparison_ylim); the grey
-    bar is SCALE_BAR['frac'] of OUR national mean over the ICRISAT overlap
+    Panels: the crops ICRISAT carries, in _crops.comparison_grid_order, so a
+    crop sits in the same panel here and in the FAOSTAT grids. Rules from
+    _plot_config: zero-based y-axis (comparison_ylim); the grey bar is
+    SCALE_BAR['frac'] of OUR national mean over the ICRISAT overlap
     (discrepancy_scale_bar). Knobs: GRID_*, SCALE_BAR, LEGEND_LOC and every
     LINES entry (parameters cell); the naive/modern lines exist only if
     OVERLAY_SOURCES built them.
@@ -929,17 +913,11 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
     icr_crops = set(icr_nat.index.get_level_values('crop'))
     frame = national_series(wide_primary, var)
     extra = {'naive': naive_wide, 'modern': modern_wide}
-    crops = comparison_grid_order(set(CROP_MAPPING) | set(fao_on_ag))
-    mark_fao = bool(SHIFT_MARKED) and LINES['faostat'].show     # the daggers belong to the FAOSTAT line
+    crops = comparison_grid_order(CROP_MAPPING)
     fig, axes = pc.crop_grid(crops, ncol=GRID_NCOL, width=GRID_WIDTH, panel_h=GRID_PANEL_H,
-                             ylabel=ylabel,
-                             title_fn=lambda s: crop_label(s) + (DAGGER if mark_fao and s in SHIFT_MARKED else ''))
+                             ylabel=ylabel, title_fn=crop_label)
     for crop, ax in axes.items():
         drawn = []                                              # what is on the axes, for the y-limit
-        # FAOSTAT, all India, at the year FAO's rule prescribes for this crop.
-        fao = _window(fao_on_ag[crop][var]) if crop in fao_on_ag else pd.Series(dtype=float)
-        if len(fao):
-            drawn.append(LINES['faostat'].plot(ax, fao.index, fao.values / scale))
         # ICRISAT on its frame, and our record on the same frame.
         if crop in icr_crops:
             icr = icr_nat.loc[crop].sort_index()
@@ -951,7 +929,7 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
             if crop in frame.index.get_level_values('crop'):
                 fr = _window(frame.loc[crop])
                 drawn.append(LINES['frame'].plot(ax, fr.index, fr.values / scale))
-        elif var == 'production' and crop in CROP_MAPPING and LINES['icrisat'].show:
+        elif var == 'production' and LINES['icrisat'].show:
             ax.text(0.97, 0.05, 'ICRISAT: area only', transform=ax.transAxes, ha='right',
                     va='bottom', fontsize=pc.TICK_SIZE - 0.5, color=pc.C_SEAM)
         # This record, every district in India.
@@ -968,12 +946,10 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
                     drawn.append(LINES[src].plot(ax, o.index, o.values / scale))
         pc.comparison_ylim(ax, *drawn)                          # zero-based; hidden lines (None) are skipped
         # The bar's level is a property of the data, not of what is drawn: our
-        # national mean over the overlap, else FAOSTAT's, else ICRISAT's.
+        # national mean over the overlap, else ICRISAT's.
         ref = _window(ours, *OVERLAP) if len(ours) else pd.Series(dtype=float)
         if len(ref):
             level = ref.mean() / scale
-        elif len(fao):
-            level = fao.mean() / scale
         elif crop in icr_crops:
             level = icr_nat.loc[crop].mean() / scale
         else:
@@ -982,13 +958,9 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
         LINES['seam'].vline(ax, SEAM_X)
         ax.set_xlim(DISPLAY_MIN - 0.5, DISPLAY_MAX + 0.5)
         ax.xaxis.set_major_locator(MaxNLocator(integer=True, nbins=4))
-    # One legend for the whole grid, above the panels (four entries no longer fit
-    # inside a 4 cm panel), built from what was drawn, in LINES order; the
-    # "ICRISAT xN" entry appears only when a panel draws it.
-    note = [(pc.Line(None).handle(ls='none'),
-             f"{DAGGER} FAOSTAT's label is one year later than this record's harvest year in 2018\u20132022")
-            ] if mark_fao else []
-    pc.figure_legend(fig, axes.values(), LINES, extra=note, loc=LEGEND_LOC, ncol=3)   # EDIT: position / columns
+    # One legend for the whole grid, above the panels, built from what was drawn,
+    # in LINES order; the "ICRISAT xN" entry appears only when a panel draws it.
+    pc.figure_legend(fig, axes.values(), LINES, loc=LEGEND_LOC, ncol=3)   # EDIT: position / columns
     pc.save_figure(fig, name, fig_dir=OUT_DIR, lines=LINES)     # PDF + PNG, plus the paper copy
     plt.show()
 

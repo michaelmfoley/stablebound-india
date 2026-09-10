@@ -350,13 +350,12 @@ to what remains; `save_figure` prints the hidden names. Change `color`, `lw`,
 `ls`, `marker`, `ms`, `alpha` or `zorder` in the same place to restyle. The
 analysis is untouched by any of this: only the drawing call reads `LINES`.
 
-**Order between two notebooks.** `analysis/faostat_year_alignment.py` writes
-`out/cross_validation/faostat_label_shift.json` (which FAOSTAT crops carry a
-year label one year later than our harvest year in 2018-2022) and draws the
-supplement's face-value grids; `figures/fig06_icrisat_comparison.py` reads that
-file to put the dagger on those crops in the paper's national grids. `make
-notebooks` already runs them in that order. Run fig06 on its own first and the
-grids are drawn without daggers, with a printed note saying so.
+**Order between two notebooks.** `analysis/national_comparison.py` writes
+`out/cross_validation/national_comparison.csv` (one row per crop: offsets,
+correlations, groups, letters and the FAOSTAT year-label result) and the
+Supplement's FAOSTAT grids; `figures/fig10_national_table.py` draws the table
+figure from that CSV and stops with a message if it is missing. `make
+paper-stats` and `make notebooks` both run the analysis notebook first.
 
 ## 8. Checking that your run is correct
 

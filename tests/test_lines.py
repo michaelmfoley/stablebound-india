@@ -31,7 +31,7 @@ REPO = Path(__file__).resolve().parents[1]
 #: keeps its own audit style and is not held to the convention.
 NOTEBOOKS = sorted((REPO / "figures").glob("fig*.py")) + [
     REPO / "analysis" / name for name in
-    ("faostat_year_alignment.py", "breakpoint_attribution.py", "cross_validation_explorer.py")]
+    ("national_comparison.py", "breakpoint_attribution.py", "cross_validation_explorer.py")]
 DRAW = {"plot", "scatter", "fill_between", "fill_betweenx", "bar", "barh", "step", "errorbar",
         "axvline", "axhline", "axvspan", "axhspan", "hlines", "vlines", "stackplot"}
 TAG = "# raw-draw:"

@@ -51,7 +51,7 @@ ITEMS = [
     # The two external reference tables the cross-validation analyses read. They
     # are NOT inputs to the product -- nothing in pipeline/ touches them -- but
     # analysis/national_cross_validation.py, cross_validation_explorer.py and
-    # faostat_year_alignment.py all require() them, and without them those three
+    # national_comparison.py all require() them, and without them those three
     # cannot run from the deposit at all.
     ("icrisat_cropkey",  "intermediates/harveststat_to_icrisat_cropkey.csv", False),
     ("faostat_qcl",      "intermediates/faostat_qcl_IN.csv",                 False),

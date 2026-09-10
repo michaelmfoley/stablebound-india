@@ -105,11 +105,12 @@ misattribution: ## naive-name-match misattribution (share of land area at 1997)
 	$(PY) pipeline/08_misattribution.py
 
 paper-stats: ## regenerate out/stats.tex (the numbers the paper quotes) and the two comparison tables
-	@# The verdicts read year_offsets.csv and the table bodies read the verdicts, so the
-	@# metrics run first and the (cheap) table pass runs again once the groups exist.
-	$(PY) analysis/year_offsets.py
-	$(PY) analysis/national_verdicts.py
-	$(PY) analysis/year_offsets.py
+	@# The national comparison is one notebook: it writes national_comparison.{csv,json},
+	@# the two LaTeX table bodies and the Supplement's FAOSTAT grids; 07 then turns the
+	@# CSV and JSON into macros. Executed the way `make notebooks` executes every notebook.
+	$(PY) -m jupytext --to ipynb analysis/national_comparison.py
+	MPLBACKEND=Agg $(PY) -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=1800 \
+	  --output-dir out/executed analysis/national_comparison.ipynb
 	$(PY) pipeline/07_paper_stats.py
 
 
