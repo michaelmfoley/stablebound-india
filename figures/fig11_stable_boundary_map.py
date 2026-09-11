@@ -85,6 +85,7 @@ DISPLAY_CRS = "EPSG:7755"          # India NSF Lambert Conformal Conic: shapes a
                                    # Albers is for measuring area; centred on 125E it stretches India on a page.)
 PANEL_H = 3.9                      # inches; the two panels share the full text width (17 cm)   # EDIT
 LEGEND_LOC = "outside upper center"   # one legend above both panels, as the comparison grids place theirs   # EDIT
+PANEL_LABEL_X, PANEL_LABEL_Y = 0.0, 0.0   # a) and b) at the bottom left of each panel (axes fraction)         # EDIT
 
 # One switch per drawn layer. show=False removes the layer from both panels and from the legend.
 # Colours are the split map's (fig04): grey for a district, its highlight for one the
@@ -133,7 +134,6 @@ if LINES["merged"].show:
                                         linewidth=LINES["merged"].lw)
 if LINES["stable_edge"].show:
     stable.boundary.plot(ax=ax_left, color=LINES["stable_edge"].color, linewidth=LINES["stable_edge"].lw)
-ax_left.set_title("Present-day districts, with the stable boundary overdrawn", loc="left", pad=2)
 
 # Right: the stable boundary itself, merged polygons highlighted, every polygon outlined.
 if LINES["district"].show:
@@ -142,10 +142,12 @@ if LINES["merged"].show:
     merged_polygons.plot(ax=ax_right, color=LINES["merged"].color, edgecolor="none")
 if LINES["stable_edge"].show:
     stable.boundary.plot(ax=ax_right, color=LINES["stable_edge"].color, linewidth=LINES["stable_edge"].lw)
-ax_right.set_title(f"Stable boundary, base year {BASE_YEAR}", loc="left", pad=2)
 
-for ax in (ax_left, ax_right):
+# No titles (the caption says what each panel is); a panel letter at the bottom left,
+# in the paper's panel-label style, so the caption can point at a) and b).
+for ax, letter in ((ax_left, "a"), (ax_right, "b")):
     ax.set_axis_off()
+    pc.panel_label(ax, letter, x=PANEL_LABEL_X, y=PANEL_LABEL_Y)
 
 # One legend, built by hand from the LINES styles (a map has no line artists to collect).
 handles = [(Patch(facecolor=LINES["district"].color, edgecolor="grey", linewidth=0.5), LINES["district"].label),
