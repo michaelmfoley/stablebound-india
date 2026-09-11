@@ -41,12 +41,12 @@
       "sha256": "7520dcbcfecc8215b6f660bfba98c82fc2d5770e8f3dae088c1ca9bd88829af6"
     },
     "06_stabilized/crop_stats_stabilized.csv": {
-      "bytes": 103122204,
-      "sha256": "478c9423eb8ba1d7022bac8bdfe1c401155c799e372c64cfc5a78200881b9b30"
+      "bytes": 107123864,
+      "sha256": "f7323082ed1cfaced20349c4a602cb93a17c72aa19fca4b8800d8c851796d306"
     },
     "06_stabilized/crop_stats_stabilized_wide.csv": {
-      "bytes": 28896748,
-      "sha256": "c81558f1b8170e663d4b6b7cf93022aff0ccbcb778485f41c01e9820e2ab60bb"
+      "bytes": 30240978,
+      "sha256": "2146cedfb69e5d3cd139b1d55a4247ecb1af9184689b6a5a8fc0b8e014096774"
     },
     "06_stabilized/stats_aggregated.csv": {
       "bytes": 77940215,

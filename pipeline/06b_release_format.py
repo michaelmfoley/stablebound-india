@@ -57,6 +57,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _paths import record, reset_stage  # noqa: E402
+from _window import BASE_YEAR  # noqa: E402
 
 #: The package packs crop and measure into one string. Split on the SUFFIX, not
 #: on underscores: crop slugs contain underscores ("rapeseed_mustard",
@@ -141,6 +142,10 @@ def main() -> int:
     parser.add_argument("--agg-dir", default="out/06_stabilized")
     parser.add_argument("--lookup", default="out/05_model_inputs/crop_lookup.csv")
     parser.add_argument("--manifest", default="out/manifest.json")
+    parser.add_argument("--base-year", type=int, default=BASE_YEAR,
+                        help="base year of the stable boundary the aggregated statistics were built on; "
+                             "written as the first column of both files so that a join to another year's "
+                             "boundary set can be detected")
     args = parser.parse_args()
     reset_stage(args.manifest, "06b_release_format")
 
@@ -155,6 +160,7 @@ def main() -> int:
     print(f"  {len(aggregated):,} package rows, {aggregated['variable'].nunique()} variables")
 
     tidy = build_tidy(aggregated, lookup)
+    tidy.insert(0, "base_year", args.base_year)   # the boundary set these rows belong to
     tidy_path = agg_dir / "crop_stats_stabilized.csv"
     tidy.to_csv(tidy_path, index=False)
     record(tidy_path, args.manifest, stage="06b_release_format")
@@ -163,6 +169,7 @@ def main() -> int:
           f"{tidy['crop'].nunique()} crops; by indicator {counts}")
 
     wide = build_wide(tidy)
+    wide.insert(0, "base_year", args.base_year)
     wide_path = agg_dir / "crop_stats_stabilized_wide.csv"
     wide.to_csv(wide_path, index=False)
     record(wide_path, args.manifest, stage="06b_release_format")

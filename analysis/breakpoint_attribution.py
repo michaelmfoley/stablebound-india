@@ -816,6 +816,7 @@ for naive_id, crop in naive_event_crop_keys:
         continue
 
     classification_rows.append({
+        'naive_id': naive_id,
         'parent_id': meta['parent_id'],
         'child_id': meta['child_id'],
         'event_year': T,
@@ -990,6 +991,24 @@ _headline = {
     'posteriors_seeded': _posterior_provenance()['mcmc_seed'] is not None,
     'posteriors_source': str(POSTERIORS),
 }
+# The accounting behind the three percentages, on the same pairs: posterior years in the
+# +-W windows, flagged years, flagged pairs, per side. The subset itself is persisted so
+# the table can be rebuilt without re-running this notebook (review of 2026-09-10).
+_sub.to_csv(ANALYSIS_OUT / 'event_attribution_top.csv', index=False)
+_acct = {'naive_window_years': 0, 'naive_flagged_years': 0, 'stable_window_years': 0, 'stable_flagged_years': 0}
+for _, _r in _sub.iterrows():
+    _T = int(_r['event_year'])
+    _n = naive_lookup.get((_r['naive_id'], _r['crop']), {})
+    _s = stable_lookup.get((_r['stable_id'], _r['crop']), {})
+    for _y in range(_T - WINDOW, _T + WINDOW + 1):
+        _acct['naive_window_years'] += int(_y in _n)
+        _acct['naive_flagged_years'] += int(_n.get(_y, 0.0) > THRESHOLD)
+        _acct['stable_window_years'] += int(_y in _s)
+        _acct['stable_flagged_years'] += int(_s.get(_y, 0.0) > THRESHOLD)
+_headline.update(_acct)
+_headline['naive_flagged_pairs'] = _a + _b
+_headline['stable_flagged_pairs'] = _a + _c
+_headline['new_under_stable'] = _c
 (ANALYSIS_OUT / 'numbers.json').write_text(json.dumps(_headline, indent=2) + '\n')
 
 print('manuscript attribution table maps to:')

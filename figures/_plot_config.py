@@ -149,6 +149,8 @@ PAPER_FIGURES = {
     "fig_faostat_production":            ("FAOSTAT_production", W_FULL),
     # The national comparison table drawn as a figure (figures/fig10_national_table.py)
     "fig10_national_table":              ("NationalComparisonTable", W_FULL),
+    # The stable boundary product on the map (figures/fig11_stable_boundary_map.py)
+    "fig11_stable_boundary_map":         ("StableBoundaryMap", W_FULL),
 }
 
 #: Where figures land: out/figures under the repo root.

@@ -248,7 +248,10 @@ year, stable group, indicator) with the `constituent_ids`, `missing_unit_ids` an
 completeness columns that say exactly which districts each value came from. The wide
 file, `crop_stats_stabilized_wide.csv`, puts area, production and yield for one
 (crop, season, year, stable group) on one row and drops that per-indicator provenance;
-it is a convenience for plotting, not the record.
+it is a convenience for plotting, not the record. Both files carry `base_year` as their first
+column (1997 for the release): the statistics belong to that year's boundary set and join to
+`stable_<base_year>.geojson` on `stable_id`; a join to another year's set silently drops the
+identifiers that set lacks, which the column makes checkable.
 
 ## Verification
 
@@ -341,6 +344,11 @@ draws `NationalComparisonTable.{png,pdf}` from the output of `make paper-stats`
 (`analysis/national_comparison.py`), one row per crop
 coloured by agreement with ICRISAT and FAOSTAT. Labels, colours and columns are
 its parameters; the numbers are never typed.
+
+The stable boundary itself is drawn by `figures/fig11_stable_boundary_map.py`
+(`StableBoundaryMap.{png,pdf}`): the 1997 and 2015 base years over the present-day
+districts, with the polygons that unite two or more districts filled, and the counts in
+the panel titles.
 
 ## Data
 

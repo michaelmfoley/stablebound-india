@@ -597,15 +597,22 @@ table = (table.assign(_rank=table["group"].map(rank))
 unvalidated = (json.loads(UNVALIDATED_JSON.read_text()).get("crops_unvalidated_by_A", [])
                if UNVALIDATED_JSON.exists() else [])
 unvalidated_names = [display(SOURCE_TO_SLUG.get(c, c)) for c in unvalidated]
+# Crops in the product that neither list covers: FAOSTAT carries them only inside a pooled
+# item (dry beans, dry peas, other pulses), so no one-to-one comparison is possible.
+all_product_crops = set(ours_harvest.index.get_level_values("crop"))
+not_compared = sorted(all_product_crops - set(table["crop"]) - {SOURCE_TO_SLUG.get(c, c) for c in unvalidated})
+not_compared_names = [display(c) for c in not_compared]
 groups = {g: table.loc[table["group"] == g, "name"].tolist() for g in GROUP_ORDER}
 groups["fao_label_later"] = table.loc[table["faostat_dagger"], "name"].tolist()
 groups["fao_label_later_throughout"] = table.loc[table["faostat_label"] == "later throughout", "name"].tolist()
 groups["fao_label_later_recent"] = table.loc[table["faostat_label"] == "later in recent years", "name"].tolist()
+groups["fao_label_later_undetermined"] = table.loc[table["faostat_label"].str.contains("earlier undetermined", na=False), "name"].tolist()
 group_area_share = {g: round(float(table.loc[table["name"].isin(names), "area_share_pct"].sum()), 1)
                     for g, names in groups.items()}
 for g, names in groups.items():
     print(f"{g:28s} ({len(names):2d}, {group_area_share[g]:5.1f}% of area): {', '.join(names)}")
 print(f"{'no reference':28s} ({len(unvalidated_names):2d}): {', '.join(unvalidated_names)}")
+print(f"{'not compared (pooled item)':28s} ({len(not_compared_names):2d}): {', '.join(not_compared_names)}")
 
 # %% [markdown]
 # ## 9. Outputs: CSV, JSON, the two LaTeX table bodies
@@ -658,6 +665,8 @@ summary = {
     "validated_area_share_pct": round(float(table.loc[table["group"] != "untestable", "area_share_pct"].sum()), 1),
     "unvalidated": unvalidated_names,
     "n_unvalidated": len(unvalidated_names),
+    "not_compared": not_compared_names,
+    "n_not_compared": len(not_compared_names),
     "n_crops": int(len(table)),
     "n_with_icrisat": int(table["icrisat_n_years"].gt(0).sum()),
     "n_with_faostat": int(table["faostat_n_years"].gt(0).sum()),

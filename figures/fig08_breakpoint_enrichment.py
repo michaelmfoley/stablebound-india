@@ -513,6 +513,20 @@ for _side in ('naive', 'stable'):
 numbers['naive_enrichment_at_0_9'] = numbers['naive']['enrichment'][_i09]
 numbers['stable_enrichment_at_0_9'] = numbers['stable']['enrichment'][_i09]
 numbers['naive_enrichment_at_max_tau'] = numbers['naive']['enrichment'][-1]
+# The stable universe: which polygons the stable side scores and how many present-day
+# districts each unites (n_modern from the 1997 boundary file). Every one should be a
+# merged group, since only a polygon that absorbed a name-preserving split is scored.
+_props = {f['properties']['stable_id']: f['properties'].get('n_modern')
+          for f in json.loads((REPO / 'out' / '06_stabilized' / 'stable_1997.geojson').read_text())['features']}
+_nm = pd.Series({sid: _props.get(sid) for sid in stable_universe['stable_id'].unique()})
+numbers['stable_universe'] = {
+    'n_polygons': int(_nm.size),
+    'n_modern_counts': {str(int(k)): int(v) for k, v in _nm.value_counts().sort_index().items()},
+    'n_singletons': int((_nm == 1).sum()),
+    'n_rows': int(len(stable_universe)),
+}
+print(f"stable universe: {numbers['stable_universe']['n_polygons']} polygons, "
+      f"{numbers['stable_universe']['n_singletons']} singletons")
 (OUT_DIR / 'fig08_enrichment_numbers.json').write_text(json.dumps(numbers, indent=2) + '\n')
 print(f"wrote {OUT_DIR / 'fig08_enrichment_numbers.json'}: "
       f"naive {numbers['naive_enrichment_at_0_9']:.2f}x, "

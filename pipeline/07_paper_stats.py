@@ -36,7 +36,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _paths import record, require, reset_stage, resolve_root  # noqa: E402
 from _window import (BASE_YEAR, PUB_END, PUB_START, RELEASE_END, RELEASE_START,  # noqa: E402
-                     in_window, label)
+                     in_window, label,
+                     ANALYSIS_START, ANALYSIS_END)
 
 #: Event types that move LAND between districts, as opposed to renaming one or
 #: changing where it sits in the hierarchy. The manuscript counts these separately.
@@ -408,7 +409,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                  "icrisat_only_disagree": "IcrisatOnlyDisagree", "fao_only_agree": "FaoOnlyAgree",
                  "fao_only_disagree": "FaoOnlyDisagree", "untestable": "Untestable",
                  "fao_label_later": "FaoLabelShifted", "fao_label_later_throughout": "FaoLabelLaterThroughout",
-                 "fao_label_later_recent": "FaoLabelLaterRecent"}
+                 "fao_label_later_recent": "FaoLabelLaterRecent", "fao_label_later_undetermined": "FaoLabelLaterUndetermined"}
         for key, stem in names.items():
             crops = national["groups"].get(key, [])
             quantities += [
@@ -428,6 +429,161 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         ]
     else:
         print(f"note: {nc_csv.name} / {nc_json.name} absent; run `make paper-stats` (the national macros are skipped)")
+
+    # --- Quantities the review of 2026-09-10 asked to be macros rather than literals -------
+    # Territorial events as opposed to parent-to-child rows: the connected components of the
+    # parent-child graph within each event year (a split with three children is one event and
+    # three rows). Union-find, so no graph library is needed here.
+    territorial_rows = lineage[lineage.EVENT_TYPE.isin(TERRITORIAL)]
+    n_events = 0
+    for _, g in territorial_rows.groupby("EVENT_YEAR"):
+        parent = {}
+
+        def _find(x):
+            while parent.setdefault(x, x) != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        for p, c in zip(g.PARENT_ID, g.CHILD_ID):
+            parent[_find(p)] = _find(c)
+        n_events += len({_find(x) for x in list(parent)})
+    quantities.append(("NterritorialEvents", n_events, "-",
+                       "lineage: distinct district-level territorial events (connected parent-child components per event year)"))
+
+    # Annual rows dropped because seasonal rows replace them (stage 05 lists every one).
+    dropped_path = out / "05_model_inputs" / "dropped_whole_year.csv"
+    if dropped_path.exists():
+        quantities.append(("NwholeYearRowsDropped", len(pd.read_csv(dropped_path)), "-",
+                           "stage 05: Whole Year rows dropped in favour of seasonal rows for the same cell"))
+
+    # The released tidy file: late rows by indicator, yield rows resting on fewer districts
+    # than their area row, and the value that the completeness filter removes.
+    tidy_path = out / "06_stabilized" / "crop_stats_stabilized.csv"
+    if tidy_path.exists():
+        tidy = pd.read_csv(tidy_path, low_memory=False)
+        late = tidy[tidy["late_reporting"].astype(str).str.lower().eq("true")]
+        for indicator, stem in (("area", "Area"), ("production", "Prod"), ("yield", "Yield")):
+            quantities.append((f"NlateReporting{stem}", int((late["indicator"] == indicator).sum()), "-",
+                               f"06b: late-reporting {indicator} rows on the 1997 product"))
+        # Late-reporting rows share a key with the regular row of the same cell (their
+        # stable_id is the original unit), so they are left out of this pairing.
+        regular = tidy[~tidy["late_reporting"].astype(str).str.lower().eq("true")]
+        keys = ["stable_id", "year", "season", "crop"]
+        area_n = regular[regular["indicator"] == "area"].set_index(keys)["n_constituents"]
+        yield_n = regular[regular["indicator"] == "yield"].set_index(keys)["n_constituents"]
+        both = pd.concat([area_n.rename("area"), yield_n.rename("yield")], axis=1, join="inner")
+        quantities.append(("NyieldRowsNarrower", int((both["yield"] < both["area"]).sum()), "-",
+                           "06b: yield rows resting on fewer districts than the matching area row"))
+        window = tidy[tidy["year"].between(ANALYSIS_START, ANALYSIS_END)]
+        for indicator, stem in (("area", "Area"), ("production", "Prod")):
+            sub = window[window["indicator"] == indicator]
+            incomplete = ~sub["complete"].astype(str).str.lower().eq("true")
+            quantities.append((f"ShareValueIncomplete{stem}", round(100 * float(sub.loc[incomplete, "value"].sum() / sub["value"].sum()), 2), "-",
+                               f"06b: share of {indicator} value in rows that fail the complete filter, {ANALYSIS_START}-{ANALYSIS_END} (%)"))
+
+        # Parent and child both reporting in an event's year (the co-author's comment 1a): the
+        # rows, the events, and the smaller side of each such cell as a share of the national
+        # total, which bounds what could be double counted.
+        edges = territorial_rows[territorial_rows.PARENT_ID.astype(str).str.startswith("IN.ADM2")]
+        events = []
+        for year, g in edges.groupby("EVENT_YEAR"):
+            parent = {}
+
+            def _find2(x):
+                while parent.setdefault(x, x) != x:
+                    parent[x] = parent[parent[x]]
+                    x = parent[x]
+                return x
+
+            for p, c in zip(g.PARENT_ID, g.CHILD_ID):
+                parent[_find2(p)] = _find2(c)
+            comps = {}
+            for x in list(parent):
+                comps.setdefault(_find2(x), set()).add(x)
+            for members in comps.values():
+                sub = g[g.PARENT_ID.isin(members) | g.CHILD_ID.isin(members)]
+                events.append((int(year), frozenset(sub.PARENT_ID), frozenset(sub.CHILD_ID)))
+        remap = json.loads((out / "06_stabilized" / "remap.json").read_text())
+        ap = tidy[tidy["indicator"].isin(["area", "production"])].copy()
+        ap["reporters"] = ap["constituent_ids"].fillna("").str.split(",").map(lambda xs: frozenset(x for x in xs if x))
+        by_key = {k: v for k, v in ap.groupby(["stable_id", "year"])}
+        unit_values = long_form.set_index(["unit_id", "year", "season", "variable"])["value"]
+        overlap_rows, overlap_events, bound = 0, set(), {"area": 0.0, "production": 0.0}
+        for year, parents, children in events:
+            for sid in {remap.get(u) for u in parents | children} - {None}:
+                cell = by_key.get((sid, year))
+                if cell is None:
+                    continue
+                for _, r in cell.iterrows():
+                    hit_p, hit_c = r["reporters"] & parents, r["reporters"] & children
+                    if hit_p and hit_c:
+                        overlap_rows += 1
+                        overlap_events.add((year, parents))
+                        var = f"{r['variable'].rsplit('_', 2)[0]}_{'area_ha' if r['indicator'] == 'area' else 'production_mt'}"
+                        side_p = sum(unit_values.get((u, r["year"], r["season"], var), 0.0) for u in hit_p)
+                        side_c = sum(unit_values.get((u, r["year"], r["season"], var), 0.0) for u in hit_c)
+                        bound[r["indicator"]] += min(side_p, side_c)
+        totals = ap.groupby("indicator")["value"].sum()
+        quantities += [
+            ("OverlapRows", overlap_rows, "-", "06b + lineage: area/production rows where a parent and its child both report in the event year"),
+            ("OverlapEvents", len(overlap_events), "-", "06b + lineage: territorial events with at least one such row"),
+            ("OverlapBoundArea", round(100 * bound["area"] / float(totals["area"]), 2), "-",
+             "06b + lineage: the smaller side of those cells as a share of total planted area 1997-2022 (%), the most that could be double counted"),
+            ("OverlapBoundProd", round(100 * bound["production"] / float(totals["production"]), 2), "-", "06b + lineage: same, production"),
+        ]
+
+    # The ICRISAT frame: low-coverage polygons and the area they carry.
+    meta_path = out / "figures" / "fig06_icrisat" / "extension_metadata.json"
+    cov_path = out / "figures" / "fig06_icrisat" / "overlay_coverage_stable.csv"
+    if meta_path.exists() and cov_path.exists() and tidy_path.exists():
+        meta = json.loads(meta_path.read_text())
+        cov = pd.read_csv(cov_path)
+        low = set(cov.loc[cov["coverage"] < 0.98, "stable_id"])
+        area_rows = tidy[(tidy["indicator"] == "area") & tidy["year"].between(1998, 2017)]
+        quantities += [
+            ("NstableLowCoverage", int(meta.get("n_stable_low_coverage", len(low))), "-",
+             "fig06: stable polygons whose overlap with the ICRISAT frame is below 0.98"),
+            ("ShareAreaLowCoverage", round(100 * float(area_rows.loc[area_rows["stable_id"].isin(low), "value"].sum() / area_rows["value"].sum()), 2), "-",
+             "fig06: share of national planted area 1998-2017 in those polygons (%)"),
+        ]
+
+    # fig08's stable universe (the polygons the enrichment test scores on the stable side).
+    universe = enrichment.get("stable_universe", {})
+    if universe:
+        counts = universe.get("n_modern_counts", {})
+        quantities += [
+            ("FigEightPolygons", universe["n_polygons"], "-", "fig08: stable polygons scored on the stable side (those that absorbed a name-preserving split)"),
+            ("FigEightSingletons", universe["n_singletons"], "-", "fig08: of those, single-district polygons"),
+            ("FigEightPolygonsTwo", int(counts.get("2", 0)), "-", "fig08: of those, polygons uniting two present-day districts"),
+            ("FigEightPolygonsThree", int(counts.get("3", 0)), "-", "fig08: uniting three"),
+            ("FigEightPolygonsFourPlus", int(sum(v for k, v in counts.items() if int(k) >= 4)), "-", "fig08: uniting four or more"),
+        ]
+
+    # Stage 09's accounting rows (posterior years and flagged years in the windows).
+    bp_numbers_path = out / "09_breakpoint_attribution" / "numbers.json"
+    if bp_numbers_path.exists():
+        bpn = json.loads(bp_numbers_path.read_text())
+        for key, stem in (("naive_window_years", "BreakpointWindowYearsNaive"), ("stable_window_years", "BreakpointWindowYearsStable"),
+                          ("naive_flagged_years", "BreakpointFlaggedYearsNaive"), ("stable_flagged_years", "BreakpointFlaggedYearsStable"),
+                          ("new_under_stable", "BreakpointsNewUnderStable")):
+            if key in bpn:
+                quantities.append((stem, int(bpn[key]), "-", f"stage 09: {key.replace('_', ' ')} over the headline pairs"))
+
+    # Maize against FAOSTAT, and the crops the national comparison leaves out.
+    if nc_csv.exists() and nc_json.exists():
+        if "maize" in nc.index:
+            quantities += [
+                ("MaizeFaoR", round(float(nc.loc["maize", "faostat_r"]), 2), "-", "national comparison: maize year-to-year r against FAOSTAT"),
+                ("MaizeFaoRShifted", round(float(nc.loc["maize", "faostat_r_shifted"]), 2), "-", "national comparison: same with FAOSTAT joined one year later"),
+                ("MaizeIcrisatR", round(float(nc.loc["maize", "icrisat_r"]), 2), "-", "national comparison: maize year-to-year r against ICRISAT"),
+            ]
+        quantities += [
+            ("NcropsCompared", int(national["n_crops"]), "-", "national comparison: crops compared with at least one reference"),
+            ("NcropsNotCompared", int(national.get("n_not_compared", 0)), "-", "national comparison: crops FAOSTAT carries only inside a pooled item"),
+            ("CropsNotCompared", ", ".join(_escape_tex(c) for c in national.get("not_compared", [])) or "none", "-",
+             "national comparison: those crops"),
+        ]
 
     # fig09 -- composition vs smoothing in the adaptive-coarsening experiment.
     paired = bp_rate.get("paired_same_territory", {})

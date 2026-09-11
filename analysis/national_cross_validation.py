@@ -103,14 +103,21 @@ FAOSTAT_CROPKEY = {
     "Sunflower seed": "Sunflower",
     "Potatoes": "Potato",
     "Onions and shallots, dry (excluding dehydrated)": "Onion",
-    "Tobacco, unmanufactured": "Tobacco",
+    "Unmanufactured tobacco": "Tobacco",       # the export names it this way; "Tobacco, unmanufactured" never matched
     "Bananas": "Banana",
     "Coconuts, in shell": "Coconut",
     "Ginger, raw": "Ginger",
-    "Garlic": "Garlic",
+    "Green garlic": "Garlic",                   # FAOSTAT's garlic item is called "Green garlic"
     "Cassava, fresh": "Tapioca",
     "Sweet potatoes": "Sweet potato",
     "Jute, raw or retted": "Jute",
+    # One-to-one items added 2026-09-11 (review of the co-author's comment 12): these crops
+    # were counted as having no national reference while FAOSTAT carries them under one item.
+    "Pigeon peas, dry": "Arhar/Tur",
+    "Areca nuts": "Arecanut",
+    "Cashew nuts, in shell": "Cashewnut",
+    "Pepper (Piper spp.), raw": "Black pepper",
+    "Chillies and peppers, dry (Capsicum spp., Pimenta spp.), raw": "Dry chillies",
     # Reported by FAOSTAT as UNGINNED seed cotton; ours is ginned lint. Left out of
     # the area comparison deliberately -- see AREA_INCOMPARABLE below.
 }
