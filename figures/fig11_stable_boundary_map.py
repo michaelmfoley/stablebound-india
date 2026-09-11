@@ -22,9 +22,9 @@
 # looks like and where it is coarse.
 #
 # **What is drawn.** Left: every present-day district (Geolocet, 2024) in the split
-# map's grey with white edges, the districts that the base year's grouping unites
-# with a neighbour in the split map's highlight colour, and the base year's stable
-# boundary overdrawn in black for comparison. Right: the stable polygons of the base
+# map's grey, its edges as faint dashed black lines, the districts that the base
+# year's grouping unites with a neighbour in the split map's highlight colour, and
+# the base year's stable boundary overdrawn in solid black for comparison. Right: the stable polygons of the base
 # year, the merged ones (two or more present-day districts) in the same highlight,
 # every polygon outlined in black. Black is this record's colour throughout the
 # paper; the counts go to `fig11_numbers.json`, which `make paper-stats` turns into
@@ -91,9 +91,10 @@ PANEL_LABEL_X, PANEL_LABEL_Y = 0.0, 0.0   # a) and b) at the bottom left of each
 # Colours are the split map's (fig04): grey for a district, its highlight for one the
 # grouping touches; the stable boundary is black, this record's colour everywhere.
 LINES = {
-    "district":     pc.Line("present-day district (Geolocet, 2024)", color=pc.C_GREY, lw=0.15),   # fill; edges white, as fig04
-    "merged":       pc.Line(f"united with a neighbour in the {BASE_YEAR} stable boundary", color=pc.C_NEWCHILD, lw=0.15),
-    "stable_edge":  pc.Line(f"stable boundary, base year {BASE_YEAR}", color=pc.C_OURS, lw=0.45),
+    "district":      pc.Line("present-day district (Geolocet, 2024)", color=pc.C_GREY),          # the fill
+    "merged":        pc.Line(f"united with a neighbour in the {BASE_YEAR} stable boundary", color=pc.C_NEWCHILD),
+    "district_edge": pc.Line(None, color=pc.C_OURS, lw=0.3, ls=(0, (1.5, 1.2)), alpha=0.5),   # present-day boundaries, dashed
+    "stable_edge":   pc.Line(f"stable boundary, base year {BASE_YEAR}", color=pc.C_OURS, lw=0.5),
 }
 pc.lines_table(LINES)
 
@@ -128,10 +129,12 @@ fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(pc.W_FULL, PANEL_H), layo
 # Left: the reference shapefile, the districts the grouping unites highlighted, and the
 # stable boundary overdrawn so the two resolutions can be compared in one panel.
 if LINES["district"].show:
-    districts.plot(ax=ax_left, color=LINES["district"].color, edgecolor="white", linewidth=LINES["district"].lw)
+    districts.plot(ax=ax_left, color=LINES["district"].color, edgecolor="none")
 if LINES["merged"].show:
-    districts[districts["merged"]].plot(ax=ax_left, color=LINES["merged"].color, edgecolor="white",
-                                        linewidth=LINES["merged"].lw)
+    districts[districts["merged"]].plot(ax=ax_left, color=LINES["merged"].color, edgecolor="none")
+if LINES["district_edge"].show:
+    districts.boundary.plot(ax=ax_left, color=LINES["district_edge"].color, linewidth=LINES["district_edge"].lw,
+                            linestyle=LINES["district_edge"].ls, alpha=LINES["district_edge"].alpha)
 if LINES["stable_edge"].show:
     stable.boundary.plot(ax=ax_left, color=LINES["stable_edge"].color, linewidth=LINES["stable_edge"].lw)
 
@@ -150,8 +153,10 @@ for ax, letter in ((ax_left, "a"), (ax_right, "b")):
     pc.panel_label(ax, letter, x=PANEL_LABEL_X, y=PANEL_LABEL_Y)
 
 # One legend, built by hand from the LINES styles (a map has no line artists to collect).
-handles = [(Patch(facecolor=LINES["district"].color, edgecolor="grey", linewidth=0.5), LINES["district"].label),
-           (Patch(facecolor=LINES["merged"].color, edgecolor="grey", linewidth=0.5), LINES["merged"].label),
+handles = [(Patch(facecolor=LINES["district"].color, edgecolor=LINES["district_edge"].color, alpha=None,
+                  linestyle=LINES["district_edge"].ls, linewidth=0.6), LINES["district"].label),
+           (Patch(facecolor=LINES["merged"].color, edgecolor=LINES["district_edge"].color,
+                  linestyle=LINES["district_edge"].ls, linewidth=0.6), LINES["merged"].label),
            (LINES["stable_edge"].handle(), LINES["stable_edge"].label)]
 handles = [(h, l) for (h, l), key in zip(handles, ("district", "merged", "stable_edge")) if LINES[key].show]
 fig.legend([h for h, _ in handles], [l for _, l in handles], loc=LEGEND_LOC, ncol=3)
