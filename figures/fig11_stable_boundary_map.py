@@ -86,9 +86,9 @@ DISTRICT_EDGE = "0.45"             # edge grey of the present-day districts, dar
 
 # One switch per drawn layer. show=False removes the layer from both panels and from the legend.
 LINES = {
-    "district":     pc.Line("present-day district (Geolocet, 2024)", color="0.90", lw=0.2),    # fill grey; edges DISTRICT_EDGE
-    "merged":       pc.Line(f"united with a neighbour in the {BASE_YEAR} stable boundary", color=pc.C_NAIVE, alpha=0.28),
-    "stable_edge":  pc.Line(f"stable polygon, base year {BASE_YEAR}", color="black", lw=0.45),
+    "district":     pc.Line("present-day district (2024)", color="0.90", lw=0.2),             # fill grey; edges DISTRICT_EDGE
+    "merged":       pc.Line(f"united with a neighbour in {BASE_YEAR}", color=pc.C_NAIVE, alpha=0.28),
+    "stable_edge":  pc.Line(f"stable polygon, {BASE_YEAR}", color="black", lw=0.45),
 }
 pc.lines_table(LINES)
 
@@ -126,7 +126,7 @@ if LINES["district"].show:
 if LINES["merged"].show:
     districts[districts["merged"]].plot(ax=ax_left, color=LINES["merged"].color, alpha=LINES["merged"].alpha,
                                         edgecolor=DISTRICT_EDGE, linewidth=LINES["district"].lw)
-ax_left.set_title(f"Present-day districts: {numbers['n_districts']}, of which {numbers['n_districts_merged']} are united in {BASE_YEAR}",
+ax_left.set_title(f"Present-day districts (Geolocet, 2024): {numbers['n_districts']}, {numbers['n_districts_merged']} united in {BASE_YEAR}",
                   loc="left", fontsize=pc.FONT_SIZE)
 
 # Right: the stable boundary, merged polygons tinted, every polygon outlined.
@@ -136,7 +136,7 @@ if LINES["merged"].show:
     merged_polygons.plot(ax=ax_right, color=LINES["merged"].color, alpha=LINES["merged"].alpha, edgecolor="none")
 if LINES["stable_edge"].show:
     stable.boundary.plot(ax=ax_right, color=LINES["stable_edge"].color, linewidth=LINES["stable_edge"].lw)
-ax_right.set_title(f"Stable boundary, base year {BASE_YEAR}: {numbers['n_polygons']} polygons, {numbers['n_merged_polygons']} of them merged",
+ax_right.set_title(f"Stable boundary, base year {BASE_YEAR}: {numbers['n_polygons']} polygons, {numbers['n_merged_polygons']} merged",
                    loc="left", fontsize=pc.FONT_SIZE)
 
 for ax in (ax_left, ax_right):
