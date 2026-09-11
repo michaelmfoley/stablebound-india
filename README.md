@@ -346,9 +346,9 @@ coloured by agreement with ICRISAT and FAOSTAT. Labels, colours and columns are
 its parameters; the numbers are never typed.
 
 The stable boundary itself is drawn by `figures/fig11_stable_boundary_map.py`
-(`StableBoundaryMap.{png,pdf}`): the 1997 and 2015 base years over the present-day
-districts, with the polygons that unite two or more districts filled, and the counts in
-the panel titles.
+(`StableBoundaryMap.{png,pdf}`): the present-day districts at the reference shapefile's
+resolution, with the districts the 1997 grouping unites tinted, beside the 1997 stable
+boundary itself; the counts are in the panel titles.
 
 ## Data
 

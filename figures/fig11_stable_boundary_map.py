@@ -16,26 +16,26 @@
 # %% [markdown]
 # # The stable boundary product on the map
 #
-# **What this makes.** `StableBoundaryMap.{png,pdf}`: the stable boundary for two
-# base years drawn over the present-day districts, so a reader sees what the
-# released product looks like and where it is coarse. The 1997 base year (the
-# released statistics) is on the left; a later base year on the right shows how
-# much resolution a shorter record buys back.
+# **What this makes.** `StableBoundaryMap.{png,pdf}`: the present-day districts at
+# the resolution of the reference shapefile (left) and the stable boundary of the
+# base year the released statistics use (right), so a reader sees what the product
+# looks like and where it is coarse.
 #
-# **What is drawn.** Every present-day district in light grey with white edges.
-# On top, the stable polygons of the base year: a polygon that unites two or
-# more present-day districts (a merged group) is filled in a tint and outlined
-# in black; a polygon that is a single present-day district is outlined only.
-# Each panel's title carries the counts, so the caption never types them.
+# **What is drawn.** Left: every present-day district (Geolocet, 2024), white edges;
+# the districts that the base year's grouping unites with a neighbour are filled in
+# a tint. Right: the stable polygons of the base year outlined in black, the merged
+# ones (two or more present-day districts) filled in the same tint. Each panel's
+# title carries the counts, so the caption never types them.
 #
-# **Where the inputs come from.** `out/06_stabilized/stable_<year>.geojson`
-# (stage 06, one file per base year, with `n_modern` on every polygon) and the
-# 2024 district layer the pipeline ships with (`data/India_modern_with_ids.geojson`).
+# **Where the inputs come from.** `out/06_stabilized/stable_<year>.geojson` (stage
+# 06; every polygon carries `n_modern` and `source_ids`, the present-day districts
+# it unites) and the 2024 district layer the pipeline ships with
+# (`data/India_modern_with_ids.geojson`, one row per district with `unit_id`).
 #
 # ## Sections
 # 1. Setup
 # 2. Parameters you may want to change
-# 3. Load the two boundary sets and the districts
+# 3. Load the districts and the stable boundary
 # 4. Draw the two panels; save
 
 # %% [markdown]
@@ -77,35 +77,39 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # ## 2. Parameters you may want to change
 
 # %%
-BASE_YEARS = (1997, 2015)          # left and right panel                                   # EDIT
-EQUAL_AREA_CRS = "ESRI:102028"     # India Lambert Azimuthal Equal Area, as fig06 uses
-PANEL_H = 3.4                      # inches; the two panels share the full text width (17 cm)   # EDIT
+BASE_YEAR = 1997                   # the base year of the released statistics                # EDIT
+DISPLAY_CRS = "EPSG:7755"          # India NSF Lambert Conformal Conic: shapes as on a map. (fig06's equal-area
+                                   # Albers is for measuring area; centred on 125E it stretches India on a page.)
+PANEL_H = 3.9                      # inches; the two panels share the full text width (17 cm)   # EDIT
 LEGEND_LOC = "outside lower center"   # one legend below both panels (a corner would sit on the coast)   # EDIT
+DISTRICT_EDGE = "0.45"             # edge grey of the present-day districts, dark enough to show their resolution   # EDIT
 
 # One switch per drawn layer. show=False removes the layer from both panels and from the legend.
 LINES = {
-    "district":     pc.Line("present-day district (2024)", color="0.88", lw=0.15),            # fill grey; edges white
-    "merged":       pc.Line("stable polygon uniting two or more districts", color=pc.C_NAIVE, alpha=0.28),
-    "stable_edge":  pc.Line("stable polygon boundary", color="black", lw=0.45),
+    "district":     pc.Line("present-day district (Geolocet, 2024)", color="0.90", lw=0.2),    # fill grey; edges DISTRICT_EDGE
+    "merged":       pc.Line(f"united with a neighbour in the {BASE_YEAR} stable boundary", color=pc.C_NAIVE, alpha=0.28),
+    "stable_edge":  pc.Line(f"stable polygon, base year {BASE_YEAR}", color="black", lw=0.45),
 }
 pc.lines_table(LINES)
 
 # %% [markdown]
-# ## 3. Load the two boundary sets and the districts
+# ## 3. Load the districts and the stable boundary
+#
+# A present-day district is "merged" when the stable polygon whose `source_ids`
+# name it unites two or more districts.
 
 # %%
-districts = gpd.read_file(DISTRICTS_GEOJSON).to_crs(EQUAL_AREA_CRS)
-stable = {year: gpd.read_file(STABLE_DIR / f"stable_{year}.geojson").to_crs(EQUAL_AREA_CRS) for year in BASE_YEARS}
-numbers = {}
-for year, g in stable.items():
-    merged = g[g["n_modern"] >= 2]
-    numbers[year] = {"n_polygons": int(len(g)), "n_merged": int(len(merged)),
-                     "n_districts_in_merged": int(merged["n_modern"].sum()),
-                     "largest_group": int(g["n_modern"].max())}
-    print(f"base year {year}: {numbers[year]['n_polygons']} stable polygons, {numbers[year]['n_merged']} merged "
-          f"(uniting {numbers[year]['n_districts_in_merged']} present-day districts; largest {numbers[year]['largest_group']})")
-print(f"present-day districts: {len(districts)}")
-(OUT_DIR / "fig11_numbers.json").write_text(json.dumps({str(k): v for k, v in numbers.items()}, indent=2) + "\n")
+districts = gpd.read_file(DISTRICTS_GEOJSON).to_crs(DISPLAY_CRS)
+stable = gpd.read_file(STABLE_DIR / f"stable_{BASE_YEAR}.geojson").to_crs(DISPLAY_CRS)
+merged_polygons = stable[stable["n_modern"] >= 2]
+merged_district_ids = {u for ids in merged_polygons["source_ids"].fillna("") for u in ids.split(",") if u}
+districts["merged"] = districts["unit_id"].isin(merged_district_ids)
+numbers = {"base_year": BASE_YEAR, "n_districts": int(len(districts)), "n_districts_merged": int(districts["merged"].sum()),
+           "n_polygons": int(len(stable)), "n_merged_polygons": int(len(merged_polygons)),
+           "largest_group": int(stable["n_modern"].max())}
+print(f"present-day districts: {numbers['n_districts']}, of which {numbers['n_districts_merged']} sit in a merged {BASE_YEAR} polygon")
+print(f"base year {BASE_YEAR}: {numbers['n_polygons']} stable polygons, {numbers['n_merged_polygons']} merged; largest unites {numbers['largest_group']}")
+(OUT_DIR / "fig11_numbers.json").write_text(json.dumps(numbers, indent=2) + "\n")
 
 # %% [markdown]
 # ## 4. Draw the two panels; save
@@ -114,22 +118,32 @@ print(f"present-day districts: {len(districts)}")
 # from the LINES entries so the switches still apply.
 
 # %%
-fig, axes = plt.subplots(1, len(BASE_YEARS), figsize=(pc.W_FULL, PANEL_H), layout="constrained")
-for ax, year in zip(axes, BASE_YEARS):
-    g = stable[year]
-    if LINES["district"].show:
-        districts.plot(ax=ax, color=LINES["district"].color, edgecolor="white", linewidth=LINES["district"].lw)
-    if LINES["merged"].show:
-        g[g["n_modern"] >= 2].plot(ax=ax, color=LINES["merged"].color, alpha=LINES["merged"].alpha, edgecolor="none")
-    if LINES["stable_edge"].show:
-        g.boundary.plot(ax=ax, color=LINES["stable_edge"].color, linewidth=LINES["stable_edge"].lw)
-    n = numbers[year]
-    ax.set_title(f"Base year {year}: {n['n_polygons']} stable polygons, {n['n_merged']} of them merged",
-                 loc="left", fontsize=pc.FONT_SIZE)
+fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(pc.W_FULL, PANEL_H), layout="constrained")
+
+# Left: the reference shapefile, with the districts the grouping unites tinted.
+if LINES["district"].show:
+    districts.plot(ax=ax_left, color=LINES["district"].color, edgecolor=DISTRICT_EDGE, linewidth=LINES["district"].lw)
+if LINES["merged"].show:
+    districts[districts["merged"]].plot(ax=ax_left, color=LINES["merged"].color, alpha=LINES["merged"].alpha,
+                                        edgecolor=DISTRICT_EDGE, linewidth=LINES["district"].lw)
+ax_left.set_title(f"Present-day districts: {numbers['n_districts']}, of which {numbers['n_districts_merged']} are united in {BASE_YEAR}",
+                  loc="left", fontsize=pc.FONT_SIZE)
+
+# Right: the stable boundary, merged polygons tinted, every polygon outlined.
+if LINES["district"].show:
+    stable.plot(ax=ax_right, color=LINES["district"].color, edgecolor="none")
+if LINES["merged"].show:
+    merged_polygons.plot(ax=ax_right, color=LINES["merged"].color, alpha=LINES["merged"].alpha, edgecolor="none")
+if LINES["stable_edge"].show:
+    stable.boundary.plot(ax=ax_right, color=LINES["stable_edge"].color, linewidth=LINES["stable_edge"].lw)
+ax_right.set_title(f"Stable boundary, base year {BASE_YEAR}: {numbers['n_polygons']} polygons, {numbers['n_merged_polygons']} of them merged",
+                   loc="left", fontsize=pc.FONT_SIZE)
+
+for ax in (ax_left, ax_right):
     ax.set_axis_off()
 
 # One legend, built by hand from the LINES styles (a map has no line artists to collect).
-handles = [(Patch(facecolor=LINES["district"].color, edgecolor="white", linewidth=0.5), LINES["district"].label),
+handles = [(Patch(facecolor=LINES["district"].color, edgecolor=DISTRICT_EDGE, linewidth=0.5), LINES["district"].label),
            (Patch(facecolor=LINES["merged"].color, alpha=LINES["merged"].alpha, edgecolor="none"), LINES["merged"].label),
            (LINES["stable_edge"].handle(), LINES["stable_edge"].label)]
 handles = [(h, l) for (h, l), key in zip(handles, ("district", "merged", "stable_edge")) if LINES[key].show]
