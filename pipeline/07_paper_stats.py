@@ -548,6 +548,17 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
              "fig06: share of national planted area 1998-2017 in those polygons (%)"),
         ]
 
+    # fig11: the stable boundary map's counts, so its caption types none.
+    map_numbers_path = out / "figures" / "fig11_stable_boundary_map" / "fig11_numbers.json"
+    if map_numbers_path.exists():
+        mp = json.loads(map_numbers_path.read_text())
+        quantities += [
+            ("NdistrictsUnitedInBase", int(mp["n_districts_merged"]), "-",
+             "fig11: present-day districts that the 1997 stable boundary unites with a neighbour"),
+            ("NstablePolygonsMergedAll", int(mp["n_merged_polygons"]), "-",
+             "fig11: 1997 stable polygons uniting two or more present-day districts, by geometry (NstablePolygonsMerged counts those carrying statistics)"),
+        ]
+
     # fig08's stable universe (the polygons the enrichment test scores on the stable side).
     universe = enrichment.get("stable_universe", {})
     if universe:
