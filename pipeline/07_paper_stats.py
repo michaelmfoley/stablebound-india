@@ -684,6 +684,39 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 ("EnrichmentStableSeedMax", round(float(sens["enrichment_stable_seed_max"]), 1), "-", "breakpoint sensitivity: largest stable-boundary enrichment over the swept seeds"),
             ]
 
+    # The base-year trade-off (analysis/base_year_tradeoff.py, fig12): data points and
+    # polygons in the product built at every base year. Absent until it has been run.
+    tradeoff_path = out / "06_base_year" / "base_year_tradeoff.json"
+    if tradeoff_path.exists():
+        tr = json.loads(tradeoff_path.read_text())
+        by_year = tr["by_base_year"]
+        mid = str(2010)
+        quantities += [
+            ("DataPointsBaseFirst", int(tr["n_data_points_first"]), "-",
+             f"fig12: area+production values in the product built at base year {tr['first_base_year']}"),
+            ("DataPointsBaseLast", int(tr["n_data_points_last"]), "-",
+             f"fig12: the same at base year {tr['last_base_year']}"),
+            ("PolygonsBaseFirst", int(tr["n_polygons_first"]), "-",
+             f"fig12: stable polygons carrying statistics at base year {tr['first_base_year']}"),
+            ("PolygonsBaseLast", int(tr["n_polygons_last"]), "-",
+             f"fig12: the same at base year {tr['last_base_year']}"),
+            ("BaseYearPeakDataPoints", int(tr["peak_base_year"]), "-",
+             "fig12: base year whose product carries the most data points"),
+            ("DataPointsBasePeak", int(tr["n_data_points_peak"]), "-",
+             "fig12: area+production values in that product"),
+            ("BaseYearHalfDataPoints", tr["base_year_half_data_points"], "-",
+             "fig12: first base year whose product carries at most half the data points of the first base year's"),
+        ]
+        if mid in by_year:
+            quantities += [
+                ("DataPointsBaseTwentyTen", int(by_year[mid]["n_data_points"]), "-",
+                 "fig12: area+production values in the product built at base year 2010"),
+                ("PolygonsBaseTwentyTen", int(by_year[mid]["n_polygons_with_stats"]), "-",
+                 "fig12: stable polygons carrying statistics at base year 2010"),
+                ("DataPointsBaseMeshTwentyTen", int(by_year[mid]["n_data_points_base_mesh"]), "-",
+                 f"fig12: area+production values in the base-{tr['first_base_year']} product restricted to 2010 onward"),
+            ]
+
     # fig09 -- composition vs smoothing in the adaptive-coarsening experiment.
     paired = bp_rate.get("paired_same_territory", {})
     if paired:

@@ -317,7 +317,7 @@ the harmonized product. Filter them out unless you specifically want them.
 
 ## 7. The notebooks
 
-Eleven analysis and figure notebooks sit alongside the pipeline in `analysis/` and `figures/`.
+Fourteen analysis and figure notebooks sit alongside the pipeline in `analysis/` and `figures/`.
 
 ```sh
 make notebooks

@@ -151,6 +151,8 @@ PAPER_FIGURES = {
     "fig10_national_table":              ("NationalComparisonTable", W_FULL),
     # The stable boundary product on the map (figures/fig11_stable_boundary_map.py)
     "fig11_stable_boundary_map":         ("StableBoundaryMap", W_MID),     # placed at 0.7 of the text width
+    # Data points and polygons for every base year (figures/fig12_base_year_tradeoff.py)
+    "fig12_base_year_tradeoff":          ("BaseYearTradeoff", W_MID),
 }
 
 #: Where figures land: out/figures under the repo root.

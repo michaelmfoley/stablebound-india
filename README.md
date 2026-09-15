@@ -221,6 +221,14 @@ Passing it to only one is an error the tooling catches: the viewer refuses when 
 statistics were harmonised onto a different year, rather than silently omitting the units
 they do not share.
 
+The whole curve, one product per base year from 1997 to 2022, is drawn by
+`figures/fig12_base_year_tradeoff.py` from the counts that `analysis/base_year_tradeoff.py`
+writes (`out/06_base_year/base_year_tradeoff.csv`; about 35 s of stage 06 per base year,
+each into its own folder with its own manifest). The count that matters is data points,
+not polygons times years: a group that must be pooled from 1997 reports once where its
+districts report separately from a later base year, so the count can rise for the first
+few base years even though each drops a year of record.
+
 ## What is released, and what is analysed
 
 These are deliberately different:
