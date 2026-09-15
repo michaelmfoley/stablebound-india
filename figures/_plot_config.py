@@ -142,11 +142,13 @@ PAPER_FIGURES = {
     "part0_split_overview_map":          ("Split_overview_map", W_MID),
     "fig_national_area":                 ("ICRISAT_area_comparison", W_FULL),
     "fig_national_production":           ("ICRISAT_production_comparison", W_FULL),
+    "fig_national_yield":                ("ICRISAT_yield_comparison", W_FULL),      # Supplement
     "breakpoint_enrichment_sensitivity": ("breakpoint_enrichment_sensitivity", W_MID),
     "BreakpointRate":                    ("BreakpointRate", W_SINGLE),
     # Supplement: FAOSTAT at the year it publishes, on the harvest year (analysis/national_comparison.py)
     "fig_faostat_area":                  ("FAOSTAT_area", W_FULL),
     "fig_faostat_production":            ("FAOSTAT_production", W_FULL),
+    "fig_faostat_yield":                 ("FAOSTAT_yield", W_FULL),
     # The national comparison table drawn as a figure (figures/fig10_national_table.py)
     "fig10_national_table":              ("NationalComparisonTable", W_FULL),
     # The stable boundary product on the map (figures/fig11_stable_boundary_map.py)

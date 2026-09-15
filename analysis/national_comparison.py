@@ -257,7 +257,6 @@ GRID_PANEL_H = 1.15                             # inches per row of panels      
 SCALE_BAR = dict(frac=0.10, loc="right strip")  # the grey bar: 10% of our national mean over ICRISAT_YEARS, in an empty strip right of the data
 STRIP_YEARS = 4                                 # the empty years added right of the data for the bar
 LEGEND_LOC = "outside upper center"             # one legend above the grid
-NOTES_LOC = "outside lower center"              # the panel-title marks, as footnotes under the grid
 DAGGER = "†"                               # panel-title mark: FAOSTAT's label a year later than ours, from the year after the mark
 C_MOVED = "#E69F00"                        # amber (Okabe-Ito): FAOSTAT on this record's year; not a role colour of the other figures
 LINES = {                                       # one switch per drawn series: LINES['faostat_moved'].show = False hides it everywhere
@@ -338,13 +337,15 @@ def our_series(crop, axis, measure):
     """Our national series for one crop on one axis, indexed by year; empty if the
     product has no such crop. 'harvest' and 'agricultural' are the two sums above;
     'faostat' is the harvest-year series, moved one year later for the crops joined
-    to FAOSTAT's next label."""
+    to FAOSTAT's next label. `measure` 'yield' is production over area (t/ha)."""
     if axis == "faostat":
         series = our_series(crop, "harvest", measure)
         if crop in faostat_next_label_crops and len(series):
             series = series.copy()
             series.index = series.index + 1
         return series
+    if measure == "yield":                                          # national yield: total production over total area
+        return (our_series(crop, axis, "prod") / our_series(crop, axis, "area")).dropna()
     totals = ours_harvest if axis == "harvest" else ours_agricultural
     if crop not in totals.index.get_level_values("crop"):
         return pd.Series(dtype=float)
@@ -357,6 +358,8 @@ def excluded_years(crop, axis, measure):
     FAOSTAT axis only, excludes the year and the next where the flagged rows are
     SEASON_LABEL_MATERIALITY of the total. The millet row's FAOSTAT years pool the
     three millets; a crop joined to the next label moves its years with it."""
+    if measure == "yield":                                          # a yield inherits its area's and production's
+        return excluded_years(crop, axis, "area") | excluded_years(crop, axis, "prod")
     members = MILLETS if (axis == "faostat" and crop == MILLET_ROW) else [crop]
     flagged = flagged_agricultural if axis == "agricultural" else flagged_harvest
     years = set()
@@ -439,6 +442,8 @@ def reference_series(reference, crop, measure):
     table = icrisat if reference == "ICRISAT" else faostat
     if crop not in table.index.get_level_values("crop"):
         return pd.Series(dtype=float)
+    if measure == "yield":                                          # from its own totals, so the join is the same
+        return (table.loc[crop]["prod"] / table.loc[crop]["area"]).dropna()
     return table.loc[crop][measure].dropna()
 
 
@@ -448,6 +453,8 @@ def our_series_for(reference, crop, measure):
     FAOSTAT's millet item is met with our three millets summed; rice and coconut
     production are converted to FAOSTAT's units (FAOSTAT_UNIT_FACTORS)."""
     axis = "agricultural" if reference == "ICRISAT" else "faostat"
+    if measure == "yield":
+        return (our_series_for(reference, crop, "prod") / our_series_for(reference, crop, "area")).dropna()
     if reference == "FAOSTAT" and crop == MILLET_ROW:
         return pd.concat([our_series(m, axis, measure) for m in MILLETS], axis=1).sum(axis=1, min_count=1)
     series = our_series(crop, axis, measure)
@@ -1016,8 +1023,11 @@ for path in (TABLE_CSV, TABLE_JSON, TABLE_TEX, SHIFT_TABLE_TEX, DISTRICT_TABLE_T
 # record's year from the change year the label test found (the year after the
 # dagger; a dagger alone means throughout): where it sits on the black line, the
 # two records differ only in the year. A year the statistics leave out (a suspected
-# defect) is drawn as an open circle off the line. The pearl millet panel draws
-# our three millets summed, as the table does. Panels are in the order of the
+# defect) is drawn as an open circle off the line; a yield leaves out the years
+# its area or its production leaves out. The pearl millet panel draws our three
+# millets summed, as the table does; the yield grid divides national production
+# by national area on both sides, so rice is paddy and coconut FAOSTAT's nut
+# weight there too. Panels are in the order of the
 # ICRISAT grids, so a crop sits in the same place in every comparison figure; the
 # axis fits the data with a small margin, and the grey bar in the empty strip
 # right of the data is 10% of our national mean over the ICRISAT years.
@@ -1027,8 +1037,9 @@ JOINED_MARK = "‡"                                # panel-title mark for the cr
 
 
 def plot_faostat_grid(measure, name, ylabel, scale=1e6):
-    """One grid: `measure` is 'area' or 'prod'; `name` the file stem (PAPER_FIGURES maps it
-    to the manuscript's file name); values are divided by `scale` (1e6: ha -> Mha, t -> Mt)."""
+    """One grid: `measure` is 'area', 'prod' or 'yield' (national production over national
+    area, t/ha, on both sides); `name` the file stem (PAPER_FIGURES maps it to the
+    manuscript's file name); values are divided by `scale` (1e6: ha -> Mha, t -> Mt)."""
     change_year = {r["crop"]: int(r["faostat_change_year"])
                    for _, r in table.iterrows() if r["faostat_dagger"] and pd.notna(r["faostat_change_year"])}
     joined_crops = set(faostat_next_label_crops)
@@ -1070,21 +1081,17 @@ def plot_faostat_grid(measure, name, ylabel, scale=1e6):
         ax.set_xlim(FAOSTAT_YEARS[0] - 0.5, FAOSTAT_YEARS[1] + 0.5 + STRIP_YEARS)   # the strip holds the bar
         pc.discrepancy_scale_bar(ax, level, line=LINES["scale"], **SCALE_BAR)
         ax.xaxis.set_major_locator(MaxNLocator(integer=True, nbins=4))
-    # The drawn series in one row above the grid; the panel-title marks as footnote
-    # lines below it (blank handles, no handle space), where constrained layout
-    # reserves room for a second outside legend.
+    # The drawn series in one row above the grid. The panel-title marks (the dagger
+    # with its change year, the double dagger, the millet sum) are explained in the
+    # caption, not in the figure.
     pc.figure_legend(fig, axes.values(), LINES, loc=LEGEND_LOC, ncol=4)
-    notes = ([f"{DAGGER} FAOSTAT's label one year later than this record's from the year in the title; "
-              f"{DAGGER} alone: throughout"] if mark else []) + [
-        f"{JOINED_MARK} met with FAOSTAT's next label.  Pearl millet: three millets summed."]
-    blank = pc.Line(None).handle(ls="none")
-    fig.legend([blank] * len(notes), notes, loc=NOTES_LOC, ncol=1, handlelength=0, handletextpad=0)
     pc.save_figure(fig, name, fig_dir=OUT_FIG, lines=LINES)          # PDF + PNG, plus the manuscript copy
     plt.show()
 
 
 plot_faostat_grid("area", "fig_faostat_area", "Area (Mha)")
 plot_faostat_grid("prod", "fig_faostat_production", "Production (Mt)")
+plot_faostat_grid("yield", "fig_faostat_yield", "Yield (t/ha)", scale=1)
 
 # %% [markdown]
 # ## 11. What can and cannot be said

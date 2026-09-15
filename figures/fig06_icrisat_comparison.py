@@ -908,8 +908,11 @@ print(f'comparison lines built: {[s for s in OVERLAY_SOURCES if s != "stable"] o
 # line, ICRISAT's frame does not cover the crop fully) and **ICRISAT** (blue,
 # markers). FAOSTAT is not on these grids: it publishes harvest years, and the
 # comparison with it is drawn on that axis by `analysis/national_comparison.py`.
-# Both grids show the same panels in the same places; potato and onion keep
-# their production panel although ICRISAT publishes no production for them.
+# All three grids show the same panels in the same places; potato and onion keep
+# their production and yield panels although ICRISAT publishes no production for
+# them. The yield grid (Supplement) divides national production by national area
+# on both sides, never averaging yields; a year leaves it when its area or its
+# production is left out.
 #
 
 # %%
@@ -946,7 +949,7 @@ def _window(series, lo=DISPLAY_MIN, hi=DISPLAY_MAX):
 def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
     '''One panel per crop with the records described in the markdown above.
 
-    var         'area' or 'production'
+    var         'area', 'production' or 'yield' (national production over national area, t/ha)
     name        file stem under OUT_DIR; _plot_config.PAPER_FIGURES maps it to the
                 manuscript's file name and copies it there
     ylabel      drawn once, on the left of the grid
@@ -964,13 +967,28 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
     OVERLAY_SOURCES built them.
     '''
     icr_scaled = icr_scaled or {}
-    icr_nat = (icrisat_long[icrisat_long.var_type == var]
-               .groupby(['crop', 'year'])['value'].sum(min_count=1))
+
+    def national(frame_long_or_wide, kind):
+        '''A national series per (crop, year) for `var`: summed for area and production; for
+        yield, national production over national area (t/ha), never a mean of yields.'''
+        if kind == 'icrisat':
+            def tot(v):
+                return icrisat_long[icrisat_long.var_type == v].groupby(['crop', 'year'])['value'].sum(min_count=1)
+            return (tot('production') / tot('area')).dropna() if var == 'yield' else tot(var)
+        if kind == 'ours':
+            return ((ours_nat['production'] / ours_nat['area']).dropna() if var == 'yield' else ours_nat[var])
+        series = national_series(frame_long_or_wide, 'production') / national_series(frame_long_or_wide, 'area') \
+            if var == 'yield' else national_series(frame_long_or_wide, var)
+        return series.dropna()
+
+    icr_nat = national(None, 'icrisat')
     icr_crops = set(icr_nat.index.get_level_values('crop'))
-    frame = national_series(wide_primary, var)
+    frame = national(wide_primary, 'frame')
+    ours_all = national(None, 'ours')
     extra = {'naive': naive_wide, 'modern': modern_wide}
     crops = comparison_grid_order(CROP_MAPPING)
-    area_only_note = ' (ICRISAT: area only)' if var == 'production' and LINES['icrisat'].show else ''
+    area_only_note = ' (ICRISAT: area only)' if var in ('production', 'yield') and LINES['icrisat'].show else ''
+    excluded_vars = {'area', 'production'} if var == 'yield' else {var}     # a yield inherits both exclusions
     fig, axes = pc.crop_grid(crops, ncol=GRID_NCOL, width=GRID_WIDTH, panel_h=GRID_PANEL_H, ylabel=ylabel,
                              title_fn=lambda c: crop_label(c) + (area_only_note if c not in icr_crops else ''))
     for crop, ax in axes.items():
@@ -992,10 +1010,10 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
                 drawn.append(LINES['frame'].plot(ax, fr.index, fr.values / scale))
         # This record, every district in India; a year a suspected defect enters is
         # an open marker off the line.
-        ours = (_window(ours_nat.loc[crop][var]) if crop in ours_nat.index.get_level_values('crop')
+        ours = (_window(ours_all.loc[crop]) if crop in ours_all.index.get_level_values('crop')
                 else pd.Series(dtype=float))
         if len(ours):
-            left_out = sorted(y for (c, y, v) in excluded_nat if c == crop and v == var and y in ours.index)
+            left_out = sorted({y for (c, y, v) in excluded_nat if c == crop and v in excluded_vars and y in ours.index})
             line = ours.copy()
             line[left_out] = np.nan
             drawn.append(LINES['ours'].plot(ax, line.index, line.values / scale))
@@ -1004,7 +1022,7 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
         # The comparison products OVERLAY_SOURCES built, on ICRISAT's frame.
         for src, wdf in extra.items():
             if wdf is not None:
-                ser = national_series(wdf, var)
+                ser = national(wdf, src)
                 if crop in ser.index.get_level_values('crop'):
                     o = _window(ser.loc[crop])
                     drawn.append(LINES[src].plot(ax, o.index, o.values / scale))
@@ -1031,6 +1049,7 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
 
 plot_national_grid('area', 'fig_national_area', 'Area (Mha)')
 plot_national_grid('production', 'fig_national_production', 'Production (Mt)', icr_scaled=ICR_SCALED)
+plot_national_grid('yield', 'fig_national_yield', 'Yield (t/ha)', scale=1, icr_scaled=ICR_SCALED)   # Supplement
 
 
 # %% [markdown]
