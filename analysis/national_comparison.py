@@ -209,8 +209,13 @@ COLOUR_HEX = {"agree": "DDEFD9", "partial": "F7DFA4", "disagree": "F2A99F"}   # 
 # --- Adjusted and convention cells -----------------------------------------------
 RICE_MILLING_RATE = 0.67        # FAO's paddy-to-milled rice extraction rate (about 66.6%); DES reports milled rice, FAOSTAT paddy
 COCONUT_NUTS_PER_T = 5000       # the record's own conversion of nut counts to tonnes (pipeline/_standardize.py)
-COCONUT_NUTS_PER_T_FAO = 1400   # the factor FAOSTAT's in-shell tonnage implies for India (median over 1998-2022 of our nuts / its tonnes:
-                                #   1367, drifting between about 840 and 1770 by year); an inferred factor, so the offset is matched by construction
+COCONUT_NUTS_PER_T_FAO = 1450   # the Ministry of Agriculture's nut-to-tonne factor. FAO defines the coconut item as the weight of the
+                                #   husked nut (FAO 1994, Definition and Classification of Commodities, code 0249). The Ministry's tonnage
+                                #   (Horticultural Statistics at a Glance 2018, table 7.1.11, '000 MT) against the Coconut Development Board's
+                                #   counts (NHB Detailed Project Report: Coconut, section 5.2.3, million nuts) is 1,453 nuts/t for 2012-13 to
+                                #   2015-16 and 1,450 from 2016-17 (2017-18 checked against the Board's 23,798 million). FAOSTAT carries the
+                                #   Ministry's tonnage from 2018 (its 2018 value is the Ministry's 2017-18 to the tonne); its basis before
+                                #   2018 cannot be reproduced from either count with one factor, and its series steps up 47% in 2018.
 FAOSTAT_UNIT_FACTORS = {        # crop -> our production multiplied by this before it meets FAOSTAT (production only)
     "rice": 1 / RICE_MILLING_RATE,                         # milled rice -> paddy
     "coconut": COCONUT_NUTS_PER_T / COCONUT_NUTS_PER_T_FAO,   # tonnes at 5000 nuts/t -> tonnes at 1400 nuts/t
@@ -231,12 +236,13 @@ LETTERS = {                                     # (reference, crop, measure) -> 
     ("ICRISAT", "potato", "r"): "e",            # so the production correlation has nothing to meet either
     ("ICRISAT", "onion", "r"): "e",
 }
-LETTERS_KEEP_COLOUR = {"a", "c", "d"}           # documented adjustments keep their colour; b is matched by construction and does not
+LETTERS_KEEP_COLOUR = {"a", "b", "c", "d"}      # documented adjustments keep their colour (e sits on a dash)
 LETTER_TEXT = {
     "a": f"DES reports milled rice, FAOSTAT paddy; our production is divided by FAO's milling rate of {RICE_MILLING_RATE}",
-    "b": f"coconut is counted in nuts here and converted at {COCONUT_NUTS_PER_T} per tonne; FAOSTAT reports in-shell weight, "
-         f"which implies about {COCONUT_NUTS_PER_T_FAO} nuts per tonne, and this cell reconverts at that factor, so its offset "
-         "is matched by construction and only its year-to-year variation is informative",
+    "b": f"coconut is counted in nuts here (converted at {COCONUT_NUTS_PER_T} per tonne in the record) and reported by FAOSTAT as "
+         f"husked-nut weight; this cell reconverts our count at the Ministry of Agriculture's {COCONUT_NUTS_PER_T_FAO:,} nuts per "
+         "tonne, the factor its Horticultural Statistics tonnage implies against the Coconut Development Board's counts (1,453 to "
+         "2015-16, 1,450 from 2016-17); FAOSTAT carries the Ministry's tonnage from 2018 and a basis we could not reproduce before it",
     "c": "FAOSTAT's single millet item pools pearl, finger and small millets; these cells compare our three summed",
     "d": f"ICRISAT reports sugarcane as gur (jaggery); this cell compares its production multiplied by {GUR_FACTOR}; "
          "the cane-to-gur ratio the two records imply varies by year, so the correlation carries that noise",
@@ -795,6 +801,11 @@ for measure, floor in (("area", FLOOR_AREA_HA), ("prod", FLOOR_PROD_T)):
     millet_check[f"{measure}_bajra_alone"] = median_offset(our_series(MILLET_ROW, "faostat", measure), ref,
                                                            FAOSTAT_YEARS, floor, skip)
 
+# FAOSTAT's coconut series changes basis in 2018 (it adopts the Ministry's tonnage): the step, for the text.
+_cc = reference_series("FAOSTAT", "coconut", "prod")
+coconut_step_2018 = round(float(100 * (_cc.get(2018, np.nan) / _cc.get(2017, np.nan) - 1)), 1) if len(_cc) else np.nan
+print(f"FAOSTAT coconut production 2017 -> 2018: {coconut_step_2018:+.1f}% (the Ministry's tonnage adopted)")
+
 shift_helps = {r["crop"]: {"name": r["name"], "r_face": r["faostat_r"], "r_shifted": r["faostat_r_shifted"],
                            "reduction_ci_lo": r["faostat_reduction_ci_lo"], "change_year": r["faostat_change_year"],
                            "change_year_span": r["faostat_change_year_span"], "label": r["faostat_label"]}
@@ -839,7 +850,11 @@ summary = {
     "letters": LETTER_TEXT,
     "letters_keep_colour": sorted(LETTERS_KEEP_COLOUR),
     "faostat_unit_factors": {"rice_milling_rate": RICE_MILLING_RATE, "coconut_nuts_per_t_record": COCONUT_NUTS_PER_T,
-                             "coconut_nuts_per_t_faostat": COCONUT_NUTS_PER_T_FAO},
+                             "coconut_nuts_per_t_faostat": COCONUT_NUTS_PER_T_FAO,
+                             "coconut_sources": ["FAO (1994) Definition and Classification of Commodities, code 0249: husked-nut weight",
+                                                 "Ministry of Agriculture (2018) Horticultural Statistics at a Glance, table 7.1.11",
+                                                 "NHB Detailed Project Report: Coconut, section 5.2.3 (Coconut Development Board counts)"]},
+    "faostat_coconut_step_2018_pct": coconut_step_2018,
     "suspected_defects": DEFECT_CLASS.to_dict(),
     "season_label_materiality": SEASON_LABEL_MATERIALITY,
     "excluded_years": excluded_by_crop,
