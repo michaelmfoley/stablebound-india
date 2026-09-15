@@ -476,11 +476,19 @@ print(compare.to_string(index=False, float_format=lambda v: f'{v:.2f}'))
 # %%
 import json  # noqa: E402
 
+# The posteriors' own provenance (the MCMC seed and missing-value mode of the BEAST
+# run that produced them), so this file says which posteriors it was computed from;
+# `seed` below is the bootstrap seed, not the MCMC seed.
+_stamp = POSTERIORS / '_provenance.json'
+_provenance = json.loads(_stamp.read_text()) if _stamp.exists() else {}
 numbers = {
     'window': WINDOW,
     'max_year': MAX_YEAR,
     'n_boot': N_BOOT,
     'seed': SEED,
+    'posteriors_mcmc_seed': _provenance.get('mcmc_seed'),
+    'posteriors_missing_mode': _provenance.get('missing', 'interpolate' if _provenance else None),
+    'posteriors_source': str(POSTERIORS),
     'thresholds': [float(t) for t in THRESHOLDS],
     'naive': {
         'n_event': int(naive_tab['n_event'].iloc[0]),

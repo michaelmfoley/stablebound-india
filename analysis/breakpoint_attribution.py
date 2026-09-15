@@ -151,6 +151,18 @@ ANALYSIS_OUT.mkdir(parents=True, exist_ok=True)
 POSTERIORS = Path(os.environ.get(
     'SBI_POSTERIORS', path_for('beast_posteriors', _ROOT0, _LAYOUT0)))
 
+# The MCMC seed and the missing-value mode of a FRESH BEAST run (a cached run is
+# whatever its `_provenance.json` says). Both default to what every published
+# number used. `analysis/breakpoint_sensitivity.py` sets them through the
+# environment, together with SBI_POSTERIORS, so a variant never overwrites the
+# shipped cache. `missing='native'` needs stablebound > 0.1.5 (the package
+# checkout on PYTHONPATH); the keyword is passed only when it is not the default,
+# so the installed 0.1.5 still runs the shipped configuration.
+from stablebound.breakpoint import DEFAULT_MCMC_SEED   # noqa: E402
+MCMC_SEED = int(os.environ.get('SBI_MCMC_SEED', DEFAULT_MCMC_SEED))
+BEAST_MISSING = os.environ.get('SBI_BEAST_MISSING', 'interpolate')
+_BEAST_KWARGS = {'missing': BEAST_MISSING} if BEAST_MISSING != 'interpolate' else {}
+
 # The ID-attached modern shapefile. Borrowed from the stablebound checkout for
 # now, exactly as stages 06 and 08 do -- this pipeline does not yet build it
 # (prepare_shapefile.py is unported) and the shipped Geolocet-derived file does
@@ -672,13 +684,14 @@ PROVENANCE_JSON = POSTERIORS / '_provenance.json'
 
 
 def _record_posterior_provenance() -> None:
-    """Stamp the seed and package version beside freshly generated posteriors."""
+    """Stamp the seed, the missing-value mode and the package version beside
+    freshly generated posteriors: the values this run actually used."""
     import stablebound
-    from stablebound.breakpoint import DEFAULT_MCMC_SEED
 
     POSTERIORS.mkdir(parents=True, exist_ok=True)
     PROVENANCE_JSON.write_text(json.dumps({
-        'mcmc_seed': DEFAULT_MCMC_SEED,
+        'mcmc_seed': MCMC_SEED,
+        'missing': BEAST_MISSING,
         'stablebound_version': stablebound.__version__,
     }, indent=2) + '\n')
 
@@ -688,11 +701,14 @@ def _posterior_provenance() -> dict:
 
     Returns ``mcmc_seed: None`` for a cache with no stamp -- which means
     "generated before this was recorded", i.e. unseeded, but says so as an
-    absence rather than asserting a seed it never saw.
+    absence rather than asserting a seed it never saw. A stamp without a
+    `missing` entry predates the option and was interpolated.
     """
     if PROVENANCE_JSON.exists():
-        return json.loads(PROVENANCE_JSON.read_text())
-    return {'mcmc_seed': None, 'stablebound_version': None}
+        stamp = json.loads(PROVENANCE_JSON.read_text())
+        stamp.setdefault('missing', 'interpolate')
+        return stamp
+    return {'mcmc_seed': None, 'missing': None, 'stablebound_version': None}
 
 
 # %%
@@ -703,7 +719,7 @@ if NAIVE_CSV.exists():
     naive_posteriors = pd.read_csv(NAIVE_CSV)
     print(f'(loaded cached naive posteriors: {len(naive_posteriors):,} rows)')
 else:
-    print('Running BEAST on naive series (~3 min)...')
+    print(f'Running BEAST on naive series (~3 min; seed {MCMC_SEED}, missing={BEAST_MISSING})...')
     naive_result = analyze_breakpoints(
         naive_series,
         value_col='value',
@@ -711,6 +727,8 @@ else:
         season_col=None,       # naive_series is already annual (Section 4)
         season_filter=None,
         min_years=8,
+        mcmc_seed=MCMC_SEED,
+        **_BEAST_KWARGS,
     )
     naive_posteriors = naive_result.per_series
     naive_posteriors.to_csv(NAIVE_CSV, index=False)
@@ -740,6 +758,8 @@ else:
         season_col=None,
         season_filter=None,
         min_years=8,
+        mcmc_seed=MCMC_SEED,
+        **_BEAST_KWARGS,
     )
     stable_posteriors = stable_result.per_series
     stable_posteriors.to_csv(STABLE_CSV, index=False)
@@ -987,6 +1007,7 @@ _headline = {
     # Derived, not asserted: None means the cache carries no stamp, so it
     # predates seeding and the counts above are one unreproducible draw.
     'posteriors_mcmc_seed': _posterior_provenance()['mcmc_seed'],
+    'posteriors_missing_mode': _posterior_provenance()['missing'],
     'posteriors_stablebound_version': _posterior_provenance()['stablebound_version'],
     'posteriors_seeded': _posterior_provenance()['mcmc_seed'] is not None,
     'posteriors_source': str(POSTERIORS),

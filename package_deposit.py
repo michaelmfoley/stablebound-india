@@ -159,6 +159,8 @@ TREE_FILES = [
     ("beast_posteriors", "posteriors", [
         "breakpoints_naive_area_per_crop.csv",
         "breakpoints_stable_seasonal_area_per_crop.csv",
+        "_provenance.json",          # the seed and missing-value mode behind them; without it a
+                                     # deposit-layout run reports the posteriors as unseeded
     ]),
 ]
 #: Shapefile sidecars — a .shp alone is useless.

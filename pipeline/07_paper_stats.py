@@ -648,6 +648,39 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
              "national comparison: those crops"),
         ]
 
+    # The breakpoint sensitivity runner (analysis/breakpoint_sensitivity.py): BEAST's
+    # native missing-value handling at the shipped seed, and a sweep of seeds with the
+    # shipped handling. Absent until it has been run; then the text can report both.
+    sensitivity_path = out / "09_breakpoint_sensitivity" / "summary.json"
+    if sensitivity_path.exists():
+        sens = json.loads(sensitivity_path.read_text())
+        if sens.get("native"):
+            nat = sens["native"]
+            quantities += [
+                ("BreakpointReductionNaNNative", round(float(nat["pct_fixed"]), 2), "-",
+                 "breakpoint sensitivity: reduction with BEAST's native missing-value handling, shipped seed (%)"),
+                ("BreakpointsFoundNaNNative", int(nat["naive_flagged"]), "-",
+                 "breakpoint sensitivity: name-matched pairs flagged under native missing-value handling"),
+                ("BreakpointsRemainingNaNNative", int(nat["still_flagged_under_stable"]), "-",
+                 "breakpoint sensitivity: of those, still flagged on the stable boundary"),
+                ("EnrichmentNaiveNaNNative", round(float(nat["enrichment_naive_at_0_9"]), 1), "-",
+                 "breakpoint sensitivity: name-matched enrichment at 0.9 under native handling"),
+                ("EnrichmentStableNaNNative", round(float(nat["enrichment_stable_at_0_9"]), 1), "-",
+                 "breakpoint sensitivity: stable-boundary enrichment at 0.9 under native handling"),
+            ]
+        if sens.get("n_seeds_swept"):
+            quantities += [
+                ("NseedsSwept", int(sens["n_seeds_swept"]), "-", "breakpoint sensitivity: MCMC seeds swept besides the shipped one"),
+                ("BreakpointReductionSeedMin", round(float(sens["pct_fixed_seed_min"]), 2), "-", "breakpoint sensitivity: smallest reduction over the swept seeds (%)"),
+                ("BreakpointReductionSeedMax", round(float(sens["pct_fixed_seed_max"]), 2), "-", "breakpoint sensitivity: largest reduction over the swept seeds (%)"),
+                ("BreakpointsFoundSeedMin", int(sens["naive_flagged_seed_min"]), "-", "breakpoint sensitivity: fewest name-matched pairs flagged over the swept seeds"),
+                ("BreakpointsFoundSeedMax", int(sens["naive_flagged_seed_max"]), "-", "breakpoint sensitivity: most name-matched pairs flagged over the swept seeds"),
+                ("EnrichmentNaiveSeedMin", round(float(sens["enrichment_naive_seed_min"]), 1), "-", "breakpoint sensitivity: smallest name-matched enrichment over the swept seeds"),
+                ("EnrichmentNaiveSeedMax", round(float(sens["enrichment_naive_seed_max"]), 1), "-", "breakpoint sensitivity: largest name-matched enrichment over the swept seeds"),
+                ("EnrichmentStableSeedMin", round(float(sens["enrichment_stable_seed_min"]), 1), "-", "breakpoint sensitivity: smallest stable-boundary enrichment over the swept seeds"),
+                ("EnrichmentStableSeedMax", round(float(sens["enrichment_stable_seed_max"]), 1), "-", "breakpoint sensitivity: largest stable-boundary enrichment over the swept seeds"),
+            ]
+
     # fig09 -- composition vs smoothing in the adaptive-coarsening experiment.
     paired = bp_rate.get("paired_same_territory", {})
     if paired:
