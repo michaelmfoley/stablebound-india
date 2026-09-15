@@ -28,7 +28,7 @@ FIG10_COLUMNS = [
 ]
 #: The columns pipeline/07_paper_stats.py reads.
 STATS_COLUMNS = ["faostat_area_offset_pct_late", "icrisat_prod_offset_pct", "icrisat_district_r"]
-STATS_KEYS = ["shift_from", "fao_shift_helps", "millet_sum_vs_faostat_pct", "sugarcane_gur", "groups",
+STATS_KEYS = ["label_test", "fao_shift_helps", "millet_sum_vs_faostat_pct", "sugarcane_gur", "groups",
               "area_share_pct", "agree_pct", "validated_area_share_pct", "n_unvalidated", "unvalidated",
               "faostat_next_label_names", "district_r", "excluded_years", "suspected_defects"]
 
@@ -132,10 +132,14 @@ def test_rows_are_in_group_order_then_by_area(table, summary):
         assert block["area_share_pct"].is_monotonic_decreasing, "a group is not sorted by area share"
 
 
-def test_dagger_is_the_late_window_verdict(table):
+def test_dagger_and_star_are_the_one_label_test_finding(table):
     with_fao = table[table["faostat_n_years"] > 0]
-    assert (with_fao["faostat_dagger"] == (with_fao["faostat_next_label_late"] == "later")).all()
-    assert (with_fao.loc[with_fao["faostat_dagger"], "faostat_label"] != "").all()
+    assert (with_fao["faostat_dagger"] == with_fao["faostat_shift_helps"]).all()
+    found = with_fao[with_fao["faostat_dagger"]]
+    assert found["faostat_label"].str.match(r"^(throughout|from \d{4})$").all()
+    assert found["faostat_change_year"].notna().all()
+    rest = with_fao[~with_fao["faostat_dagger"]]
+    assert rest["faostat_change_year"].isna().all() and rest["faostat_label"].fillna("").eq("").all()
 
 
 def test_excluded_years_follow_the_suspected_defect_flags(table, summary):
@@ -171,7 +175,13 @@ def test_letters_sit_where_the_caption_says(table):
         assert pd.isna(letters.loc[crop, "icrisat_district_r"]) and pd.notna(letters.loc[crop, "icrisat_district_r_area"])
 
 
-def test_shift_helps_means_the_later_join_raised_the_correlation(table):
+def test_shift_helps_means_the_composed_series_fits_better(table):
     starred = table[table["faostat_shift_helps"]]
     assert (starred["faostat_r_shifted"] > starred["faostat_r"]).all()
-    assert (starred["faostat_r_shift_gain_ci_lo"] > 0).all()
+    assert (starred["faostat_r_shifted"] >= 0.5).all()
+    assert (starred["faostat_reduction_ci_lo"] > 0).all()
+    assert (starred["faostat_n_changes_after"] >= 4).all()
+    # The finding the author checked by eye: pigeon pea throughout, maize and pearl millet from the early 2010s.
+    labels = starred.set_index("crop")["faostat_label"]
+    assert labels.get("arhartur") == "throughout"
+    assert labels.get("maize", "").startswith("from 20") and labels.get("bajra", "").startswith("from 20")

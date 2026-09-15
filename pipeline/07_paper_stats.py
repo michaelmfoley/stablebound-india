@@ -370,20 +370,27 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             quantities.append(("WheatFaoAreaLate", round(float(nc.loc["wheat", "faostat_area_offset_pct_late"]), 1), "-",
                                "national comparison: wheat area vs FAOSTAT, 2018-2022, harvest year as published (%)"))
 
-        # The FAOSTAT correlations that joining FAOSTAT one year later from FaoShiftFrom raises
-        # significantly: the table stars them, the caption names them through this macro.
+        # The label test's findings: the crops for which FAOSTAT's label is one year later
+        # than ours (throughout, or from a change year), with the year-to-year correlation
+        # as published and with FAOSTAT composed at the change year. The table stars them,
+        # the grids dagger them, the text names them through these macros.
         helps = national.get("fao_shift_helps", {})
+        test = national.get("label_test", {})
         def _lower_name(name):
             return name[0].lower() + name[1:]
-        parts = [f"{_lower_name(v['name'])} ({v['r_face']:.2f} to {v['r_shifted']:.2f})" for v in helps.values()]
+        parts = [f"{_lower_name(v['name'])} ({v['label']}; {v['r_face']:.2f} to {v['r_shifted']:.2f})" for v in helps.values()]
         helps_text = (", ".join(parts[:-1]) + (" and " if len(parts) > 1 else "") + parts[-1]) if parts else "none"
+        first, last = test.get("change_years_first"), test.get("change_years_last")
+        span = "none" if first is None else (str(first) if first == last else f"{first} to {last}")
         quantities += [
-            ("FaoShiftFrom", national["shift_from"], "-",
-             "national comparison: harvest year from which FAOSTAT is joined one year later in the shifted correlation"),
+            ("FaoShiftFrom", span, "-",
+             "national comparison: the range of change years among the crops whose FAOSTAT label moved (label test)"),
             ("NcropsFaoShiftHelps", len(helps), "-",
-             "national comparison: FAOSTAT crops whose year-to-year correlation the later join raises significantly"),
+             "national comparison: FAOSTAT crops for which the label test finds FAOSTAT's label one year later than ours"),
             ("FaoShiftHelps", _escape_tex(helps_text), "-",
-             "national comparison: those crops with the correlation at face value and with the later join"),
+             "national comparison: those crops, with the finding and the correlation as published and composed at the change year"),
+            ("FaoLabelMinR", test.get("min_r", ""), "-",
+             "national comparison: the composed correlation a label finding must reach"),
         ]
 
         # FAOSTAT's millet item against our three millets summed (the table's letter c).
@@ -405,14 +412,14 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             ]
 
         # The groups the text names: counts, area shares and crop lists. FaoLabelShifted is
-        # the daggered set (FAOSTAT's label a year later than our harvest year in 2018-2022);
-        # its two halves say whether that held throughout or only in recent years.
+        # the daggered set (the label test finds FAOSTAT's label a year later than ours);
+        # its two halves say whether that holds throughout or from a change year.
         names = {"agree_both": "AgreeBoth", "icrisat_not_fao": "IcrisatNotFao", "fao_not_icrisat": "FaoNotIcrisat",
                  "disagree_both": "DisagreeBoth", "icrisat_only_agree": "IcrisatOnlyAgree",
                  "icrisat_only_disagree": "IcrisatOnlyDisagree", "fao_only_agree": "FaoOnlyAgree",
                  "fao_only_disagree": "FaoOnlyDisagree", "untestable": "Untestable",
                  "fao_label_later": "FaoLabelShifted", "fao_label_later_throughout": "FaoLabelLaterThroughout",
-                 "fao_label_later_recent": "FaoLabelLaterRecent", "fao_label_later_undetermined": "FaoLabelLaterUndetermined"}
+                 "fao_label_later_recent": "FaoLabelLaterRecent"}
         for key, stem in names.items():
             crops = national["groups"].get(key, [])
             quantities += [
@@ -641,7 +648,8 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         if "maize" in nc.index:
             quantities += [
                 ("MaizeFaoR", round(float(nc.loc["maize", "faostat_r"]), 2), "-", "national comparison: maize year-to-year r of production against FAOSTAT"),
-                ("MaizeFaoRShifted", round(float(nc.loc["maize", "faostat_r_shifted"]), 2), "-", "national comparison: same with FAOSTAT joined one year later"),
+                ("MaizeFaoRShifted", round(float(nc.loc["maize", "faostat_r_shifted"]), 2), "-", "national comparison: same with FAOSTAT composed at the label test's change year"),
+                ("MaizeFaoLabel", str(nc.loc["maize", "faostat_label"]) if isinstance(nc.loc["maize", "faostat_label"], str) else "as published", "-", "national comparison: the label test's finding for maize"),
                 ("MaizeIcrisatR", round(float(nc.loc["maize", "icrisat_r"]), 2), "-", "national comparison: maize year-to-year r of production against ICRISAT"),
             ]
         quantities += [
