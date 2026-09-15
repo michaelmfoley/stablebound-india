@@ -177,14 +177,21 @@ CALIB_LEVEL = 'crop_national'   # 'crop_national' | 'crop_district'
 GRID_NCOL = 4                   # panels per row; 5 rows for 19 crops             # EDIT
 GRID_WIDTH = pc.W_FULL          # placed at full text width (17 cm) in the paper
 GRID_PANEL_H = 1.15             # inches per row of panels                        # EDIT
-SCALE_BAR = dict(frac=0.10, loc='lower left')   # placement of the "10%" bar (frac of OUR national mean)   # EDIT
+SCALE_BAR = dict(frac=0.10, loc='right strip')  # placement of the "10%" bar (frac of OUR national mean): in an empty strip right of the data   # EDIT
+STRIP_YEARS = 4                 # the empty years added right of the data for the bar                    # EDIT
 LEGEND_LOC = 'outside upper center'   # one legend for the whole grid, above the panels   # EDIT
 ICR_SCALED = {'sugarcane': 10}  # crops that get an extra 'ICRISAT xN' line: ICRISAT reports sugarcane as gur (jaggery)
+# --- The district-level agreement statistic (section 12) -----------------------
+DISTRICT_MIN_CHANGES = 8        # a district scores only with at least this many consecutive-year changes
+DISTRICT_AREA_FLOOR_HA = 1_000  # both records' area at or above this (ICRISAT carries 10 ha resolution)
+LOW_COVERAGE = 0.98             # a stable polygon below this overlap share is "low coverage" (sensitivity column)
 # --- Lines: one entry per drawn series. show=False hides it in every panel of
 #     both grids; edit the fields to restyle. The legend follows this order.
 #     Later, in any cell:  LINES['frame'].show = False
 LINES = {
     'ours':    pc.Line('this record (all India)', color=pc.C_OURS, lw=pc.LINE_OURS, zorder=5),
+    'excluded': pc.Line('left out of the statistics (suspected defect)', color=pc.C_OURS, marker='o',
+                        ms=pc.MARKER_REF, lw=0, zorder=6, extra={'markerfacecolor': 'white', 'markeredgewidth': 0.8}),
     'frame':   pc.Line("this record on ICRISAT's districts", color=pc.C_OURS, ls=(0, (3, 2)), lw=pc.LINE_FRAME, zorder=4),
     'icrisat': pc.Line('ICRISAT', color=pc.C_REF, marker='o', ms=pc.MARKER_REF, lw=pc.LINE_REF, zorder=3),
     'icr_x':   pc.Line('ICRISAT \u00d7N', color=pc.C_REF, ls='--', lw=pc.LINE_REF, alpha=0.5, zorder=2),   # ICR_SCALED crops; the label gets the factor
@@ -218,6 +225,7 @@ EAA_CRS = 'ESRI:102028'         # India Lambert Azimuthal Equal Area
 STABLE_GEOJSON = REPO / 'out' / '06_stabilized' / 'stable_1997.geojson'
 STABLE_STATS   = REPO / 'out' / '06_stabilized' / 'stats_aggregated.csv'
 REMAP_JSON     = REPO / 'out' / '06_stabilized' / 'remap.json'
+DEFECT_CELLS   = REPO / 'out' / '06_stabilized' / 'suspected_defect_cells.csv'   # stage 06b's flags, keyed as STABLE_STATS is
 NAIVE_STATS    = REPO / 'out' / '05_model_inputs' / 'crop_stats_long.csv'
 MODERN_STATS   = None        # see OVERLAY_SOURCES above
 
@@ -503,6 +511,24 @@ stable_long = to_agricultural_year(stable_long)   # harvest year -> ICRISAT's ag
 print(f'stable_long (mapped crops, area+prod): {len(stable_long):,} rows')
 print(f'  var_type counts: {stable_long.var_type.value_counts().to_dict()}')
 
+# The suspected-defect flags, from stage 06b's sidecar (keyed as the package file
+# is). Only the value class matters on this axis: a season-label defect lands
+# every row in its own agricultural year, so nothing here is wrong for it. The
+# flagged cells are carried as a separate key set rather than as a column through
+# the apportionment, and inherited by every ICRISAT district a flagged cell
+# contributes to (section 4) and by the yield computed from a flagged area or
+# production (section 9).
+defect_cells = pd.read_csv(DEFECT_CELLS)
+defect_cells = defect_cells[defect_cells['defect_class'].astype(str).str.contains('value')]
+_parts = defect_cells['variable'].str.extract(VAR_RE)
+flagged_src = (defect_cells.assign(crop=_parts['crop'], var_type=_parts['vtype'].map(VTYPE_MAP))
+               .dropna(subset=['crop'])
+               .rename(columns={'stable_id': 'src_id'})
+               [['src_id', 'crop', 'season', 'year', 'var_type', 'suspected_defect']])
+flagged_src = to_agricultural_year(flagged_src)
+print(f'  value-class suspected-defect cells on this axis: {len(flagged_src):,} '
+      f'({flagged_src.suspected_defect.value_counts().to_dict()})')
+
 
 # %% [markdown]
 # ## 4. Area-weight overlay → ICRISAT districts
@@ -537,6 +563,17 @@ if missing_geom:
     print(f'  WARNING: {len(missing_geom)} stable_ids in stats lack geometry '
           f'({len(lost):,} rows) — excluded from apportionment')
 pd.Series(cov_stable, name='coverage').to_csv(OUT_DIR / 'overlay_coverage_stable.csv')
+
+# Every ICRISAT district that receives weight from a flagged stable cell inherits
+# the flag for that crop, agricultural year and variable.
+flagged_dist = (flagged_src.merge(W_stable[W_stable['weight'] > 0][['src_id', 'Dist Code']], on='src_id')
+                [['Dist Code', 'crop', 'year', 'var_type', 'suspected_defect']].drop_duplicates())
+print(f'  ICRISAT district cells inheriting a value-class suspected defect: {len(flagged_dist):,}')
+# The districts that receive any weight from a low-coverage stable polygon, for the
+# sensitivity column of the district statistic.
+low_coverage_ids = set(pd.Series(cov_stable)[pd.Series(cov_stable) < LOW_COVERAGE].index)
+low_coverage_districts = set(W_stable[W_stable['src_id'].isin(low_coverage_ids) & (W_stable['weight'] > 0)]['Dist Code'])
+print(f'  ICRISAT districts touched by a low-coverage stable polygon: {len(low_coverage_districts)}')
 
 
 # %% [markdown]
@@ -766,7 +803,22 @@ def to_metric_long(wide_df):
         rows.append(sub)
     return pd.concat(rows, ignore_index=True)
 
-ours_metric_long = to_metric_long(wide)
+def with_defect_flags(long_df):
+    '''Add `suspected_defect` (codes joined with ";", empty when clean) to a metric long
+    frame from the district-level flags; a yield row inherits its area's and production's.'''
+    keys = ['Dist Code', 'crop', 'year', 'var_type']
+    join = lambda s: ';'.join(sorted(set(s)))
+    flags = flagged_dist.groupby(keys)['suspected_defect'].agg(join).reset_index()
+    yield_flags = (flagged_dist.groupby(['Dist Code', 'crop', 'year'])['suspected_defect'].agg(join)
+                   .reset_index().assign(var_type='yield'))
+    flags = pd.concat([flags, yield_flags], ignore_index=True).drop_duplicates(keys)
+    out = long_df.merge(flags, on=keys, how='left')
+    out['suspected_defect'] = out['suspected_defect'].fillna('')
+    return out
+
+
+ours_metric_long = with_defect_flags(to_metric_long(wide))
+print(f'metric long rows carrying a suspected_defect code: {int((ours_metric_long.suspected_defect != "").sum()):,}')
 # Split into the two windows: the extension years that get spliced onto ICRISAT
 # (section 16) and the overlap years used only for validation (sections 11-14).
 ours_ext_long = ours_metric_long[ours_metric_long.year.between(EXT_MIN, EXT_MAX)].copy()
@@ -874,6 +926,8 @@ SEAM_X = ICRISAT_MAX + 0.5
 # per crop, year and measure it is the solid black line.
 ours_nat = (stable_long.groupby(['crop', 'year', 'var_type'])['value'].sum(min_count=1)
             .unstack('var_type').sort_index())          # index (crop, agricultural year); columns area, production
+# The national totals a value-class suspected defect enters: drawn as open markers, off the line.
+excluded_nat = set(map(tuple, flagged_src[['crop', 'year', 'var_type']].drop_duplicates().values.tolist()))
 print(f"national totals on the agricultural year: {ours_nat.index.get_level_values('crop').nunique()} crops, "
       f"{ours_nat.index.get_level_values('year').min()}-{ours_nat.index.get_level_values('year').max()}")
 
@@ -901,10 +955,12 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
 
     Panels: the crops ICRISAT carries, in _crops.comparison_grid_order, so a
     crop sits in the same panel here and in the FAOSTAT grids. Rules from
-    _plot_config: zero-based y-axis (comparison_ylim); the grey bar is
-    SCALE_BAR['frac'] of OUR national mean over the ICRISAT overlap
-    (discrepancy_scale_bar). Knobs: GRID_*, SCALE_BAR, LEGEND_LOC and every
-    LINES entry (parameters cell); the naive/modern lines exist only if
+    _plot_config: a data-ranged y-axis (comparison_ylim) so each panel shows its
+    own variance structure; the grey bar, in an empty strip right of the data,
+    is SCALE_BAR['frac'] of OUR national mean over the ICRISAT overlap
+    (discrepancy_scale_bar). A year a value-class suspected defect enters is an
+    open marker off the line. Knobs: GRID_*, SCALE_BAR, STRIP_YEARS, LEGEND_LOC
+    and every LINES entry (parameters cell); the naive/modern lines exist only if
     OVERLAY_SOURCES built them.
     '''
     icr_scaled = icr_scaled or {}
@@ -914,29 +970,37 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
     frame = national_series(wide_primary, var)
     extra = {'naive': naive_wide, 'modern': modern_wide}
     crops = comparison_grid_order(CROP_MAPPING)
-    fig, axes = pc.crop_grid(crops, ncol=GRID_NCOL, width=GRID_WIDTH, panel_h=GRID_PANEL_H,
-                             ylabel=ylabel, title_fn=crop_label)
+    area_only_note = ' (ICRISAT: area only)' if var == 'production' and LINES['icrisat'].show else ''
+    fig, axes = pc.crop_grid(crops, ncol=GRID_NCOL, width=GRID_WIDTH, panel_h=GRID_PANEL_H, ylabel=ylabel,
+                             title_fn=lambda c: crop_label(c) + (area_only_note if c not in icr_crops else ''))
     for crop, ax in axes.items():
         drawn = []                                              # what is on the axes, for the y-limit
         # ICRISAT on its frame, and our record on the same frame.
         if crop in icr_crops:
             icr = icr_nat.loc[crop].sort_index()
-            drawn.append(LINES['icrisat'].plot(ax, icr.index, icr.values / scale))
+            raw = LINES['icrisat'].plot(ax, icr.index, icr.values / scale)
             if crop in icr_scaled:
+                # The scaled line is the comparison; the raw (gur) line is drawn but
+                # does not set the axis, or the panel would run down to a tenth.
                 fct = icr_scaled[crop]
                 drawn.append(LINES['icr_x'].plot(ax, icr.index, icr.values * fct / scale,
                                                  label=f'ICRISAT \u00d7{fct}'))
+            else:
+                drawn.append(raw)
             if crop in frame.index.get_level_values('crop'):
                 fr = _window(frame.loc[crop])
                 drawn.append(LINES['frame'].plot(ax, fr.index, fr.values / scale))
-        elif var == 'production' and LINES['icrisat'].show:
-            ax.text(0.97, 0.05, 'ICRISAT: area only', transform=ax.transAxes, ha='right',
-                    va='bottom', fontsize=pc.TICK_SIZE - 0.5, color=pc.C_SEAM)
-        # This record, every district in India.
+        # This record, every district in India; a year a suspected defect enters is
+        # an open marker off the line.
         ours = (_window(ours_nat.loc[crop][var]) if crop in ours_nat.index.get_level_values('crop')
                 else pd.Series(dtype=float))
         if len(ours):
-            drawn.append(LINES['ours'].plot(ax, ours.index, ours.values / scale))
+            left_out = sorted(y for (c, y, v) in excluded_nat if c == crop and v == var and y in ours.index)
+            line = ours.copy()
+            line[left_out] = np.nan
+            drawn.append(LINES['ours'].plot(ax, line.index, line.values / scale))
+            if left_out:
+                drawn.append(LINES['excluded'].plot(ax, left_out, ours[left_out].values / scale))
         # The comparison products OVERLAY_SOURCES built, on ICRISAT's frame.
         for src, wdf in extra.items():
             if wdf is not None:
@@ -944,7 +1008,7 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
                 if crop in ser.index.get_level_values('crop'):
                     o = _window(ser.loc[crop])
                     drawn.append(LINES[src].plot(ax, o.index, o.values / scale))
-        pc.comparison_ylim(ax, *drawn)                          # zero-based; hidden lines (None) are skipped
+        pc.comparison_ylim(ax, *drawn)                          # fits the data; hidden lines (None) are skipped
         # The bar's level is a property of the data, not of what is drawn: our
         # national mean over the overlap, else ICRISAT's.
         ref = _window(ours, *OVERLAP) if len(ours) else pd.Series(dtype=float)
@@ -954,9 +1018,9 @@ def plot_national_grid(var, name, ylabel, scale=1e6, icr_scaled=None):
             level = icr_nat.loc[crop].mean() / scale
         else:
             level = 1.0
+        ax.set_xlim(DISPLAY_MIN - 0.5, DISPLAY_MAX + 0.5 + STRIP_YEARS)   # the strip holds the bar
         pc.discrepancy_scale_bar(ax, level, line=LINES['scale'], **SCALE_BAR)   # the reference bar
         LINES['seam'].vline(ax, SEAM_X)
-        ax.set_xlim(DISPLAY_MIN - 0.5, DISPLAY_MAX + 0.5)
         ax.xaxis.set_major_locator(MaxNLocator(integer=True, nbins=4))
     # One legend for the whole grid, above the panels, built from what was drawn,
     # in LINES order; the "ICRISAT xN" entry appears only when a panel draws it.
@@ -1035,6 +1099,82 @@ display(metrics_by_crop[(metrics_by_crop.source == 'stable')
 print('Median R2 (area) by source:')
 print(metrics_by_crop[metrics_by_crop.var_type == 'area']
       .groupby('source')['R2'].median().round(3).to_string())
+
+# %% [markdown]
+# ### The district-level agreement on year-to-year changes
+#
+# The pooled R² above is dominated by how large a district is. The statistic the
+# paper's table carries asks a different question, district by district: do the
+# two records move together from year to year? For each ICRISAT district and
+# crop, the Pearson r between the year-to-year changes of log value in this
+# record (area-weighted onto ICRISAT's frame) and in ICRISAT, over consecutive
+# overlap years, for area, production and yield (production over area on both
+# sides); districts with at least `DISTRICT_MIN_CHANGES` changes, both records'
+# area at or above `DISTRICT_AREA_FLOOR_HA` and production positive; the cells a
+# value-class suspected defect reaches (`flagged_dist`) left out before the
+# differences are taken. Per crop and variable: the unweighted mean over
+# districts (the table's column, for yield), the median, the quartiles, the
+# number of districts, and the same mean over the districts no low-coverage
+# stable polygon touches. A constant scale factor (gur, partial coverage) cancels
+# in a correlation of log changes, which is why every district can enter.
+
+# %%
+def district_change_r(wide_df):
+    '''Per (Dist Code, crop): r of year-to-year log changes vs ICRISAT for area, production, yield.'''
+    ours_side = (wide_df[wide_df.year.between(*OVERLAP)]
+                 [['Dist Code', 'crop', 'year', 'area', 'production']]
+                 .rename(columns={'area': 'area_ours', 'production': 'production_ours'}))
+    icr_side = (icrisat_long.pivot_table(index=['Dist Code', 'crop', 'year'], columns='var_type',
+                                         values='value', aggfunc='sum').reset_index()
+                .rename(columns={'area': 'area_icr', 'production': 'production_icr'}))
+    for col in ('area_icr', 'production_icr'):
+        if col not in icr_side.columns:
+            icr_side[col] = np.nan
+    paired = ours_side.merge(icr_side, on=['Dist Code', 'crop', 'year'], how='inner')
+    paired = paired[(paired['area_ours'] >= DISTRICT_AREA_FLOOR_HA) & (paired['area_icr'] >= DISTRICT_AREA_FLOOR_HA)]
+    for side in ('ours', 'icr'):
+        prod, area = paired[f'production_{side}'], paired[f'area_{side}']
+        paired[f'yield_{side}'] = np.where(prod > 0, prod / area, np.nan)
+
+    def flagged_cells(var):
+        vts = ['area', 'production'] if var == 'yield' else [var]
+        return (flagged_dist[flagged_dist['var_type'].isin(vts)][['Dist Code', 'crop', 'year']]
+                .drop_duplicates().assign(_flagged=True))
+
+    per_district = []
+    for var in ('area', 'production', 'yield'):
+        cols = [f'{var}_ours', f'{var}_icr']
+        sub = paired[['Dist Code', 'crop', 'year', *cols]].dropna()
+        sub = sub[(sub[cols[0]] > 0) & (sub[cols[1]] > 0)]
+        sub = sub.merge(flagged_cells(var), on=['Dist Code', 'crop', 'year'], how='left')
+        sub = sub[sub['_flagged'].isna()]
+        for (dist, crop), g in sub.sort_values('year').groupby(['Dist Code', 'crop']):
+            consecutive = g['year'].diff().eq(1).values
+            changes = np.log(g[cols]).diff()[consecutive].dropna()
+            if len(changes) < DISTRICT_MIN_CHANGES or changes[cols[0]].std() == 0 or changes[cols[1]].std() == 0:
+                continue
+            per_district.append(dict(crop=crop, dist_code=int(dist), var_type=var,
+                                     r=float(changes[cols[0]].corr(changes[cols[1]])), n_changes=len(changes),
+                                     low_coverage=dist in low_coverage_districts))
+    per_district = pd.DataFrame(per_district)
+    full = per_district.groupby(['crop', 'var_type'])['r'].agg(
+        mean_r='mean', median_r='median', q25_r=lambda s: s.quantile(0.25), q75_r=lambda s: s.quantile(0.75),
+        n_districts='size')
+    covered = (per_district[~per_district['low_coverage']].groupby(['crop', 'var_type'])['r']
+               .agg(mean_r_full_coverage='mean', n_districts_full_coverage='size'))
+    by_crop = full.join(covered).reset_index()
+    return per_district, by_crop
+
+
+district_r_by_district, district_r_by_crop = district_change_r(wide_primary)
+district_r_by_district.to_csv(OUT_DIR / 'district_change_r_by_district.csv', index=False)
+district_r_by_crop.to_csv(OUT_DIR / 'district_change_r_by_crop.csv', index=False)
+print(f'district change-r: {len(district_r_by_district):,} (district, crop, variable) scores; '
+      f'{len(district_r_by_crop)} (crop, variable) rows')
+print('Mean over districts of the r of year-to-year log changes vs ICRISAT (yield is the table column):')
+display(district_r_by_crop.pivot(index='crop', columns='var_type', values='mean_r').round(2)
+        .join(district_r_by_crop[district_r_by_crop.var_type == 'yield'].set_index('crop')['n_districts'])
+        .sort_values('yield', ascending=False))
 
 
 # %%

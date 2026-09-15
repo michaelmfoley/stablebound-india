@@ -41,12 +41,12 @@
       "sha256": "7520dcbcfecc8215b6f660bfba98c82fc2d5770e8f3dae088c1ca9bd88829af6"
     },
     "06_stabilized/crop_stats_stabilized.csv": {
-      "bytes": 107123864,
-      "sha256": "f7323082ed1cfaced20349c4a602cb93a17c72aa19fca4b8800d8c851796d306"
+      "bytes": 107967367,
+      "sha256": "af2a27776612d78d9c35a4b5e2dd5812d4ffe69011d99e6313e59d9023dd54d9"
     },
     "06_stabilized/crop_stats_stabilized_wide.csv": {
-      "bytes": 30240978,
-      "sha256": "2146cedfb69e5d3cd139b1d55a4247ecb1af9184689b6a5a8fc0b8e014096774"
+      "bytes": 30524573,
+      "sha256": "601d107fb7a53d46a1c209cce382479d8940bd959c96360caa53388b3bc02425"
     },
     "06_stabilized/stats_aggregated.csv": {
       "bytes": 77940215,
@@ -69,6 +69,18 @@
     "distinct_unit_ids": {
       "means": "stage 04 resolved a different set of districts; check 04_matching/unmatched.csv for newly-dropped names",
       "value": 990
+    },
+    "flagged_rows_mh_2011_rabi_small_millets_total_row": {
+      "means": "the number of released rows stage 06b flags as mh_2011_rabi_small_millets_total_row changed: the defect list (pipeline/suspected_defects.csv), the resolver, or the cells themselves moved",
+      "value": 87
+    },
+    "flagged_rows_mp_2009_whole_year_filing": {
+      "means": "the number of released rows stage 06b flags as mp_2009_whole_year_filing changed: the defect list (pipeline/suspected_defects.csv), the resolver, or the cells themselves moved",
+      "value": 1536
+    },
+    "flagged_rows_odisha_2013_summer_rice_area": {
+      "means": "the number of released rows stage 06b flags as odisha_2013_summer_rice_area changed: the defect list (pipeline/suspected_defects.csv), the resolver, or the cells themselves moved",
+      "value": 58
     },
     "internal_long_form_records": {
       "means": "stage 05's internal long form (all published harvest years, including the excluded 2023-24) changed size",

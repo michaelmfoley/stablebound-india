@@ -40,8 +40,34 @@ from only the districts that reported BOTH production and area in that year and
 season, and the yield row's `constituent_ids` names exactly those districts. The
 area implied by a yield row can therefore be smaller than the cell's area row.
 
-INPUTS   out/06_stabilized/stats_aggregated.csv, out/05_model_inputs/crop_lookup.csv
-OUTPUTS  out/06_stabilized/crop_stats_stabilized.csv, crop_stats_stabilized_wide.csv
+THE `suspected_defect` COLUMN
+-----------------------------
+    suspected_defect   empty for every row except the cells that contain a
+                       source value this project has identified as a suspected
+                       defect in the Ministry's tables. A short code names the
+                       defect (several are joined with ";"). The values are
+                       published as reported, never corrected: the policy is to
+                       flag, not to repair, and the flag lets a user or the
+                       comparison in analysis/national_comparison.py leave the
+                       cell out. The closed list is `pipeline/suspected_defects.csv`,
+                       one row per defect, keyed by state, DES source year, season
+                       and crop as the source tables label them; this stage resolves
+                       each to the reporting districts of that state and year (stage
+                       04 carries the state on every row) and flags every stable cell
+                       whose `constituent_ids` include one of them. A yield row is
+                       flagged when the area or production row it was computed from
+                       is. Two classes: `value` (the number is wrong) and
+                       `season_label` (the number is right, its season is not), which
+                       the comparison treats differently. This is not a quality
+                       audit of the record: only the defects large enough to show in a
+                       national series are listed.
+
+INPUTS   out/06_stabilized/stats_aggregated.csv, out/05_model_inputs/crop_lookup.csv,
+         out/04_crop_stats_with_ids.csv (to resolve a state to its reporting districts),
+         pipeline/suspected_defects.csv
+OUTPUTS  out/06_stabilized/crop_stats_stabilized.csv, crop_stats_stabilized_wide.csv,
+         suspected_defect_cells.csv (the flagged cells keyed as stats_aggregated.csv is,
+         for the scripts that read the package file rather than the release)
 
     python pipeline/06b_release_format.py
 """
@@ -70,7 +96,102 @@ COMPLETENESS_COLUMNS = ["n_constituents", "n_in_group", "completeness", "complet
                         "missing_unit_ids", "constituent_ids"]
 
 TIDY_COLUMNS = ["stable_id", "year", "season", "crop", "crop_code", "indicator", "unit",
-                "value", *COMPLETENESS_COLUMNS, "late_reporting", "variable"]
+                "value", *COMPLETENESS_COLUMNS, "late_reporting", "suspected_defect", "variable"]
+
+DEFECTS_DEFAULT = Path(__file__).resolve().parent / "suspected_defects.csv"
+
+#: The season_label rule. A `season_label` defect with crop "*" covers only the
+#: crops the state normally files by season: those whose Whole Year share of
+#: planted area is below this in BOTH neighbouring source years. A crop the state
+#: always files as Whole Year (sugarcane, garlic, onion in Madhya Pradesh) is not a
+#: defect in the year everything was filed that way.
+NEIGHBOUR_WHOLE_YEAR_SHARE = 0.10
+
+#: Stage 04's column names, renamed once here.
+WITH_IDS_COLUMNS = {"Admin 1": "admin1", "Year": "year", "Source Year": "source_year",
+                    "Season": "season", "Source crop": "crop", "ADM2_ID": "unit_id",
+                    "Area Planted: ha": "area"}
+
+
+def neighbouring_source_years(source_year: str) -> tuple[str, str]:
+    """'2009-10' -> ('2008-09', '2010-11'): the DES label of the years either side."""
+    start = int(source_year.split("-")[0])
+    return (f"{start - 1}-{str(start)[-2:]}", f"{start + 1}-{str(start + 2)[-2:]}")
+
+
+def resolve_defects(defects: pd.DataFrame, with_ids: pd.DataFrame) -> pd.DataFrame:
+    """One row per (code, class, unit_id, harvest year, season, crop, indicator) a defect covers.
+
+    `with_ids` is stage 04 after `WITH_IDS_COLUMNS`: every reported row with its
+    state, DES source year, season, source crop, harvest year and unit id. A
+    defect names a state, source year, season and crop as the source tables label
+    them; its harvest year comes from stage 04's own rows, so the season-to-year
+    convention is never restated here.
+    """
+    out = []
+    for defect in defects.to_dict("records"):
+        rows = with_ids[(with_ids["admin1"] == defect["admin1"])
+                        & (with_ids["source_year"] == defect["source_year"])
+                        & (with_ids["season"] == defect["season"])]
+        if defect["crop"] == "*":
+            if defect["season"] != "Whole Year" or defect["class"] != "season_label":
+                raise SystemExit(f"{defect['code']}: crop '*' is only defined for a season_label "
+                                 "defect on Whole Year rows")
+            before, after = neighbouring_source_years(defect["source_year"])
+            state = with_ids[(with_ids["admin1"] == defect["admin1"])
+                             & (with_ids["source_year"].isin([before, after]))]
+            totals = state.groupby(["crop", "source_year"])["area"].sum()
+            whole = state[state["season"] == "Whole Year"].groupby(["crop", "source_year"])["area"].sum()
+            share = (whole.reindex(totals.index).fillna(0.0) / totals.replace(0, float("nan"))).fillna(0.0)
+            share = share.unstack("source_year").reindex(columns=[before, after]).fillna(0.0)
+            crops = sorted(set(share.index[(share < NEIGHBOUR_WHOLE_YEAR_SHARE).all(axis=1)])
+                           & set(rows["crop"].unique()))
+            skipped = sorted(set(rows["crop"].unique()) - set(crops))
+            print(f"  {defect['code']}: covers {len(crops)} crops {defect['admin1']} files seasonally "
+                  f"in {before} and {after}: {crops}\n    not covered (filed Whole Year in those "
+                  f"years too): {skipped}")
+            rows = rows[rows["crop"].isin(crops)]
+        else:
+            rows = rows[rows["crop"] == defect["crop"]]
+        if rows.empty:
+            raise SystemExit(f"{defect['code']}: no stage-04 rows for {defect['admin1']} "
+                             f"{defect['source_year']} {defect['season']} {defect['crop']}; "
+                             "the defect list and the record disagree")
+        for indicator in str(defect["indicators"]).split(";"):
+            out.append(rows[["unit_id", "year", "season", "crop"]].drop_duplicates()
+                       .assign(indicator=indicator.strip(), code=defect["code"],
+                               defect_class=defect["class"]))
+    return pd.concat(out, ignore_index=True)
+
+
+def attach_defects(tidy: pd.DataFrame, resolved: pd.DataFrame) -> pd.DataFrame:
+    """Add `suspected_defect` to the tidy frame from the resolved defect units.
+
+    A cell (stable_id, year, season, crop, indicator) is flagged when any id in its
+    `constituent_ids` is a unit the defect covers for that year, season, crop and
+    indicator. A yield row is flagged when the area or production row of the same
+    cell is. Codes are joined with ";" in the rare case a cell carries two.
+    """
+    keys = ["year", "season", "crop", "indicator"]
+    candidates = tidy.merge(resolved[keys].drop_duplicates(), on=keys, how="inner")
+    exploded = (candidates[["stable_id", *keys, "constituent_ids"]]
+                .assign(unit_id=lambda d: d["constituent_ids"].astype(str).str.split(","))
+                .explode("unit_id"))
+    exploded["unit_id"] = exploded["unit_id"].str.strip()
+    hits = (exploded.merge(resolved[[*keys, "unit_id", "code"]], on=[*keys, "unit_id"], how="inner")
+                    .groupby(["stable_id", *keys])["code"]
+                    .agg(lambda s: ";".join(sorted(set(s)))).rename("suspected_defect").reset_index())
+
+    # The yield row of a flagged area or production cell carries the same code.
+    cell = ["stable_id", "year", "season", "crop"]
+    derived = (hits.groupby(cell)["suspected_defect"]
+                   .agg(lambda s: ";".join(sorted(set(";".join(s).split(";"))))).reset_index()
+                   .assign(indicator="yield"))
+    flags = pd.concat([hits, derived], ignore_index=True).drop_duplicates(["stable_id", *keys])
+
+    out = tidy.merge(flags, on=["stable_id", *keys], how="left")
+    out["suspected_defect"] = out["suspected_defect"].fillna("")
+    return out
 
 
 def split_variable(variable: pd.Series) -> pd.DataFrame:
@@ -102,11 +223,14 @@ def build_tidy(aggregated: pd.DataFrame, lookup: pd.DataFrame) -> pd.DataFrame:
         missing = sorted(tidy.loc[tidy["crop"].isna(), "slug"].unique())
         raise SystemExit(f"no DES crop name for slug(s) {missing}; regenerate stage 05")
     tidy["crop_code"] = tidy["crop_code"].fillna("")
+    return tidy
 
-    tidy = tidy[TIDY_COLUMNS].sort_values(
+
+def finish_tidy(tidy: pd.DataFrame) -> pd.DataFrame:
+    """Column order and row order of the released tidy file."""
+    return tidy[TIDY_COLUMNS].sort_values(
         ["crop", "indicator", "year", "season", "stable_id"], kind="mergesort"
     ).reset_index(drop=True)
-    return tidy
 
 
 def build_wide(tidy: pd.DataFrame) -> pd.DataFrame:
@@ -128,11 +252,18 @@ def build_wide(tidy: pd.DataFrame) -> pd.DataFrame:
                 .groupby(keys)["_c"].all().rename("complete_all").reset_index())
     yield_ids = (live[live["indicator"] == "yield"][keys + ["constituent_ids", "n_in_group"]]
                  .rename(columns={"constituent_ids": "yield_constituent_ids"}))
+    # `suspected_defect`: the union of the codes on the cell's indicator rows, so
+    # a cell whose area is flagged and whose production is not still shows the flag.
+    defects = (live.groupby(keys)["suspected_defect"]
+                   .agg(lambda s: ";".join(sorted({c for v in s for c in str(v).split(";") if c})))
+                   .reset_index())
     wide = (values.merge(complete, on=keys, how="left")
-                  .merge(yield_ids, on=keys, how="left"))
+                  .merge(yield_ids, on=keys, how="left")
+                  .merge(defects, on=keys, how="left"))
     columns = ["stable_id", "year", "season", "crop", "crop_code",
                "area_ha", "production_mt", "yield_mt_ha",
-               "complete_all", "n_in_group", "yield_constituent_ids", "late_reporting"]
+               "complete_all", "n_in_group", "yield_constituent_ids", "late_reporting",
+               "suspected_defect"]
     return wide[columns].sort_values(["crop", "year", "season", "stable_id"],
                                      kind="mergesort").reset_index(drop=True)
 
@@ -146,27 +277,53 @@ def main() -> int:
                         help="base year of the stable boundary the aggregated statistics were built on; "
                              "written as the first column of both files so that a join to another year's "
                              "boundary set can be detected")
+    parser.add_argument("--with-ids", default="out/04_crop_stats_with_ids.csv",
+                        help="stage 04 output, used to resolve a suspected defect's state to the "
+                             "districts that reported under it that year")
+    parser.add_argument("--defects", default=str(DEFECTS_DEFAULT),
+                        help="the closed list of suspected source defects (see the module docstring)")
     args = parser.parse_args()
     reset_stage(args.manifest, "06b_release_format")
 
     agg_dir = Path(args.agg_dir)
     source = agg_dir / "stats_aggregated.csv"
-    for path in (source, Path(args.lookup)):
+    for path in (source, Path(args.lookup), Path(args.with_ids), Path(args.defects)):
         if not path.exists():
-            raise SystemExit(f"missing {path}\n  run stages 05 and 06 first")
+            raise SystemExit(f"missing {path}\n  run stages 04, 05 and 06 first")
 
     aggregated = pd.read_csv(source, low_memory=False)
     lookup = pd.read_csv(args.lookup, dtype=str)
     print(f"  {len(aggregated):,} package rows, {aggregated['variable'].nunique()} variables")
 
     tidy = build_tidy(aggregated, lookup)
+
+    defects = pd.read_csv(args.defects, dtype=str)
+    with_ids = (pd.read_csv(args.with_ids, low_memory=False, usecols=list(WITH_IDS_COLUMNS))
+                  .rename(columns=WITH_IDS_COLUMNS))
+    with_ids["year"] = with_ids["year"].astype(int)
+    resolved = resolve_defects(defects, with_ids)
+    tidy = finish_tidy(attach_defects(tidy, resolved))
+    flagged = tidy[tidy["suspected_defect"] != ""]
+    for code, group in flagged.groupby(flagged["suspected_defect"].str.split(";").explode()):
+        by_indicator = group["indicator"].value_counts().to_dict()
+        print(f"  {code}: {len(group):,} rows flagged, {by_indicator}")
+    cells_path = agg_dir / "suspected_defect_cells.csv"
+    cells = (flagged[["stable_id", "year", "season", "variable", "suspected_defect"]]
+             .merge(defects[["code", "class"]].rename(columns={"code": "suspected_defect",
+                                                                 "class": "defect_class"}),
+                    on="suspected_defect", how="left"))
+    cells["defect_class"] = cells["defect_class"].fillna("value;season_label")   # a cell with two codes
+    cells.to_csv(cells_path, index=False)
+    record(cells_path, args.manifest, stage="06b_release_format")
+
     tidy.insert(0, "base_year", args.base_year)   # the boundary set these rows belong to
     tidy_path = agg_dir / "crop_stats_stabilized.csv"
     tidy.to_csv(tidy_path, index=False)
     record(tidy_path, args.manifest, stage="06b_release_format")
     counts = tidy["indicator"].value_counts().to_dict()
     print(f"  wrote {tidy_path.name}: {len(tidy):,} rows; "
-          f"{tidy['crop'].nunique()} crops; by indicator {counts}")
+          f"{tidy['crop'].nunique()} crops; by indicator {counts}; "
+          f"{len(flagged):,} rows carry a suspected_defect code")
 
     wide = build_wide(tidy)
     wide.insert(0, "base_year", args.base_year)

@@ -101,10 +101,14 @@ with an error naming the environment variable to set, not a stack trace.
 
 The national comparison (this record's national totals against ICRISAT and
 FAOSTAT) is one notebook, `analysis/national_comparison.py`. It writes
-`out/cross_validation/national_comparison.{csv,json}`, the two LaTeX table
+`out/cross_validation/national_comparison.{csv,json}`, the three LaTeX table
 bodies and the Supplement's FAOSTAT grids; `figures/fig10_national_table.py`
 draws the table from that CSV, so run `make paper-stats` (or `make notebooks`,
-which runs the analysis notebooks first) before it.
+which runs the analysis notebooks first) before it. The table's district-level
+column (the mean over ICRISAT's districts of the year-to-year correlation of
+yield) is computed by `figures/fig06_icrisat_comparison.py`, so that notebook
+must have run first; the comparison notebook stops with a message if its
+`district_change_r_by_crop.csv` is missing.
 
 **Turning lines on and off.** Every notebook declares its drawn series once, in
 its "Parameters you may want to change" cell, as a `LINES` dict of
@@ -121,8 +125,10 @@ LINES['icrisat'].marker = 's'      # squares instead of circles
 The parameters cell prints the table of lines a notebook has. A hidden line
 leaves the legend, the y-axis refits to what is still shown, and `save_figure`
 prints `hidden lines: ...` so a saved figure never omits a series silently. The
-10% reference bar in the comparison grids is keyed to the data, not to what is
-drawn, so it does not move when a line is hidden. Which crops or seasons a
+comparison grids fit each panel's y-axis to its data with a small margin, so a
+crop's own variance structure is visible; the 10% reference bar, in the empty
+strip right of the data, is keyed to the data, not to what is drawn, so it does
+not move when a line is hidden and is the fixed scale a gap can be read against. Which crops or seasons a
 figure draws is still the list knob next to `LINES` (`CROPS`, `TOP_N`, ...);
 `LINES` decides how each is drawn. Maps and the network figure are not lines;
 their optional overlays have a `SHOW_*` switch beside `LINES`.
@@ -251,7 +257,13 @@ file, `crop_stats_stabilized_wide.csv`, puts area, production and yield for one
 it is a convenience for plotting, not the record. Both files carry `base_year` as their first
 column (1997 for the release): the statistics belong to that year's boundary set and join to
 `stable_<base_year>.geojson` on `stable_id`; a join to another year's set silently drops the
-identifiers that set lacks, which the column makes checkable.
+identifiers that set lacks, which the column makes checkable. Both also carry
+`suspected_defect`: empty for every row except the cells that contain a source value this
+project has identified as a suspected defect in the Ministry's tables (three, listed in
+`pipeline/suspected_defects.csv` and under Known issues below), named by a short code. The
+values are published as reported; the column lets a user leave those cells out, which is what
+the paper's national comparison does. A yield row carries the flag of the area or production
+row it was computed from.
 
 ## Verification
 
@@ -298,14 +310,22 @@ Three more worth knowing before you plot anything:
   is absent for 13 of the 26 released years (1997–2007 and 2021–2022); J&K's rice series has
   four missing years. None of these are introduced by this pipeline. A blank unit on a map
   is not necessarily a boundary artifact.
-- **Three source cells are known to be wrong and are not corrected.** Odisha's Summer rice
-  area for 2012-13 is inflated about 32 times, and Madhya Pradesh's entire 2009-10 record is
-  filed under `Whole Year` rather than split across seasons. All three are defects in the
-  Ministry's published tables, all are reproduced here as published, and neither is
-  marked in the data. The policy is flag, never repair, and the flagging layer is not
-  part of this release: `analysis/national_cross_validation.py` writes a table of
-  suspicious cells under `out/cross_validation/`, but it does not ship in the deposit
-  and does not join to the product. Maharashtra's 2010-11 Rabi table carries, under the crop name "Small millets", a row in every district equal to 95--99% of that district's total Rabi area (4.48 Mha for the state against 0.01 Mha in the years around, 4.75 Mt of production): a total row filed as a crop. It multiplies national small-millets area by seven for that year and doubles Maharashtra's Rabi area.
+- **Three source cells are suspected to be wrong; they are flagged, not corrected.** Odisha's
+  Summer rice area for 2012-13 is inflated about 32 times while its production is not
+  (`odisha_2013_summer_rice_area`); Maharashtra's 2010-11 Rabi table carries, under the crop
+  name "Small millets", a row in every district equal to 95--99% of that district's total
+  Rabi area and production (4.48 Mha and 4.75 Mt for the state against about 0.01 Mha and
+  10 kt in the years around): a total row filed as a crop
+  (`mh_2011_rabi_small_millets_total_row`); and Madhya Pradesh's 2009-10 record is filed
+  under `Whole Year` rather than split across seasons, so a harvest-year series carries its
+  2010 Rabi harvests at 2009 (`mp_2009_whole_year_filing`, flagged for the 18 crops the state
+  files seasonally in the neighbouring years; its values are right, their season is not). All
+  three are reproduced as published; the `suspected_defect` column of both statistics files
+  names them, so a user can leave them out with one filter, and the paper's comparison
+  does. The list is closed and short by design (`pipeline/suspected_defects.csv`): it is
+  not a quality audit of the record, only the defects large enough to show in a national
+  series. The broader table of suspicious cells that `analysis/national_cross_validation.py`
+  writes under `out/cross_validation/` remains a diagnostic outside the deposit.
 - **The ICRISAT-frame extension ends at agricultural year 2021-22.** The deposit's
   `products/icrisat_extension/` re-expresses this record on ICRISAT's 1966 district
   frame and splices it onto the published ICRISAT series; its last agricultural year is
@@ -346,9 +366,9 @@ coloured by agreement with ICRISAT and FAOSTAT. Labels, colours and columns are
 its parameters; the numbers are never typed.
 
 The stable boundary itself is drawn by `figures/fig11_stable_boundary_map.py`
-(`StableBoundaryMap.{png,pdf}`): the present-day districts at the reference shapefile's
-resolution, with the districts the 1997 grouping unites tinted, beside the 1997 stable
-boundary itself; the counts are in the panel titles.
+(`StableBoundaryMap.{png,pdf}`): one map of the present-day districts at the reference
+shapefile's resolution, the districts the 1997 grouping unites tinted and the 1997 stable
+boundary overdrawn; the counts go to `fig11_numbers.json` for the caption.
 
 ## Data
 

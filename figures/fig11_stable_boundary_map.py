@@ -16,19 +16,18 @@
 # %% [markdown]
 # # The stable boundary product on the map
 #
-# **What this makes.** `StableBoundaryMap.{png,pdf}`: the present-day districts at
-# the resolution of the reference shapefile (left) and the stable boundary of the
-# base year the released statistics use (right), so a reader sees what the product
-# looks like and where it is coarse.
+# **What this makes.** `StableBoundaryMap.{png,pdf}`: one map of the present-day
+# districts at the resolution of the reference shapefile with the stable boundary of
+# the base year the released statistics use overdrawn, so a reader sees what the
+# product looks like and where it is coarse.
 #
-# **What is drawn.** Left: every present-day district (Geolocet, 2024) in the split
-# map's grey, its edges as faint dashed black lines, the districts that the base
-# year's grouping unites with a neighbour in the split map's highlight colour, and
-# the base year's stable boundary overdrawn in solid black for comparison. Right: the stable polygons of the base
-# year, the merged ones (two or more present-day districts) in the same highlight,
-# every polygon outlined in black. Black is this record's colour throughout the
-# paper; the counts go to `fig11_numbers.json`, which `make paper-stats` turns into
-# macros for the caption, so no number is typed in the figure.
+# **What is drawn.** Every present-day district (Geolocet, 2024) in the split map's
+# grey, its edges as faint dashed black lines, the districts that the base year's
+# grouping unites with a neighbour in the split map's highlight colour, and the base
+# year's stable boundary overdrawn in solid black for comparison. Black is this
+# record's colour throughout the paper; the counts go to `fig11_numbers.json`, which
+# `make paper-stats` turns into macros for the caption, so no number is typed in the
+# figure.
 #
 # **Where the inputs come from.** `out/06_stabilized/stable_<year>.geojson` (stage
 # 06; every polygon carries `n_modern` and `source_ids`, the present-day districts
@@ -39,7 +38,7 @@
 # 1. Setup
 # 2. Parameters you may want to change
 # 3. Load the districts and the stable boundary
-# 4. Draw the two panels; save
+# 4. Draw the map; save
 
 # %% [markdown]
 # ## 1. Setup
@@ -83,17 +82,18 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 BASE_YEAR = 1997                   # the base year of the released statistics                # EDIT
 DISPLAY_CRS = "EPSG:7755"          # India NSF Lambert Conformal Conic: shapes as on a map. (fig06's equal-area
                                    # Albers is for measuring area; centred on 125E it stretches India on a page.)
-PANEL_H = 3.9                      # inches; the two panels share the full text width (17 cm)   # EDIT
-LEGEND_LOC = "outside upper center"   # one legend above both panels, as the comparison grids place theirs   # EDIT
-PANEL_LABEL_X, PANEL_LABEL_Y = 0.0, 0.0   # a) and b) at the bottom left of each panel (axes fraction)         # EDIT
+PANEL_H = 3.3                      # inches; the map is placed at the mid width (12 cm, 0.7 of the text width): the saved
+                                   # figure is cropped to the map and its legend, so this height sets the saved width   # EDIT
+LEGEND_LOC = "upper right"         # one entry per row, in the empty corner beside the map (an   # EDIT
+                                   # "outside ..." loc would stack it above the map instead)
 
-# One switch per drawn layer. show=False removes the layer from both panels and from the legend.
+# One switch per drawn layer. show=False removes the layer from the map and from the legend.
 # Colours are the split map's (fig04): grey for a district, its highlight for one the
 # grouping touches; the stable boundary is black, this record's colour everywhere.
 LINES = {
     "district":      pc.Line("present-day district (Geolocet, 2024)", color=pc.C_GREY),          # the fill
-    "merged":        pc.Line(f"united with a neighbour in the {BASE_YEAR} stable boundary", color=pc.C_NEWCHILD),
-    "district_edge": pc.Line(None, color=pc.C_OURS, lw=0.3, ls=(0, (1.5, 1.2)), alpha=0.5),   # present-day boundaries, dashed
+    "merged":        pc.Line(f"aggregated in the {BASE_YEAR} stable boundary", color=pc.C_NEWCHILD),
+    "district_edge": pc.Line("present-day boundaries", color=pc.C_OURS, lw=0.3, ls=(0, (1.5, 1.2)), alpha=0.5),   # dashed
     "stable_edge":   pc.Line(f"stable boundary, base year {BASE_YEAR}", color=pc.C_OURS, lw=0.5),
 }
 pc.lines_table(LINES)
@@ -118,48 +118,37 @@ print(f"base year {BASE_YEAR}: {numbers['n_polygons']} stable polygons, {numbers
 (OUT_DIR / "fig11_numbers.json").write_text(json.dumps(numbers, indent=2) + "\n")
 
 # %% [markdown]
-# ## 4. Draw the two panels; save
+# ## 4. Draw the map; save
 #
 # The district layer is a map, drawn with GeoDataFrame.plot; its colours come
 # from the LINES entries so the switches still apply.
 
 # %%
-fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(pc.W_FULL, PANEL_H), layout="constrained")
+fig, ax = plt.subplots(figsize=(pc.W_FULL, PANEL_H), layout="constrained")   # wider than the map: the crop, not the figure, sets the width
 
-# Left: the reference shapefile, the districts the grouping unites highlighted, and the
-# stable boundary overdrawn so the two resolutions can be compared in one panel.
+# The reference shapefile, the districts the grouping unites highlighted, and the
+# stable boundary overdrawn so the two resolutions can be compared in one map.
 if LINES["district"].show:
-    districts.plot(ax=ax_left, color=LINES["district"].color, edgecolor="none")
+    districts.plot(ax=ax, color=LINES["district"].color, edgecolor="none")
 if LINES["merged"].show:
-    districts[districts["merged"]].plot(ax=ax_left, color=LINES["merged"].color, edgecolor="none")
+    districts[districts["merged"]].plot(ax=ax, color=LINES["merged"].color, edgecolor="none")
 if LINES["district_edge"].show:
-    districts.boundary.plot(ax=ax_left, color=LINES["district_edge"].color, linewidth=LINES["district_edge"].lw,
+    districts.boundary.plot(ax=ax, color=LINES["district_edge"].color, linewidth=LINES["district_edge"].lw,
                             linestyle=LINES["district_edge"].ls, alpha=LINES["district_edge"].alpha)
 if LINES["stable_edge"].show:
-    stable.boundary.plot(ax=ax_left, color=LINES["stable_edge"].color, linewidth=LINES["stable_edge"].lw)
+    stable.boundary.plot(ax=ax, color=LINES["stable_edge"].color, linewidth=LINES["stable_edge"].lw)
+ax.set_axis_off()   # no title and no panel letter: the caption says what the one map is
 
-# Right: the stable boundary itself, merged polygons highlighted, every polygon outlined.
-if LINES["district"].show:
-    stable.plot(ax=ax_right, color=LINES["district"].color, edgecolor="none")
-if LINES["merged"].show:
-    merged_polygons.plot(ax=ax_right, color=LINES["merged"].color, edgecolor="none")
-if LINES["stable_edge"].show:
-    stable.boundary.plot(ax=ax_right, color=LINES["stable_edge"].color, linewidth=LINES["stable_edge"].lw)
-
-# No titles (the caption says what each panel is); a panel letter at the bottom left,
-# in the paper's panel-label style, so the caption can point at a) and b).
-for ax, letter in ((ax_left, "a"), (ax_right, "b")):
-    ax.set_axis_off()
-    pc.panel_label(ax, letter, x=PANEL_LABEL_X, y=PANEL_LABEL_Y)
-
-# One legend, built by hand from the LINES styles (a map has no line artists to collect).
+# One legend, built by hand from the LINES styles (a map has no line artists to collect),
+# one entry per row: a single map has room beside it, so no strip across the top.
 handles = [(Patch(facecolor=LINES["district"].color, edgecolor=LINES["district_edge"].color, alpha=None,
                   linestyle=LINES["district_edge"].ls, linewidth=0.6), LINES["district"].label),
            (Patch(facecolor=LINES["merged"].color, edgecolor=LINES["district_edge"].color,
                   linestyle=LINES["district_edge"].ls, linewidth=0.6), LINES["merged"].label),
-           (LINES["stable_edge"].handle(), LINES["stable_edge"].label)]
-handles = [(h, l) for (h, l), key in zip(handles, ("district", "merged", "stable_edge")) if LINES[key].show]
-fig.legend([h for h, _ in handles], [l for _, l in handles], loc=LEGEND_LOC, ncol=3)
+           (LINES["stable_edge"].handle(), LINES["stable_edge"].label),
+           (LINES["district_edge"].handle(), LINES["district_edge"].label)]
+handles = [(h, l) for (h, l), key in zip(handles, ("district", "merged", "stable_edge", "district_edge")) if LINES[key].show]
+fig.legend([h for h, _ in handles], [l for _, l in handles], loc=LEGEND_LOC, ncol=1)
 
 pc.save_figure(fig, "fig11_stable_boundary_map", fig_dir=OUT_DIR, lines=LINES)   # + the manuscript copy
 plt.show()

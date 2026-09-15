@@ -427,6 +427,58 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             ("CropsUnvalidated", ", ".join(_escape_tex(c) for c in national["unvalidated"]), "-",
              "national comparison: the crops with no national reference series"),
         ]
+
+        # The crops joined to FAOSTAT's next label (Whole Year crops and sugarcane), and the
+        # district-level agreement (mean over ICRISAT districts of the year-to-year r of log yield).
+        joined = national.get("faostat_next_label_names", [])
+        district = national.get("district_r", {})
+        quantities += [
+            ("NcropsFaoNextLabel", len(joined), "-",
+             "national comparison: crops whose series is joined to FAOSTAT's next label (Whole Year crops and sugarcane)"),
+            ("CropsFaoNextLabel", ", ".join(_escape_tex(c) for c in joined) or "none", "-",
+             "national comparison: those crops"),
+            ("WholeYearShareMin", int(round(100 * national.get("whole_year_share_min", 0))), "-",
+             "national comparison: Whole Year share of planted area at which a crop is joined to FAOSTAT's next label (%)"),
+            ("SeasonLabelMaterialityPct", int(round(100 * national.get("season_label_materiality", 0))), "-",
+             "national comparison: share of a national total the season-label rows must reach for the year to be left out (%)"),
+        ]
+        if district:
+            quantities += [
+                ("DistrictYieldRMedian", district["median_over_crops"]["yield"], "-",
+                 "national comparison: median over crops of the mean district-level r of yield changes vs ICRISAT"),
+                ("DistrictAreaRMedian", district["median_over_crops"]["area"], "-",
+                 "national comparison: same for area"),
+                ("DistrictProdRMedian", district["median_over_crops"]["production"], "-",
+                 "national comparison: same for production"),
+                ("NcropsDistrictYieldR", district["n_crops_with_yield_r"], "-",
+                 "national comparison: crops with a district-level yield r"),
+                ("NcropsDistrictYieldRAgree", district["n_crops_yield_r_at_least_agree_bin"], "-",
+                 "national comparison: crops whose mean district-level yield r reaches the agree bin (0.8)"),
+            ]
+            for crop, stem in (("rice", "Rice"), ("wheat", "Wheat"), ("sesamum", "Sesame"), ("sugarcane", "Sugarcane")):
+                if crop in nc.index and pd.notna(nc.loc[crop, "icrisat_district_r"]):
+                    quantities.append((f"{stem}DistrictYieldR", round(float(nc.loc[crop, "icrisat_district_r"]), 2), "-",
+                                       f"national comparison: {crop} mean district-level r of yield changes vs ICRISAT"))
+        # The weakest national year-to-year r of production against ICRISAT, and the crops
+        # whose FAOSTAT-axis 2009 and 2010 the Madhya Pradesh season-label flag leaves out.
+        icrisat_r = nc["icrisat_r"].dropna()
+        if len(icrisat_r):
+            quantities.append(("IcrisatProdRMin", round(float(icrisat_r.min()), 2), "-",
+                               "national comparison: smallest year-to-year r of production vs ICRISAT over the crops both carry"))
+        excluded = national.get("excluded_years", {})
+        with_fao = set(nc.index[nc["faostat_n_years"] > 0])
+        season_label_crops = [nc.loc[c, "name"] for c in nc.index
+                              if c in with_fao and c in excluded
+                              and any(k.startswith("faostat") and 2009 in v for k, v in excluded[c].items())]
+        quantities.append(("CropsSeasonLabelExcluded", ", ".join(_escape_tex(c) for c in season_label_crops) or "none", "-",
+                           "national comparison: crops whose FAOSTAT-axis 2009 and 2010 are left out (Madhya Pradesh's "
+                           "2009-10 Whole Year filing at or above the materiality share)"))
+        # The crops the Madhya Pradesh season-label flag covers, counted from the release itself.
+        release_flags = pd.read_csv(out / "06_stabilized" / "crop_stats_stabilized.csv",
+                                    usecols=["crop", "suspected_defect"], low_memory=False)
+        mp_crops = release_flags.loc[release_flags["suspected_defect"].astype(str).str.contains("mp_2009"), "crop"].nunique()
+        quantities.append(("NcropsMpSeasonLabel", int(mp_crops), "-",
+                           "stage 06b: crops the mp_2009_whole_year_filing flag covers (Madhya Pradesh files them seasonally in 2008-09 and 2010-11)"))
     else:
         print(f"note: {nc_csv.name} / {nc_json.name} absent; run `make paper-stats` (the national macros are skipped)")
 
@@ -585,9 +637,9 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     if nc_csv.exists() and nc_json.exists():
         if "maize" in nc.index:
             quantities += [
-                ("MaizeFaoR", round(float(nc.loc["maize", "faostat_r"]), 2), "-", "national comparison: maize year-to-year r against FAOSTAT"),
+                ("MaizeFaoR", round(float(nc.loc["maize", "faostat_r"]), 2), "-", "national comparison: maize year-to-year r of production against FAOSTAT"),
                 ("MaizeFaoRShifted", round(float(nc.loc["maize", "faostat_r_shifted"]), 2), "-", "national comparison: same with FAOSTAT joined one year later"),
-                ("MaizeIcrisatR", round(float(nc.loc["maize", "icrisat_r"]), 2), "-", "national comparison: maize year-to-year r against ICRISAT"),
+                ("MaizeIcrisatR", round(float(nc.loc["maize", "icrisat_r"]), 2), "-", "national comparison: maize year-to-year r of production against ICRISAT"),
             ]
         quantities += [
             ("NcropsCompared", int(national["n_crops"]), "-", "national comparison: crops compared with at least one reference"),

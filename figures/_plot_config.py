@@ -150,7 +150,7 @@ PAPER_FIGURES = {
     # The national comparison table drawn as a figure (figures/fig10_national_table.py)
     "fig10_national_table":              ("NationalComparisonTable", W_FULL),
     # The stable boundary product on the map (figures/fig11_stable_boundary_map.py)
-    "fig11_stable_boundary_map":         ("StableBoundaryMap", W_FULL),
+    "fig11_stable_boundary_map":         ("StableBoundaryMap", W_MID),     # placed at 0.7 of the text width
 }
 
 #: Where figures land: out/figures under the repo root.
@@ -415,22 +415,29 @@ def lines_table(lines: dict) -> None:
         print('  ' + fmt.format(*row))
 
 
-def comparison_ylim(ax, *series, top: float = 1.1) -> float:
-    """Zero-based y-axis: 0 to ``top`` x the largest value of any series given.
+def comparison_ylim(ax, *series, pad: float = 0.10) -> tuple[float, float]:
+    """Data-ranged y-axis: the extent of every series given, with ``pad`` of that
+    range added above and below (the lower limit never goes below zero).
 
-    This is the rule behind every comparison grid. A 15% gap between two lines
-    is then 15% of the panel's level, in every panel, rather than filling an
-    autoscaled panel. Returns the maximum found. ``None`` entries (what a hidden
-    ``Line`` returns) are skipped, so the axis fits what is shown.
+    This is the rule behind every comparison grid. Each panel shows its own
+    variance structure, which a zero-based axis flattens for a large, steady
+    crop; the price is that a gap between two lines no longer reads as a share
+    of the level, which is what the 10% bar (``discrepancy_scale_bar``) is for.
+    Returns (min, max) of the data. ``None`` entries (what a hidden ``Line``
+    returns) are skipped, so the axis fits what is shown.
     """
     vals = [float(v) for s in series if s is not None for v in getattr(s, "values", s)
             if v is not None and math.isfinite(float(v))]
-    ymax = max(vals) if vals else 1.0
-    ax.set_ylim(0, top * ymax)
-    return ymax
+    if not vals:
+        ax.set_ylim(0, 1.1)
+        return 0.0, 1.0
+    lo, hi = min(vals), max(vals)
+    span = (hi - lo) or abs(hi) or 1.0
+    ax.set_ylim(max(0.0, lo - pad * span), hi + pad * span)
+    return lo, hi
 
 
-def discrepancy_scale_bar(ax, level: float, frac: float = 0.10, loc: str = 'lower left',
+def discrepancy_scale_bar(ax, level: float, frac: float = 0.10, loc: str = 'right strip',
                           label: str | None = None, color: str = C_SEAM,
                           line: 'Line | None' = None) -> None:
     """A short vertical bar showing what a ``frac`` discrepancy looks like.
@@ -438,9 +445,13 @@ def discrepancy_scale_bar(ax, level: float, frac: float = 0.10, loc: str = 'lowe
     ``level`` is the reference series' mean (ICRISAT or FAOSTAT over the overlap);
     the bar is ``frac * level`` tall in data units, so a reader can compare any
     visible gap with it at a glance. Anchored in axes fraction (``loc``), so it
-    sits in the same corner of every panel. Call AFTER setting the y-limits.
-    The default corner is lower left: with a zero-based axis the data sit in
-    the upper part of the panel, so the bar stays clear of the lines there.
+    sits in the same place in every panel. Call AFTER setting the y-limits.
+    The default, ``'right strip'``, centres the bar vertically near the right
+    edge, with its label on its left: the caller extends the x-axis by a few
+    empty years beyond the data so the bar never sits on a line, and with a
+    data-ranged axis the bar may run past the top or bottom of the panel, which
+    is the honest reading (the whole panel is then less than one bar). The
+    corner placements (``'lower left'`` etc.) remain for zero-based panels.
     ``line`` is the notebook's ``Line`` for the bar: its ``show`` switch and its
     colour apply; ``frac`` and ``loc`` are placement and stay with the caller.
     """
@@ -449,8 +460,9 @@ def discrepancy_scale_bar(ax, level: float, frac: float = 0.10, loc: str = 'lowe
             return
         if line.color is not None:
             color = line.color
-    x_frac = 0.05 if 'left' in loc else 0.95
-    y_frac = 0.82 if 'upper' in loc else 0.16
+    strip = loc == 'right strip'
+    x_frac = 0.955 if strip else (0.05 if 'left' in loc else 0.95)
+    y_frac = 0.5 if strip else (0.82 if 'upper' in loc else 0.16)
     height = frac * level
     ylo, yhi = ax.get_ylim()
     y0 = ylo + y_frac * (yhi - ylo) - height / 2
@@ -462,10 +474,17 @@ def discrepancy_scale_bar(ax, level: float, frac: float = 0.10, loc: str = 'lowe
         ax.plot([x_frac - cap, x_frac + cap], [yy, yy], color=color, lw=0.8,
                 transform=trans, zorder=4, clip_on=False)
     text = f"{frac:.0%}" if label is None else label
-    dx = 0.03 if 'left' in loc else -0.03
+    if strip:
+        # The label sits above the bar's top cap, centred on it, so it never reaches
+        # back into the data; the strip is only a few years wide.
+        ax.text(x_frac, y0 + height, text, transform=trans, color=color, fontsize=TICK_SIZE - 0.5,
+                va='bottom', ha='center', zorder=4, clip_on=False)
+        return
+    on_left = 'left' in loc
+    dx = 0.03 if on_left else -0.03
     ax.text(x_frac + dx, y0 + height / 2, text, transform=trans, color=color,
             fontsize=TICK_SIZE - 0.5, va='center',
-            ha='left' if 'left' in loc else 'right', zorder=4)
+            ha='left' if on_left else 'right', zorder=4, clip_on=False)
 
 
 def crop_grid(slugs, ncol: int = 4, width: float = W_FULL, panel_h: float = 1.15,

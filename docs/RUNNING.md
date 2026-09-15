@@ -173,6 +173,7 @@ Each row of the stabilized product is one measurement:
 
 | column | meaning |
 |---|---|
+| `base_year` | the base year of the boundary set these rows belong to (1997); join to `stable_<base_year>.geojson` |
 | `stable_id` | the stable group this measurement belongs to |
 | `year` | harvest year — see below |
 | `season` | Kharif, Rabi, Summer, Autumn, Winter, or Whole Year |
@@ -188,6 +189,7 @@ Each row of the stabilized product is one measurement:
 | `missing_unit_ids` | which districts did not report |
 | `constituent_ids` | which districts did |
 | `late_reporting` | see the note in section 6 |
+| `suspected_defect` | empty, or the code of a suspected defect in the source tables that this cell contains (section 6); the value is as published |
 | `variable` | the raw variable name, for example `rice_area_ha` |
 
 ### Yield
@@ -211,6 +213,19 @@ The `year` column in this dataset is the harvest year, because that is when the 
 as a crop. So a Rabi crop from agricultural year 2012-13 appears here as year 2013. If you
 are comparing against a source that uses the agricultural start year, you will need to
 account for this, and the offset differs by season.
+
+`Whole Year` rows carry the first calendar year of their agricultural year, which is a
+sowing-year label rather than a harvest-year one: the source gives no season, so nothing
+better is known row by row. For a crop the tables file as `Whole Year` throughout
+(coconut, black pepper, cassava, banana, arecanut, cashew, garlic at 85% or more of planted
+area) the harvest falls mostly in the following calendar year, as it does for sugarcane
+whatever season label a state uses. A source that dates at harvest, as FAOSTAT documents
+it does, therefore labels those crops one year later than this record, and the paper's
+comparison meets them with FAOSTAT's next label, crop by crop (never row by row: a state
+switching between `Whole Year` and Kharif filing would otherwise double-count a year). For
+the mixed-season crops (onion, potato, ginger, chillies, tobacco, sweet potato, sesame) the
+comparison joins as published, and a user should expect their `Whole Year` rows to sit one
+year earlier than a harvest-dated source.
 
 ### Completeness
 
@@ -244,13 +259,25 @@ absent from 1997–2020 in this release. The workbook's Tur, Moong and Lentil ar
 the historical Arhar/Tur, Moong (Green Gram) and Masoor series by CPCv2 code and have no
 such gap.
 
-**Three source cells are known to be wrong, and are published here unchanged.** Odisha's
-Summer rice area for 2012-13 is inflated roughly 32 times, which puts national rice about
-19% above its neighbouring years. Madhya Pradesh's entire 2009-10 record — 16.23 million
-hectares across 38 crops and 1,517 rows — is filed under `Whole Year` instead of being
-split by season, so any season-filtered analysis loses that state for that year. Both are defects in the
-Ministry's published tables. The project's policy is to reproduce the source as published
-rather than correct it, so neither is currently marked in the data. Maharashtra's 2010-11 Rabi table carries, under the crop name "Small millets", a row in every district equal to 95--99% of that district's total Rabi area (4.48 Mha for the state against 0.01 Mha in the years around, 4.75 Mt of production): a total row filed as a crop. It multiplies national small-millets area by seven for that year and doubles Maharashtra's Rabi area.
+**Three source cells are suspected to be wrong, and are published here unchanged but
+flagged.** Odisha's Summer rice area for 2012-13 is inflated roughly 32 times while its
+production is not, which puts national rice area about 19% above its neighbouring years.
+Maharashtra's 2010-11 Rabi table carries, under the crop name "Small millets", a row in
+every district equal to 95--99% of that district's total Rabi area and production (4.48 Mha
+and 4.75 Mt for the state against about 0.01 Mha and 10 kt in the years around): a total row
+filed as a crop, which multiplies national small-millets area by seven for that year.
+Madhya Pradesh's 2009-10 record — 16.23 million hectares across 38 crops — is filed under
+`Whole Year` instead of being split by season, so any season-filtered analysis loses that
+state for that year and a harvest-year series carries its 2010 Rabi harvests at 2009; the
+values are right, their season label is not. All three are reproduced as published. The
+`suspected_defect` column names the cells they reach, by code (`odisha_2013_summer_rice_area`,
+`mh_2011_rabi_small_millets_total_row`, `mp_2009_whole_year_filing`; the last covers only the
+18 crops the state files seasonally in the neighbouring years, not the ones it always files
+as `Whole Year`), and a yield row carries the flag of the area or production it was computed
+from. Filter on it the way you filter on `late_reporting` if you want those cells out; the
+paper's national comparison does. The list is closed and short by design
+(`pipeline/suspected_defects.csv`): it names the defects large enough to show in a national
+series, and is not a quality audit of the record.
 
 **The earliest year is thinner than the rest.** 1997 has 42 crops and 444 stable groups
 against 470 later, and no Rabi or Summer rows (those belong to agricultural year 1996-97,
@@ -350,12 +377,17 @@ to what remains; `save_figure` prints the hidden names. Change `color`, `lw`,
 `ls`, `marker`, `ms`, `alpha` or `zorder` in the same place to restyle. The
 analysis is untouched by any of this: only the drawing call reads `LINES`.
 
-**Order between two notebooks.** `analysis/national_comparison.py` writes
-`out/cross_validation/national_comparison.csv` (one row per crop: offsets,
-correlations, groups, letters and the FAOSTAT year-label result) and the
-Supplement's FAOSTAT grids; `figures/fig10_national_table.py` draws the table
-figure from that CSV and stops with a message if it is missing. `make
-paper-stats` and `make notebooks` both run the analysis notebook first.
+**Order between three notebooks.** `figures/fig06_icrisat_comparison.py` writes
+`out/figures/fig06_icrisat/district_change_r_by_crop.csv` (the district-level
+agreement statistic of the table) and must run first; `analysis/national_comparison.py`
+reads it and writes `out/cross_validation/national_comparison.csv` (one row per
+crop: offsets, correlations, groups, letters and the FAOSTAT year-label result),
+the three LaTeX table bodies and the Supplement's FAOSTAT grids;
+`figures/fig10_national_table.py` draws the table figure from that CSV. Each
+stops with a message naming what to run if its input is missing. `make
+notebooks` runs them in that order; `make paper-stats` runs only the second and
+the macro script, so run the ICRISAT notebook (or `make notebooks`) before it
+after a change that touches the district statistic.
 
 ## 8. Checking that your run is correct
 

@@ -147,6 +147,11 @@ def compute_invariants() -> dict[str, dict]:
     stabilized = pd.read_csv(OUTPUT_DIR / "06_stabilized" / "stats_aggregated.csv",
                              low_memory=False)
     unmatched = pd.read_csv(OUTPUT_DIR / "04_matching" / "unmatched.csv")
+    # The release's suspected-defect flags (stage 06b): rows per code. Read from the
+    # tidy release file because that is where the column lives.
+    release_flags = pd.read_csv(OUTPUT_DIR / "06_stabilized" / "crop_stats_stabilized.csv",
+                                usecols=["suspected_defect"], low_memory=False)["suspected_defect"]
+    flagged_rows_by_code = release_flags.dropna().astype(str).str.split(";").explode().value_counts().to_dict()
 
     in_release_window = long_form["year"].between(RELEASE_START, RELEASE_END)
     in_analysis_window = long_form["year"].between(PUB_START, PUB_END)
@@ -279,6 +284,15 @@ def compute_invariants() -> dict[str, dict]:
                      "DEFINITIONAL, not agronomic -- see the 2023 season break note",
         },
     }
+    # The suspected-defect flags. The values behind them stay as published (the
+    # rice 2013 pin above guards that); these count the rows the flag reaches, so
+    # a change to pipeline/suspected_defects.csv or to the resolver shows up here.
+    for code in ("odisha_2013_summer_rice_area", "mh_2011_rabi_small_millets_total_row", "mp_2009_whole_year_filing"):
+        invariants[f"flagged_rows_{code}"] = {
+            "value": int(flagged_rows_by_code.get(code, 0)),
+            "means": f"the number of released rows stage 06b flags as {code} changed: the defect list "
+                     "(pipeline/suspected_defects.csv), the resolver, or the cells themselves moved",
+        }
     return invariants
 
 

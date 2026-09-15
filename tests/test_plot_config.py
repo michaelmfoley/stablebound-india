@@ -73,9 +73,12 @@ def test_handle_is_a_proxy_in_the_same_style():
     assert h.get_color() == "g" and h.get_linestyle() == "--" and h.get_label() == "Statehood (2000)"
 
 
-def test_comparison_ylim_ignores_hidden_series(ax):
-    ymax = pc.comparison_ylim(ax, np.array([1.0, 2.0]), None, np.array([5.0]))
-    assert ymax == 5.0 and ax.get_ylim() == (0.0, 5.5)
+def test_comparison_ylim_fits_the_data_with_a_margin_and_ignores_hidden_series(ax):
+    lo, hi = pc.comparison_ylim(ax, np.array([1.0, 2.0]), None, np.array([5.0]))
+    assert (lo, hi) == (1.0, 5.0)
+    assert ax.get_ylim() == pytest.approx((0.6, 5.4))       # 10% of the range (4.0) either side
+    pc.comparison_ylim(ax, np.array([0.01, 0.2]))          # 0.01 - 10% of 0.19 would be negative
+    assert ax.get_ylim()[0] == 0.0                          # the lower limit never goes below zero
 
 
 def test_scale_bar_follows_its_line_switch(ax):
