@@ -116,6 +116,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     constituents = stabilized.groupby("stable_id")["n_constituents"].max()
     n_merged_polygons = int((constituents > 1).sum())
     merged_median_constituents = int(constituents[constituents > 1].median())
+    merged_mean_constituents = round(float(constituents[constituents > 1].mean()), 1)
     area_rows = stabilized[stabilized["variable"].str.endswith("_area_ha")]
     share_points_single = int(round(100 * (area_rows["stable_id"].map(constituents) <= 1).mean()))
     stable_geojson = out / "06_stabilized" / f"stable_{BASE_YEAR}.geojson"
@@ -349,6 +350,8 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
          "stage 06: stable polygons with more than one constituent district"),
         ("MergedMedianConstituents", merged_median_constituents, "-",
          "stage 06: median constituents per merged stable polygon"),
+        ("MergedMeanConstituents", merged_mean_constituents, "-",
+         "stage 06: mean constituents per merged stable polygon (the like-for-like number against the adaptive meshes' mean)"),
         ("SharePointsSingleDistrict", share_points_single, "-",
          "stage 06: share of area data points (polygon-crop-years) in single-district stable polygons (%)"),
     ]
@@ -695,6 +698,13 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         for q, size in bp_rate["merged_group_mean_constituents"].items():
             quantities.append((f"AdaptiveGroupSizeQ{words[q]}", size, "-",
                                f"fig09: mean constituents per merged group, all crops, q={q}"))
+        # The like-for-like number for the text: the stable product reports a MEDIAN
+        # (MergedMedianConstituents), so the adaptive meshes report one too.
+        for q, size in bp_rate.get("merged_group_median_constituents", {}).items():
+            if size is not None:
+                value = int(size) if float(size).is_integer() else round(float(size), 1)
+                quantities.append((f"AdaptiveGroupMedianQ{words[q]}", value, "-",
+                                   f"fig09: median constituents per merged group, all crops, q={q}"))
 
     reported = []
     for macro, value, claimed, how in quantities:

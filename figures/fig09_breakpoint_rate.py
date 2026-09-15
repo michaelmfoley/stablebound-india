@@ -315,13 +315,15 @@ for crop in CROPS:
 PAIRED_Q = [0.3, 0.7]                                            # EDIT: thresholds to report
 _base = counts[counts.q == 0].set_index(['crop', 'adaptive_id'])[['n_breakpoints', 'n_years']]
 _rate = lambda g: float(g.n_breakpoints.sum() / g.n_years.sum())
-paired, identical_pct, group_size = {}, {}, {}
+paired, identical_pct, group_size, group_median = {}, {}, {}, {}
 print(f"{'crop':10s} {'q':>4s} {'singletons identical':>21s} {'merged groups':>14s} {'constituents@q0':>16s} {'change':>8s}")
 for q in PAIRED_Q:
     n_groups_all = n_cons_all = 0
+    sizes_all = []                                               # every merged group's member count, all crops
     for crop in CROPS:
         dq = counts[(counts.crop == crop) & (counts.q == q)]
         single, merged = dq[dq.n_members == 1], dq[dq.n_members > 1]
+        sizes_all.extend(int(n) for n in merged.n_members)
         b = _base.loc[crop]
         same = (b.reindex(single.adaptive_id).n_breakpoints.values == single.n_breakpoints.values).mean()
         members = merged.members_key.str.split(',').explode()
@@ -335,10 +337,15 @@ for q in PAIRED_Q:
         n_groups_all += len(merged); n_cons_all += len(cons)
         print(f"{crop:10s} {q:4.1f} {100 * same:20.0f}% {r_group:14.5f} {r_cons:16.5f} {100 * (r_group / r_cons - 1):+7.0f}%")
     group_size[str(q)] = round(n_cons_all / n_groups_all, 1)
+    # The median is the one to set against the stable product's median (group sizes
+    # run from two to over a dozen, so the mean sits above most groups).
+    group_median[str(q)] = float(pd.Series(sizes_all).median()) if sizes_all else None
 numbers['paired_same_territory'] = paired
 numbers['singleton_identical_pct'] = identical_pct
 numbers['merged_group_mean_constituents'] = group_size
+numbers['merged_group_median_constituents'] = group_median
 print('mean constituents per merged group, all crops:', group_size)
+print('median constituents per merged group, all crops:', group_median)
 
 numbers_path = OUT_DIR / 'fig09_breakpoint_rate_numbers.json'
 numbers_path.write_text(json.dumps(numbers, indent=2) + '\n')
