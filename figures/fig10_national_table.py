@@ -153,7 +153,7 @@ COLORS = {                                                            # EDIT
     "group":    "#EFEFEF",                                            # the group rows
     "none":     "white",                                              # crop names, dashes, conventions
 }
-LETTERS_KEEP_COLOUR = {"c", "d"}    # adjustments keep the colour; unit conventions (a, b) lose it; e sits on a dash
+LETTERS_KEEP_COLOUR = {"a", "c", "d"}    # documented adjustments keep the colour; b (coconut, matched by construction) loses it; e sits on a dash
 DASH = "–"           # printed when there is no series, or too few shared years
 MINUS = "−"          # a typographic minus, so "−20%" does not read as a hyphen
 

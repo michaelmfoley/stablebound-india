@@ -392,6 +392,14 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             ("FaoLabelMinR", test.get("min_r", ""), "-",
              "national comparison: the composed correlation a label finding must reach"),
         ]
+        # The unit conversions on the FAOSTAT axis (letters a and b of the table).
+        units = national.get("faostat_unit_factors", {})
+        quantities += [
+            ("RiceMillingRate", units.get("rice_milling_rate", ""), "-",
+             "national comparison: FAO's paddy-to-milled rice rate; our milled rice is divided by it to meet FAOSTAT's paddy"),
+            ("CoconutNutsPerTonneFao", f"{int(units['coconut_nuts_per_t_faostat']):,}" if units else "", "-",
+             "national comparison: nuts per tonne implied by FAOSTAT's in-shell coconut tonnage; our nut count is reconverted at it"),
+        ]
 
         # FAOSTAT's millet item against our three millets summed (the table's letter c).
         ms = national["millet_sum_vs_faostat_pct"]

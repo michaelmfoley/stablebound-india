@@ -207,12 +207,20 @@ BINS = {                    # the table's cell colours: (agree, partial) edges; 
 COLOUR_HEX = {"agree": "DDEFD9", "partial": "F7DFA4", "disagree": "F2A99F"}   # the LaTeX \definecolor tints
 
 # --- Adjusted and convention cells -----------------------------------------------
+RICE_MILLING_RATE = 0.67        # FAO's paddy-to-milled rice extraction rate (about 66.6%); DES reports milled rice, FAOSTAT paddy
+COCONUT_NUTS_PER_T = 5000       # the record's own conversion of nut counts to tonnes (pipeline/_standardize.py)
+COCONUT_NUTS_PER_T_FAO = 1400   # the factor FAOSTAT's in-shell tonnage implies for India (median over 1998-2022 of our nuts / its tonnes:
+                                #   1367, drifting between about 840 and 1770 by year); an inferred factor, so the offset is matched by construction
+FAOSTAT_UNIT_FACTORS = {        # crop -> our production multiplied by this before it meets FAOSTAT (production only)
+    "rice": 1 / RICE_MILLING_RATE,                         # milled rice -> paddy
+    "coconut": COCONUT_NUTS_PER_T / COCONUT_NUTS_PER_T_FAO,   # tonnes at 5000 nuts/t -> tonnes at 1400 nuts/t
+}
 MILLETS = ["bajra", "ragi", "small_millets"]   # FAOSTAT's single "Millet" item pools these; compared with their sum
 MILLET_ROW = "bajra"                            # the table row whose FAOSTAT cells carry the summed comparison
 GUR_FACTOR = 10                                 # ICRISAT reports sugarcane production as gur (jaggery), about a tenth of cane
 LETTERS = {                                     # (reference, crop, measure) -> letter; the caption spells them out
-    ("FAOSTAT", "rice", "prod"): "a",           # DES reports milled rice, FAOSTAT paddy (unit convention: no colour)
-    ("FAOSTAT", "coconut", "prod"): "b",        # nut counts at 5000 per tonne here, fresh weight in FAOSTAT (no colour)
+    ("FAOSTAT", "rice", "prod"): "a",           # milled rice converted to paddy at FAO's rate (adjustment: colour kept)
+    ("FAOSTAT", "coconut", "prod"): "b",        # nut counts reconverted at the factor FAOSTAT implies (matched by construction: no colour)
     ("FAOSTAT", "bajra", "area"): "c",          # our three millets summed against FAOSTAT's millet item (adjustment: colour kept)
     ("FAOSTAT", "bajra", "prod"): "c",
     ("FAOSTAT", "bajra", "r"): "c",             # the year-to-year r of production is of the summed millets too
@@ -223,10 +231,12 @@ LETTERS = {                                     # (reference, crop, measure) -> 
     ("ICRISAT", "potato", "r"): "e",            # so the production correlation has nothing to meet either
     ("ICRISAT", "onion", "r"): "e",
 }
-LETTERS_KEEP_COLOUR = {"c", "d"}                # adjustments keep their colour; unit conventions (a, b) do not
+LETTERS_KEEP_COLOUR = {"a", "c", "d"}           # documented adjustments keep their colour; b is matched by construction and does not
 LETTER_TEXT = {
-    "a": "DES reports milled rice, FAOSTAT paddy",
-    "b": "nut counts converted at 5000 nuts per tonne here, fresh weight in FAOSTAT",
+    "a": f"DES reports milled rice, FAOSTAT paddy; our production is divided by FAO's milling rate of {RICE_MILLING_RATE}",
+    "b": f"coconut is counted in nuts here and converted at {COCONUT_NUTS_PER_T} per tonne; FAOSTAT reports in-shell weight, "
+         f"which implies about {COCONUT_NUTS_PER_T_FAO} nuts per tonne, and this cell reconverts at that factor, so its offset "
+         "is matched by construction and only its year-to-year variation is informative",
     "c": "FAOSTAT's single millet item pools pearl, finger and small millets; these cells compare our three summed",
     "d": f"ICRISAT reports sugarcane as gur (jaggery); this cell compares its production multiplied by {GUR_FACTOR}; "
          "the cane-to-gur ratio the two records imply varies by year, so the correlation carries that noise",
@@ -247,7 +257,9 @@ GRID_PANEL_H = 1.15                             # inches per row of panels      
 SCALE_BAR = dict(frac=0.10, loc="right strip")  # the grey bar: 10% of our national mean over ICRISAT_YEARS, in an empty strip right of the data
 STRIP_YEARS = 4                                 # the empty years added right of the data for the bar
 LEGEND_LOC = "outside upper center"             # one legend above the grid
+NOTES_LOC = "outside lower center"              # the panel-title marks, as footnotes under the grid
 DAGGER = "†"                               # panel-title mark: FAOSTAT's label a year later than ours, from the year after the mark
+C_MOVED = "#E69F00"                        # amber (Okabe-Ito): FAOSTAT on this record's year; not a role colour of the other figures
 LINES = {                                       # one switch per drawn series: LINES['faostat_moved'].show = False hides it everywhere
     "ours":            pc.Line("this record", color=pc.C_OURS, lw=pc.LINE_OURS, zorder=5),
     "excluded":        pc.Line("left out (suspected defect)", color=pc.C_OURS, marker="o",
@@ -255,8 +267,8 @@ LINES = {                                       # one switch per drawn series: L
                                extra={"markerfacecolor": "white", "markeredgewidth": 0.8}),
     "faostat":         pc.Line("FAOSTAT, year as published", color=pc.C_REF2, marker="s", ms=pc.MARKER_REF - 0.5,
                                lw=pc.LINE_REF, zorder=3),
-    "faostat_moved":   pc.Line("FAOSTAT on this record's year († crops)", color=pc.C_REF2,
-                               ls=(0, (2, 1.2)), lw=pc.LINE_REF + 0.2, zorder=7),   # above ours: where it fits, it shows on the black line
+    "faostat_moved":   pc.Line("FAOSTAT on this record's year († crops)", color=C_MOVED,
+                               ls=(0, (2, 1.2)), lw=pc.LINE_REF + 0.4, zorder=7),   # above ours: where it fits, it shows on the black line
     "scale":           pc.Line(None, color=pc.C_SEAM),                                   # the 10% bar; frac/loc in SCALE_BAR
 }
 pc.lines_table(LINES)
@@ -433,11 +445,15 @@ def reference_series(reference, crop, measure):
 def our_series_for(reference, crop, measure):
     """Our series on the reference's axis: agricultural year for ICRISAT; for FAOSTAT
     the harvest year, moved one label later for the crops joined to the next label.
-    FAOSTAT's millet item is met with our three millets summed."""
+    FAOSTAT's millet item is met with our three millets summed; rice and coconut
+    production are converted to FAOSTAT's units (FAOSTAT_UNIT_FACTORS)."""
     axis = "agricultural" if reference == "ICRISAT" else "faostat"
     if reference == "FAOSTAT" and crop == MILLET_ROW:
         return pd.concat([our_series(m, axis, measure) for m in MILLETS], axis=1).sum(axis=1, min_count=1)
-    return our_series(crop, axis, measure)
+    series = our_series(crop, axis, measure)
+    if reference == "FAOSTAT" and measure == "prod" and crop in FAOSTAT_UNIT_FACTORS:
+        series = series * FAOSTAT_UNIT_FACTORS[crop]                # rice to paddy, coconut to FAOSTAT's nut weight
+    return series
 
 
 def axis_of(reference):
@@ -815,6 +831,8 @@ summary = {
     "colour_hex": COLOUR_HEX,
     "letters": LETTER_TEXT,
     "letters_keep_colour": sorted(LETTERS_KEEP_COLOUR),
+    "faostat_unit_factors": {"rice_milling_rate": RICE_MILLING_RATE, "coconut_nuts_per_t_record": COCONUT_NUTS_PER_T,
+                             "coconut_nuts_per_t_faostat": COCONUT_NUTS_PER_T_FAO},
     "suspected_defects": DEFECT_CLASS.to_dict(),
     "season_label_materiality": SEASON_LABEL_MATERIALITY,
     "excluded_years": excluded_by_crop,
@@ -1052,13 +1070,15 @@ def plot_faostat_grid(measure, name, ylabel, scale=1e6):
         ax.set_xlim(FAOSTAT_YEARS[0] - 0.5, FAOSTAT_YEARS[1] + 0.5 + STRIP_YEARS)   # the strip holds the bar
         pc.discrepancy_scale_bar(ax, level, line=LINES["scale"], **SCALE_BAR)
         ax.xaxis.set_major_locator(MaxNLocator(integer=True, nbins=4))
+    # The drawn series in one row above the grid; the panel-title marks as footnote
+    # lines below it (blank handles, no handle space), where constrained layout
+    # reserves room for a second outside legend.
+    pc.figure_legend(fig, axes.values(), LINES, loc=LEGEND_LOC, ncol=4)
+    notes = ([f"{DAGGER} FAOSTAT's label one year later than this record's from the year in the title; "
+              f"{DAGGER} alone: throughout"] if mark else []) + [
+        f"{JOINED_MARK} met with FAOSTAT's next label.  Pearl millet: three millets summed."]
     blank = pc.Line(None).handle(ls="none")
-    note = ([(blank, f"{DAGGER} FAOSTAT's label one year later, from the year shown"),
-             (blank, f"{DAGGER} with no year: throughout")] if mark else []) + [
-        (blank, f"{JOINED_MARK} met with FAOSTAT's next label"),
-        (blank, "pearl millet: three millets summed"),
-    ]
-    pc.figure_legend(fig, axes.values(), LINES, extra=note, loc=LEGEND_LOC, ncol=2)
+    fig.legend([blank] * len(notes), notes, loc=NOTES_LOC, ncol=1, handlelength=0, handletextpad=0)
     pc.save_figure(fig, name, fig_dir=OUT_FIG, lines=LINES)          # PDF + PNG, plus the manuscript copy
     plt.show()
 
