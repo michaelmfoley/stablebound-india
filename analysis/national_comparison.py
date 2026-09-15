@@ -1019,10 +1019,17 @@ for path in (TABLE_CSV, TABLE_JSON, TABLE_TEX, SHIFT_TABLE_TEX, DISTRICT_TABLE_T
 # One panel per FAOSTAT crop: this record (black) against FAOSTAT at the year it
 # publishes (green squares), joined as the table joins them (the crops in
 # `faostat_next_label_crops` one label later, marked ‡ in the title). On the
-# daggered crops, a dashed line in FAOSTAT's colour draws FAOSTAT on this
-# record's year from the change year the label test found (the year after the
-# dagger; a dagger alone means throughout): where it sits on the black line, the
-# two records differ only in the year. A year the statistics leave out (a suspected
+# daggered crops, a dashed amber line draws FAOSTAT on this record's year from
+# the change year T the label test found (the year after the dagger; a dagger
+# alone means throughout): where it sits on the black line, the two records
+# differ only in the year. **How that line starts.** Its first point is
+# FAOSTAT's published value at T-1, the last year on which the two labellings
+# agree, and every point from T on is FAOSTAT's value for the following year
+# (FAOSTAT's Y+1 drawn at Y). The first segment, from FAOSTAT's T-1 to its T+1,
+# is therefore the seam between the two labellings: it spans two FAOSTAT years,
+# and it is the same seam change the label test scores at T. So the amber line
+# always begins on a green square, by construction, and is a moved series only
+# from its second point. A year the statistics leave out (a suspected
 # defect) is drawn as an open circle off the line; a yield leaves out the years
 # its area or its production leaves out. The pearl millet panel draws our three
 # millets summed, as the table does; the yield grid divides national production
@@ -1061,8 +1068,11 @@ def plot_faostat_grid(measure, name, ylabel, scale=1e6):
         if len(ref):
             drawn.append(LINES["faostat"].plot(ax, ref.index, ref.values / scale))
         if crop in change_year and len(ref):                        # only where the finding stands
+            # The composed series from T-1: its first point is FAOSTAT's published value
+            # at T-1 (a green square), the rest FAOSTAT's Y+1 at Y. The first segment is
+            # the seam between the labellings (see the markdown above): documented, deliberate.
             moved = composed(reference_series("FAOSTAT", crop, measure), change_year[crop])
-            moved = moved[moved.index.to_series().between(change_year[crop] - 1, FAOSTAT_YEARS[1])]   # from the last shared point
+            moved = moved[moved.index.to_series().between(change_year[crop] - 1, FAOSTAT_YEARS[1])]
             LINES["faostat_moved"].plot(ax, moved.index, moved.values / scale)   # not in `drawn`: the axis fits the published series
         ours = our_series_for("FAOSTAT", crop, measure)
         ours = ours[ours.index.to_series().between(*FAOSTAT_YEARS)]
