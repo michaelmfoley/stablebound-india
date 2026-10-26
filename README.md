@@ -347,7 +347,14 @@ on **99.29%** of matched area cells, but UPAG publishes 30 crops to our 50 and t
 to our six. The one systematic disagreement that survives like-for-like comparison is a
 decade-long difference in moong (green gram) in the northwest. This release stays on the
 older tables; that report is the input to a version 2.0 migration decision, and
-`pipeline/02c_merge_upag.py` (not wired into the build) is where that work would start.
+`pipeline/02c_merge_upag.py` (not part of `make all`) is where that work would start.
+
+One side product already uses it. `make kharif-product` builds a Kharif-only statistics
+file on the 1997 stable boundary, with Kharif, Autumn and Winter summed per district
+before aggregation and UPAG's 2023-24 and 2024-25 Kharif rows appended, into
+`out/products/kharif_1997/` with its own README, a cross-check against UPAG and a zip.
+It runs in its own build tree (`out/kharif_build/`) and leaves the shipped outputs and
+`make fingerprint` untouched; see the docstring of `pipeline/10_kharif_product.py`.
 
 ## Figures
 
@@ -377,6 +384,12 @@ The stable boundary itself is drawn by `figures/fig11_stable_boundary_map.py`
 (`StableBoundaryMap.{png,pdf}`): one map of the present-day districts at the reference
 shapefile's resolution, the districts the 1997 grouping unites tinted and the 1997 stable
 boundary overdrawn; the counts go to `fig11_numbers.json` for the caption.
+
+One state close up, `figures/fig13_rajasthan_merge_schematic.py`
+(`StableBoundaryRajasthan.{png,pdf}`): Rajasthan's present-day districts beside its 1997
+stable polygons, a few groups filled in the same colour on both panels so a reader sees
+which districts the stable boundary unites and into what. The state and the highlighted
+groups are parameters; the counts go to `fig13_numbers.json`.
 
 ## Data
 

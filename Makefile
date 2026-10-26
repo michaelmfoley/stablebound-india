@@ -33,7 +33,7 @@ OUT     ?= out
 PREP    := $(OUT)/05_model_inputs
 AGG     := $(OUT)/06_stabilized
 
-.PHONY: all figures all-from-raw verify check-geometry viewer pages notebooks misattribution paper-stats fingerprint fingerprint-capture clean clean-raw help data-root figures-check fonts
+.PHONY: all figures all-from-raw verify check-geometry viewer pages notebooks misattribution paper-stats fingerprint fingerprint-capture clean clean-raw help data-root figures-check fonts kharif-product clean-kharif
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -193,6 +193,19 @@ verify: check-geometry fingerprint ## re-run every stage's diff against its refe
 	$(PY)     pipeline/06_harmonize.py --prepared $(PREP) --out-dir $(AGG) --compare
 	$(PY)     pipeline/06b_release_format.py --agg-dir $(AGG) --lookup $(PREP)/crop_lookup.csv
 	$(PY)     pipeline/09_check_geometry_ids.py --out-dir $(OUT)/09_geometry_ids
+
+## --- side products -----------------------------------------------------------
+
+# A Kharif-only stabilized product (1997 base year) extended with UPAG's 2023-24 and
+# 2024-25 Kharif rows, for a collaborator. Builds into out/kharif_build/ with its own
+# manifest and writes out/products/kharif_1997/ plus a zip; the shipped out/ tree is
+# untouched, so `make fingerprint` still holds. See pipeline/10_kharif_product.py.
+kharif-product: $(OUT)/03_admin_snapshots.csv ## Kharif-only 1997-base product with UPAG years -> out/products/kharif_1997
+	$(PY) pipeline/10_kharif_product.py
+
+clean-kharif: ## remove the Kharif product's build tree and outputs
+	rm -rf $(OUT)/kharif_build $(OUT)/products/kharif_1997 $(OUT)/products/kharif_1997.zip \
+	       $(OUT)/products/kharif_1997_lean $(OUT)/products/kharif_1997_lean.zip
 
 clean: ## remove derived outputs, keeping the expensive raw parse
 	rm -rf $(PREP) $(AGG) $(OUT)/03_admin_snapshots.csv $(OUT)/04_crop_stats_with_ids.csv $(OUT)/02b_crop_stats_coded.csv \

@@ -1,0 +1,51 @@
+state,upag_name,record_name,kind,note
+Andhra Pradesh,Ananthapuramu,Anantapur (AP),spelling,UPAG uses the Telugu form for every year
+Andhra Pradesh,Ntr,NT Rama Rao (AP),new_district,split from Krishna in 2022; lineage name is NT Rama Rao
+Assam,Kamrup Metro,Kamrup Metropolitan (AS),spelling,
+Assam,Sribhumi,Karimganj (AS),rename,Karimganj renamed Sribhumi in November 2024; UPAG applies the new name to every year
+Bihar,Kaimur (Bhabua),Kaimur (BR),spelling,
+Chhattisgarh,Balodabazar-Bhatapara,Baloda Bazar (CG),spelling,
+Chhattisgarh,Dakshin Bastar Dantewada,Dantewada (CG),spelling,
+Chhattisgarh,Kabeerdham,Kabirdham (CG),spelling,
+Chhattisgarh,Khairagarh-Chhuikhadan-Gandai,Khairagarh-Chhuikhadan-Gandai (CG),new_district,split from Rajnandgaon in 2022; snapshot name
+Chhattisgarh,Korea,Koriya (CG),spelling,
+Chhattisgarh,Uttar Bastar Kanker,Kanker (CG),spelling,
+Gujarat,Chhotaudepur,Chhota Udaipur (GJ),spelling,
+Haryana,Gurugram,Gurgaon (HR),rename,
+Jharkhand,East Singhbum,Purba Singhbhum (JH),spelling,UPAG misspells Singhbhum
+Jharkhand,West Singhbhum,Paschim Singhbhum (JH),spelling,
+Karnataka,Bengaluru South,Ramanagara (KA),rename,Ramanagara renamed Bengaluru South in 2024; UPAG applies the new name to every year and has no Ramanagara row
+Karnataka,Mysuru,Mysore (KA),rename,
+Karnataka,Vijayapura,Bijapur (KA),rename,
+Ladakh,Leh Ladakh,Leh (LA),spelling,
+Madhya Pradesh,Khandwa (East Nimar),Khandwa (MP),spelling,
+Madhya Pradesh,Khargone (West Nimar),Khargone (MP),spelling,
+Madhya Pradesh,Maihar,Maihar (MP),new_district,split from Satna in 2023; snapshot name
+Madhya Pradesh,Mauganj,Mauganj (MP),new_district,split from Rewa in 2023; snapshot name
+Madhya Pradesh,Narmadapuram,Hoshangabad (MP),rename,Hoshangabad renamed Narmadapuram in 2022; the record keeps Hoshangabad
+Madhya Pradesh,Narsimhapur,Narsinghpur (MP),spelling,
+Madhya Pradesh,Pandhurna,Pandhurna (MP),new_district,split from Chhindwara in 2023; snapshot name
+Maharashtra,Ahilyanagar,Ahmednagar (MH),rename,renamed 2024; UPAG applies the new name to every year
+Maharashtra,Chhatrapati Sambhajinagar,Aurangabad (MH),rename,renamed 2023; UPAG applies the new name to every year
+Maharashtra,Dharashiv,Osmanabad (MH),rename,renamed 2023; UPAG applies the new name to every year
+Meghalaya,Eastern West Khasi Hills,Eastern West Khasi Hills (ML),new_district,split from West Khasi Hills in 2021; snapshot name
+Mizoram,Siaha,Saiha (MZ),spelling,
+Odisha,Deogarh,Debagarh (OD),spelling,
+Odisha,Keonjhar,Kendujhar (OD),spelling,
+Odisha,Sonepur,Subarnapur (OD),rename,
+Punjab,Ferozepur,Firozpur (PB),spelling,
+Punjab,S.A.S Nagar,Sahibzada Ajit Singh Nagar (PB),spelling,
+Rajasthan,Balotra,Balotra (RJ),new_district,split from Barmer in 2023; snapshot name
+Rajasthan,Beawar,Beawar (RJ),new_district,carved from Ajmer Pali and Nagaur in 2023; snapshot name
+Rajasthan,Deeg,Deeg (RJ),new_district,split from Bharatpur in 2023; snapshot name
+Rajasthan,Didwana-Kuchaman,Didwana-Kuchaman (RJ),new_district,split from Nagaur in 2023; snapshot name
+Rajasthan,Ganganagar,Sri Ganganagar (RJ),spelling,
+Rajasthan,Khairthal-Tijara,Khairthal-Tijara (RJ),new_district,split from Alwar in 2023; snapshot name
+Rajasthan,Kotputli-Behror,Kotputli-Behror (RJ),new_district,carved from Alwar and Jaipur in 2023; snapshot name
+Rajasthan,Phalodi,Phalodi (RJ),new_district,split from Jodhpur in 2023; snapshot name
+Rajasthan,Salumbar,Salumbar (RJ),new_district,split from Udaipur in 2023; snapshot name
+Tamil Nadu,The Nilgiris,Nilgiris (TN),spelling,
+Uttar Pradesh,Kheri,Lakhimpur Kheri (UP),spelling,
+West Bengal,Cooch Behar,Koch Bihar (WB),spelling,
+West Bengal,North 24 Parganas,North Twenty-Four Paraganas (WB),spelling,
+West Bengal,South 24 Parganas,South Twenty-Four Paraganas (WB),spelling,

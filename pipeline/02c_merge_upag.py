@@ -1,9 +1,20 @@
 """Stage 02c — extend the record past the analysis window using the UPAG portal.
 
-**NOT WIRED INTO THE BUILD.** No Makefile target runs this stage and the released
-dataset does not contain UPAG rows. It is kept as the starting point for a
-UPAG-based version 2.0 of the dataset; see README.md, "Looking ahead: the UPAG
-portal", and UPAG_PORTAL_COMPARISON.md for the comparison it rests on.
+**NOT PART OF `make all`.** The released dataset does not contain UPAG rows. The
+one build that runs this stage is `make kharif-product` (pipeline/10_kharif_product.py),
+a Kharif-only side product that extends past the release window; it runs into its
+own out-dir and manifest. See README.md, "Looking ahead: the UPAG portal", and
+UPAG_PORTAL_COMPARISON.md for the comparison this stage rests on.
+
+District names are resolved in three steps, in order: the hand-checked alias table
+``pipeline/upag_district_aliases.csv`` (UPAG spelling -> the record's spelling, or the
+snapshot's for a district created after the record's last name for it), then an exact
+match against the names already in the record or in the admin snapshots (2021 on),
+then a fuzzy match at ``FUZZY_DISTRICT``. Anything still unresolved is dropped and
+listed with its Kharif area, because adding it under a new spelling would double-count
+a district we already have. UPAG applies a district's *current* name to every year it
+publishes (``Ahilyanagar`` for 2013-14 onward), so the alias table is a plain name map
+with no year logic.
 
 The Ministry has moved publication to the Unified Portal for Agricultural Statistics.
 Our analysis establishes that the DES and UPAG sources agree where they overlap -- 99.29%
@@ -75,6 +86,21 @@ CROP_ALIASES = {
     "tur": "Arhar/Tur", "moong": "Moong(Green Gram)", "lentil": "Masoor",
 }
 
+#: UPAG crops the record has never carried and the CPCv2 crosswalk has no code for.
+#: Stage 02b refuses to run on an uncoded crop, and a series that begins in 2023 for
+#: a crop absent from 1997-2022 is not worth a crosswalk edit. Dropped with a note.
+DROP_CROPS = {"Sunflower"}
+#: (crop, season) pairs the crosswalk cannot code: `Other Pulses` carries one CPCv2
+#: code per season and has none for Summer, which the record never filed it under.
+DROP_CROP_SEASONS = {("Other Pulses", "Summer")}
+
+#: The hand-checked UPAG -> record district name table. See the module docstring.
+ALIASES_DEFAULT = Path(__file__).resolve().parent / "upag_district_aliases.csv"
+
+#: Snapshot names are admitted to the lookup from this year on: a district created
+#: after the record's last spelling for it has no name in the record to match.
+SNAPSHOT_NAMES_FROM = 2021
+
 
 def norm(s: object) -> str:
     t = re.sub(r"\s*\([A-Z]{2}\)\s*$", "", str(s).strip())
@@ -99,21 +125,56 @@ def load_upag(folder: Path) -> pd.DataFrame:
     u["value"] = pd.to_numeric(u["value"], errors="coerce")
     u = u[u["value"].notna()]
     u = u[~u["Crop"].isin(AGG_CROPS) & ~u["Season"].isin(AGG_SEASONS)]
+    dropped = u["Crop"].isin(DROP_CROPS)
+    if dropped.any():
+        print(f"  dropping {sorted(u.loc[dropped, 'Crop'].unique())}: "
+              f"{int(dropped.sum()):,} values; no CPCv2 code and no 1997-2022 series")
+        u = u[~dropped]
+    pair = pd.Series(list(zip(u["Crop"], u["Season"])), index=u.index)
+    dropped = pair.isin(DROP_CROP_SEASONS)
+    if dropped.any():
+        print(f"  dropping {sorted(set(pair[dropped]))}: {int(dropped.sum()):,} values; "
+              f"the crosswalk has no code for that crop in that season")
+        u = u[~dropped]
     u["Source Year"] = u["agyear"].str.replace(r"^(\d{4})-(\d{2})$", r"\1-\2", regex=True)
     u["ag_start"] = u["agyear"].str.slice(0, 4).astype(int)
     return u
 
 
-def district_lookup(existing: pd.DataFrame) -> dict[tuple[str, str], str]:
-    """(normalised state, normalised district) -> the existing tables' `Admin 2`.
+def district_lookup(existing: pd.DataFrame,
+                    snapshots: pd.DataFrame | None = None) -> dict[tuple[str, str], str]:
+    """(normalised state, normalised district) -> the `Admin 2` spelling to emit.
 
     Learned from the data rather than hardcoded, because the historical tables
-    suffix the state (``Amritsar (PB)``) and UPAG does not. Anything UPAG has that
-    the tables never mention keeps its bare name and is reported; stage 04 will list
-    it as unmatched, which is the right place for it to surface.
+    suffix the state (``Amritsar (PB)``) and UPAG does not. The record's own
+    spellings come first; a snapshot name (``SNAPSHOT_NAMES_FROM`` on) is added only
+    where the record has none, with the state suffix stage 04 expects, so a district
+    created after the record's last spelling for it can still be matched.
     """
     e = existing[["Admin 1", "Admin 2"]].dropna().drop_duplicates()
-    return {(norm(a1), norm(a2)): a2 for a1, a2 in zip(e["Admin 1"], e["Admin 2"])}
+    lookup = {(norm(a1), norm(a2)): a2 for a1, a2 in zip(e["Admin 1"], e["Admin 2"])}
+    if snapshots is not None:
+        from _des_workbook import ABBR_MAP
+        recent = snapshots.loc[snapshots["YEAR"] >= SNAPSHOT_NAMES_FROM,
+                               ["ADM1_NAME", "ADM2_NAME"]].dropna().drop_duplicates()
+        n_added = 0
+        for a1, a2 in zip(recent["ADM1_NAME"], recent["ADM2_NAME"]):
+            key = (norm(a1), norm(a2))
+            if key not in lookup:
+                lookup[key] = f"{a2} {ABBR_MAP.get(a1, '')}".strip()
+                n_added += 1
+        print(f"  district lookup: {len(e):,} record names + {n_added:,} snapshot names "
+              f"({SNAPSHOT_NAMES_FROM} on) the record does not carry")
+    return lookup
+
+
+def load_aliases(path: Path) -> dict[tuple[str, str], str]:
+    """The alias table as (normalised state, normalised UPAG name) -> record name."""
+    if not path.exists():
+        print(f"  no alias table at {path}; relying on exact and fuzzy matching only")
+        return {}
+    a = pd.read_csv(path, dtype=str).fillna("")
+    return {(norm(s), norm(u)): r for s, u, r in zip(a["state"], a["upag_name"], a["record_name"])}
 
 
 def state_lookup(existing: pd.DataFrame) -> dict[str, str]:
@@ -121,8 +182,11 @@ def state_lookup(existing: pd.DataFrame) -> dict[str, str]:
     return {norm(a): a for a in e}
 
 
-def to_house_schema(u: pd.DataFrame, existing: pd.DataFrame, min_year: int):
+def to_house_schema(u: pd.DataFrame, existing: pd.DataFrame, min_year: int,
+                    aliases: dict[tuple[str, str], str] | None = None,
+                    snapshots: pd.DataFrame | None = None):
     """Map UPAG's wide melt onto the columns the rest of the pipeline expects."""
+    aliases = aliases or {}
     wide = (u.pivot_table(index=["State", "District", "Crop", "Season",
                                  "Source Year", "ag_start"],
                           columns="metric", values="value", aggfunc="sum")
@@ -144,7 +208,7 @@ def to_house_schema(u: pd.DataFrame, existing: pd.DataFrame, min_year: int):
     print(f"  {n_before:,} UPAG cells -> {len(wide):,} at or after {min_year} "
           f"(the analysis window is protected)")
 
-    dl, sl = district_lookup(existing), state_lookup(existing)
+    dl, sl = district_lookup(existing, snapshots), state_lookup(existing)
     key = list(zip(wide["State"].map(norm), wide["District"].map(norm)))
 
     # A district that cannot be matched to one we already know is DROPPED, not
@@ -158,7 +222,12 @@ def to_house_schema(u: pd.DataFrame, existing: pd.DataFrame, min_year: int):
         by_state.setdefault(st_n, []).append(d_n)
     from difflib import SequenceMatcher
     resolved, unresolved = {}, {}
+    n_aliased = 0
     for st_n, d_n in set(key):
+        if (st_n, d_n) in aliases:
+            resolved[(st_n, d_n)] = aliases[(st_n, d_n)]
+            n_aliased += 1
+            continue
         if (st_n, d_n) in dl:
             resolved[(st_n, d_n)] = dl[(st_n, d_n)]
             continue
@@ -174,13 +243,19 @@ def to_house_schema(u: pd.DataFrame, existing: pd.DataFrame, min_year: int):
 
     keep = [k in resolved for k in key]
     n_drop = len(keep) - sum(keep)
+    print(f"  {n_aliased} district names resolved through the alias table")
     if n_drop:
-        ex = sorted(f"{d} ({s})" for s, d in list(unresolved)[:6])
         print(f"  dropping {n_drop:,} rows on {len(unresolved)} districts that could not "
-              f"be matched to a district already in the record")
-        print(f"    e.g. {ex}")
+              f"be matched to a district in the record or the snapshots")
         print("    (unmatched districts are DROPPED rather than added, to avoid "
-              "double-counting a district we already have under another spelling)")
+              "double-counting a district we already have under another spelling;\n"
+              "     add them to pipeline/upag_district_aliases.csv)")
+        with_key = wide.assign(_k=key)
+        kharif_area = (with_key[with_key["Season"] == "Kharif"]
+                       .groupby("_k")["Area"].sum())
+        for (s, d), (best, score) in sorted(unresolved.items()):
+            print(f"    {d} ({s}): best candidate {best!r} at {score:.2f}; "
+                  f"Kharif area {kharif_area.get((s, d), 0.0):,.0f} ha over the admitted years")
     wide = wide.loc[keep].copy()
     key = [k for k, ok in zip(key, keep) if ok]
     wide["Admin 2"] = [resolved[k] for k in key]
@@ -291,6 +366,12 @@ def main() -> int:
                          "default: UPAG's Kharif includes Autumn and Winter, which "
                          "no source reports separately from 2023, so the historical "
                          "Kharif is the incomplete one in the extension years.")
+    ap.add_argument("--snapshots", default="out/03_admin_snapshots.csv",
+                    help="stage 03 admin snapshots; their names from "
+                         f"{SNAPSHOT_NAMES_FROM} on are admitted to the district lookup. "
+                         "Skipped with a note if the file is absent.")
+    ap.add_argument("--aliases", default=str(ALIASES_DEFAULT),
+                    help="UPAG -> record district name table")
     ap.add_argument("--report-only", action="store_true")
     args = ap.parse_args()
     if not args.report_only:
@@ -324,7 +405,14 @@ def main() -> int:
               f"({n_all - len(u):,} of {n_all:,} melted values)")
         print("    UPAG's 2024-25 is missing 5 states (7.2% of production) and 2.6% of")
         print("    its cells exceed 10x the previous year. Include with --max-ag-year 2024.")
-    new = to_house_schema(u, existing, args.min_year)
+    snapshots_path = Path(args.snapshots)
+    if snapshots_path.exists():
+        snapshots = pd.read_csv(snapshots_path, usecols=["YEAR", "ADM1_NAME", "ADM2_NAME"])
+    else:
+        print(f"  no snapshots at {snapshots_path}; district lookup from the record only")
+        snapshots = None
+    new = to_house_schema(u, existing, args.min_year,
+                          aliases=load_aliases(Path(args.aliases)), snapshots=snapshots)
 
     # ---- which source wins a shared cell ---------------------------------
     #

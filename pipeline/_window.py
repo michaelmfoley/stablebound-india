@@ -50,6 +50,12 @@ Why the current values:
   and Winter folded into Kharif) would put a definitional +42% step in every
   Kharif series. Publishing them would need a seam explanation in the paper and a
   flag column in the product; leaving them out needs neither.
+
+  One side product deliberately crosses that line: ``pipeline/10_kharif_product.py``
+  (``make kharif-product``) folds Kharif, Autumn and Winter into one Kharif series
+  and appends UPAG's 2023-24 and 2024-25 Kharif, with the seam explanation and the
+  source column that this note says such a product needs. It builds into its own
+  tree and does not change anything that ships.
 """
 
 from __future__ import annotations

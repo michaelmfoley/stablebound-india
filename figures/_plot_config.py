@@ -155,6 +155,8 @@ PAPER_FIGURES = {
     "fig11_stable_boundary_map":         ("StableBoundaryMap", W_MID),     # placed at 0.7 of the text width
     # Data points and polygons for every base year (figures/fig12_base_year_tradeoff.py)
     "fig12_base_year_tradeoff":          ("BaseYearTradeoff", W_MID),
+    # One state close up: present-day districts beside the stable polygons that unite them (figures/fig13_rajasthan_merge_schematic.py)
+    "fig13_rajasthan_merge_schematic":   ("StableBoundaryRajasthan", W_MID),
 }
 
 #: Where figures land: out/figures under the repo root.
