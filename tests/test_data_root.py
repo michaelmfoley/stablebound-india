@@ -17,7 +17,6 @@ import _paths  # noqa: E402
 def sandbox(monkeypatch, tmp_path):
     """No env vars, a private .data_root, and two candidate roots of each layout."""
     monkeypatch.delenv("STABLEBOUND_INDIA_DATA", raising=False)
-    monkeypatch.delenv("STABLEBOUND_DATA_ROOT", raising=False)
     monkeypatch.setattr(_paths, "DATA_ROOT_FILE", tmp_path / ".data_root")
     deposit = tmp_path / "deposit"
     (deposit / "intermediates").mkdir(parents=True)
@@ -47,16 +46,6 @@ def test_layout_is_sniffed_from_the_recorded_root(sandbox):
     _paths.write_data_root_file(crops)
     _, layout = _paths.resolve_root()
     assert layout == "crops"
-
-
-def test_env_var_beats_the_file(sandbox, monkeypatch):
-    _, deposit, crops = sandbox
-    _paths.write_data_root_file(deposit)
-    monkeypatch.setenv("STABLEBOUND_DATA_ROOT", str(crops))
-    root, layout = _paths.resolve_root()
-    assert root == crops.resolve()
-    assert layout == "crops"
-
 
 def test_cli_value_beats_env_var_and_file(sandbox, monkeypatch):
     _, deposit, crops = sandbox

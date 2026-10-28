@@ -8,7 +8,7 @@
 #   make pages          publish that explorer to the gh-pages branch for GitHub Pages
 #
 # Data location is resolved by pipeline/_paths.py, in this order:
-#   --data-root  >  $STABLEBOUND_INDIA_DATA  >  $STABLEBOUND_DATA_ROOT  >  .data_root
+#   --data-root  >  $STABLEBOUND_INDIA_DATA  >  .data_root
 # Record it once per clone with `make data-root DATA=/path/to/deposit`; that is
 # what lets a notebook opened in Jupyter find the data without any export.
 #

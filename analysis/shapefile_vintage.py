@@ -68,14 +68,14 @@ PRESETS = {
     "gadm41": dict(
         label="gadm_4.1",
         description="GADM 4.1 level 2 (released July 2022)",
-        shapefile="shapefiles/India/gadm_4.1/gadm41_IND_2.json.zip",
+        shapefile="data/shapefiles/gadm41_IND_2.json.zip",
         layer="gadm41_IND_2.json",
         name_column="NAME_2", state_column="NAME_1", where=None,
     ),
     "gaul2025": dict(
         label="gaul_2025",
         description="FAO GAUL 2025 level 2, India subset",
-        shapefile="stablebound/examples/_gaul/GAUL_2025_L2.zip",
+        shapefile="data/shapefiles/GAUL_2025_L2.zip",
         layer="gaul_2025_l2.shp",
         name_column="GAUL2_NAME", state_column="GAUL1_NAME",
         where="ISO3_CODE = 'IND'",

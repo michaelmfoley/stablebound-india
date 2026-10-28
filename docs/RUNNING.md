@@ -79,9 +79,6 @@ over the file when set:
 export STABLEBOUND_INDIA_DATA=/path/to/deposit    # the Zenodo deposit
 ```
 
-(A second variable, `STABLEBOUND_DATA_ROOT`, points at the developers' own working
-tree, which is laid out differently. You will not need it.)
-
 The file exists because of notebooks: a Jupyter kernel started from an IDE or the launcher
 inherits none of your shell's exports, so with only the variables set, figures 6, 8 and 9
 failed in Jupyter while working from `make`. You can also pass `--data-root` to any

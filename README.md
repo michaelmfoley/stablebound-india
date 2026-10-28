@@ -22,14 +22,13 @@ make viewer                                         # the interactive explorer
 ```
 
 The interactive explorer is also hosted at
-<https://michaelmfoley.github.io/stablebound-india/> (GitHub Pages, served from
+[https://michaelmfoley.github.io/stablebound-india/](https://michaelmfoley.github.io/stablebound-india/) (GitHub Pages, served from
 the `gh-pages` branch; `make pages` rebuilds that branch from the current
 outputs). It is one self-contained HTML file, the same one `make viewer`
 writes to `out/viewer/`.
 
 `make data-root` records the path in a gitignored `.data_root`, which every stage,
-make target and notebook kernel reads. It replaces the old `export
-STABLEBOUND_INDIA_DATA=...`, which still works and takes precedence when set, but
+make target and notebook kernel reads. It replaces the old `export STABLEBOUND_INDIA_DATA=...`, which still works and takes precedence when set, but
 which a Jupyter kernel started from an IDE never sees. `make help` lists every target.
 
 **If you have not used this dataset before, read
@@ -51,11 +50,11 @@ and the environment variable to set — not the line that crashed.
 
 Three pieces, deliberately separated.
 
-| | size | contents |
-|---|---|---|
-| **this repo** | ~27 MB | all code, plus the two data files a figure needs to draw a map |
-| **Zenodo deposit** | ~1.1 GB | the raw Ministry tables, the derived intermediates, the published products, and the ICRISAT extension |
-| **`stablebound`** | — | the boundary package, a separate dependency |
+|                           | size    | contents                                                                                              |
+| ------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| **this repo**       | ~27 MB  | all code, plus the two data files a figure needs to draw a map                                        |
+| **Zenodo deposit**  | ~1.1 GB | the raw Ministry tables, the derived intermediates, the published products, and the ICRISAT extension |
+| **`stablebound`** | —      | the boundary package, a separate dependency                                                           |
 
 **In the repo**, because they are small and remove a download from the critical
 path: `data/India_modern_with_ids.geojson` (6.9 MB, derived from Geolocet district
@@ -140,14 +139,13 @@ the plotting code moved no pixel and no number.
 
 ## Where the data comes from
 
-| you have | do | supports |
-|---|---|---|
+| you have              | do                                                    | supports                                          |
+| --------------------- | ----------------------------------------------------- | ------------------------------------------------- |
 | either, recorded once | `make data-root DATA=/path` (writes `.data_root`) | everything, including notebooks opened in Jupyter |
-| the Zenodo deposit | `export STABLEBOUND_INDIA_DATA=/path` | everything run from that shell |
-| the original working tree | `export STABLEBOUND_DATA_ROOT=/path` | everything run from that shell |
+| the Zenodo deposit    | `export STABLEBOUND_INDIA_DATA=/path`               | everything run from that shell                    |
 
 The layout is detected by structure, not declared. Precedence is `--data-root`, then
-the two environment variables, then `.data_root`; `python pipeline/_paths.py` prints
+the environment variable, then `.data_root`; `python pipeline/_paths.py` prints
 which one is in effect.
 
 To build a deposit from a working tree, and to check one you have downloaded:
@@ -194,11 +192,11 @@ named cause.
 A stable boundary belongs to a base year and is valid only forward from it. The published
 product uses **1997**, the first year of the DES window, but that is a choice:
 
-| base year | stable groups | usable years |
-|---|---|---|
+| base year      | stable groups | usable years         |
+| -------------- | ------------- | -------------------- |
 | **1997** | **477** | **1997–2022** |
-| 2005 | 567 | 2005–2022 |
-| 2015 | 640 | 2015–2022 |
+| 2005           | 567           | 2005–2022           |
+| 2015           | 640           | 2015–2022           |
 
 "Stable groups" counts the distinct `stable_id` values that carry statistics, which is
 slightly below the number of groups the geometry defines (478 polygons at 1997) because a
@@ -233,11 +231,11 @@ few base years even though each drops a year of record.
 
 These are deliberately different:
 
-| | years | district-level records |
-|---|---|---|
-| **released dataset** | 1997–2022 | 713,437 |
-| **analysis window** | 1998–2022 | 701,753 |
-| stage 05's long form (not shipped) | 1997–2024 | 746,866 |
+|                                    | years      | district-level records |
+| ---------------------------------- | ---------- | ---------------------- |
+| **released dataset**         | 1997–2022 | 713,437                |
+| **analysis window**          | 1998–2022 | 701,753                |
+| stage 05's long form (not shipped) | 1997–2024 | 746,866                |
 
 The source publishes harvest years 2023 and 2024 as well, and stage 05 keeps them in its
 internal long form because two fingerprint guards depend on them. They are **not** in
@@ -395,11 +393,11 @@ groups are parameters; the counts go to `fig13_numbers.json`.
 
 - **Statistics.** Directorate of Economics and Statistics (DES), Ministry of Agriculture
   and Farmers' Welfare, Government of India: the district-wise crop tables at
-  <https://data.desagri.gov.in/website/crops-apy-report-web> (harvest years 1997–2020)
+  [https://data.desagri.gov.in/website/crops-apy-report-web](https://data.desagri.gov.in/website/crops-apy-report-web) (harvest years 1997–2020)
   and the 2021-22 to 2024-25 workbook from the Unified Portal for Agricultural
-  Statistics, <https://www.upag.gov.in/>.
+  Statistics, [https://www.upag.gov.in/](https://www.upag.gov.in/).
 - **District boundaries.** `data/India_modern_with_ids.geojson` is derived from
-  Geolocet's India district boundaries (<https://geolocet.com>, 2024 vintage) and
+  Geolocet's India district boundaries ([https://geolocet.com](https://geolocet.com), 2024 vintage) and
   redistributed with Geolocet's permission; see `data/README.md` for the derivation and
   terms.
 - **Reference series.** ICRISAT district-level apportioned data and FAOSTAT national

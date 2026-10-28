@@ -1,28 +1,14 @@
-"""One place that knows where the data lives.
+"""This file stores all of the paths to all of the files necessary to run
+the pipeline for the results of the manuscript. Check here to ensure
+the pipeline is looking for inputs in the correct places in case you would like
+to run the pipeline on your own machine.
 
-Deliberately mirrors the contract of ``stablebound/regression/paths.py`` — same
-environment variable, same "name the env var, not the stack frame" error — but
-does not import it. ``regression/`` is dev tooling inside the stablebound repo
-and is not part of the installed wheel, and this repo has to stand on its own
-for someone who has only cloned it and downloaded the Zenodo deposit.
-
-Resolution order for the data root:
+Priority order for finding the data root path:
 
     1. ``--data-root`` on the command line
     2. ``$STABLEBOUND_INDIA_DATA``   — this repo's own deposit layout
-    3. ``$STABLEBOUND_DATA_ROOT``    — the existing Crops tree, for local runs
-    4. ``.data_root`` at the repo root — written once by ``make data-root``
-    5. error
-
-Step 4 exists for notebooks. A Jupyter kernel started from an IDE or the
-launcher inherits none of the shell's exports, so figures that need the deposit
-failed there until the path was recorded somewhere the kernel could read. The
-file is per clone and gitignored; the environment variables win when set.
-
-The two layouts differ, so :data:`LAYOUT` records which one was found and the
-``*_PATH`` helpers below resolve accordingly. That is the only place the
-difference is encoded; every stage script asks for a named input and never
-builds a path itself.
+    3. ``.data_root`` at the repo root — written once by ``make data-root``
+    4. error
 """
 
 from __future__ import annotations
@@ -34,8 +20,8 @@ import sys
 from pathlib import Path
 
 
-#: This repository's own root. Used for inputs that ship INSIDE the repo rather
-#: than in the downloadable data root -- see _IN_REPO below.
+#: This repository's own root. Used for inputs that ship inside the repo rather
+#: than in the downloadable data root from Zenodo -- see _IN_REPO below.
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 #: Optional per-clone record of the data root, written by ``make data-root``
@@ -48,10 +34,9 @@ DATA_ROOT_FILE = REPO_ROOT / ".data_root"
 #:
 #: The modern boundary shapefile is 6.9 MB and Geolocet redistribution was
 #: granted (2026-08), so it ships here rather than in the Zenodo deposit. That is
-#: what lets every figure that draws a map run with NO configuration at all --
-#: clone, `make figures`, done. Requiring a 630 MB download and an environment
-#: variable before a reader can redraw one map was the wrong trade.
-#:
+#: what lets every figure that draws a map run with no configuration at all --
+#: clone, `make figures`, done. 
+
 #: Anything listed here is resolved from the repo and ignores the data-root
 #: layout entirely. Override with --shapefile or $SBI_MODERN_SHP.
 _IN_REPO = {
@@ -95,56 +80,38 @@ _DEPOSIT = {
 }
 
 _CROPS = {
-    "stats_raw_dir": "Subnational_Yield_Database/data/raw/IND",
-    "des_workbook": ("Subnational_Yield_Database/data/raw/IND/"
-                     "DES-District-Data-For-2021-22-to-2023-24.xlsx"),
-    "stats_combined": "data/india/statistics/upag_des_full/ag_stats_combined.csv",
-    "stats_fnid": "data/india/statistics/upag_des_full/ag_stats_combined_fnid.csv",
+    "stats_raw_dir": "data/raw_statistics",
+    "des_workbook": ("data/raw_statistics/DES-District-Data-For-2021-22-to-2023-24.xlsx"),
+    "stats_combined": "data/upag_des_full/ag_stats_combined.csv",
+    "stats_fnid": "data/upag_des_full/ag_stats_combined_fnid.csv",
     "lineage_adm2": (
-        "data/india/boundaries/relationship_table/lineage_files/"
-        "ADM2_LINEAGE_NEW_IDS_complete.xlsx"
+        "data/lineage_files/ADM2_LINEAGE_NEW_IDS_complete.xlsx"
     ),
     "lineage_adm1": (
-        "data/india/boundaries/relationship_table/lineage_files/ADM1_LINEAGE.xlsx"
+        "data/lineage_files/ADM1_LINEAGE.xlsx"
     ),
     "name_change_log": (
-        "data/india/boundaries/relationship_table/lineage_files/NAME_CHANGE_LOG.xlsx"
+        "data/lineage_files/NAME_CHANGE_LOG.xlsx"
     ),
     "baseline_1991": (
-        "data/india/boundaries/relationship_table/admin_snapshots/admin_snapshot_1991.csv"
+        "data/admin_snapshots/admin_snapshot_1991.csv"
     ),
-    # The legacy tree has no single snapshot file — it has 34 cumulative
-    # ``admin_snapshot_<year>_test.csv``. Stage 03 writes the consolidated one.
-    "snapshots": "data/india/boundaries/relationship_table/admin_snapshots/admin_snapshots.csv",
-    # In the developers' working tree these live in neighbouring directories. The
-    # deposit copies them in; every consumer resolves them through here rather
-    # than hardcoding a path, so there is one place to change.
-    # (modern_shapefile is NOT here -- it ships in the repo; see _IN_REPO.)
-    "crop_codes": "data/india/statistics/cpcv2_crosswalk_IN.csv",
-    "icrisat_stats": "data/india/statistics/icrisat/ICRISAT-District Level Data_Apportioned.csv",
+
+    "snapshots": "data/admin_snapshots/admin_snapshots.csv",
+
+    "crop_codes": "data/cpcv2_crosswalk_IN.csv",
+    "icrisat_stats": "data/icrisat/ICRISAT-District Level Data_Apportioned.csv",
     "icrisat_shapefile": (
-        "data/india/boundaries/modified_shapefiles/icrisat_apportioned/"
-        "icrisat_boundary_match.shp"
+        "data/icrisat_apportioned/icrisat_boundary_match.shp"
     ),
     # External reference statistics, for the national cross-validation only.
-    # Never inputs to the product -- see analysis/national_cross_validation.py.
-    "icrisat_cropkey": "data/india/statistics/icrisat/harveststat_to_icrisat_cropkey.csv",
-    "faostat_qcl": "data/india/statistics/faostat/FAOSTAT_data_en_9-3-2025.csv",
-    # The package archived its regression harness under experimental/ in v0.1.4
-    # and the untracked posterior cache moved with the directory. The notebook
-    # that owns the posteriors (analysis/breakpoint_attribution.py) writes them
-    # here; the deposit copies the two files it reads into posteriors/.
-    "beast_posteriors": "stablebound-staging/package-internal/experimental/regression/india/_out",
-    "adaptive_out": "stablebound-analysis/notebooks/_adaptive_out",
-}
+    # Never inputs to the data product -- see analysis/national_cross_validation.py.
+    "icrisat_cropkey": "data/icrisat/harveststat_to_icrisat_cropkey.csv",
+    "faostat_qcl": "data/faostat/FAOSTAT_data_en_9-3-2025.csv",
 
-# The canonical inputs under the Crops tree keep their existing names on purpose.
-# `ag_stats_combined_fnid.csv` is sha256-pinned in
-# stablebound/regression/sources.toml, and the lineage workbooks are read by
-# bundle_data.py — renaming them would break the stablebound regression suite and
-# the wheel's bundled data. Only files this pipeline WRITES are renamed. The
-# asymmetry disappears once the deposit is the input, since that carries the new
-# names; see _DEPOSIT above.
+    "beast_posteriors": "analysis/posteriors",
+    "adaptive_out": "analysis/adaptive",
+}
 
 
 def read_data_root_file(path: Path | None = None) -> str | None:
@@ -166,8 +133,7 @@ def write_data_root_file(value: str | Path, path: Path | None = None) -> Path:
     if not root.is_dir():
         raise DataRootError(f"not a directory: {root}")
     path.write_text(
-        "# Data root for this clone, read by pipeline/_paths.py when neither\n"
-        "# STABLEBOUND_INDIA_DATA nor STABLEBOUND_DATA_ROOT is set.\n"
+        "# Data root for this clone, read by pipeline/_paths.py when STABLEBOUND_INDIA_DATA is not set.\n"
         "# Written by `make data-root DATA=...`; gitignored. One path, one line.\n"
         f"{root}\n"
     )
@@ -180,17 +146,14 @@ def _layout_of(root: Path) -> str:
 
 
 def resolve_root(cli_value: str | None = None) -> tuple[Path, str]:
-    """Return ``(data_root, layout)`` where layout is 'deposit' or 'crops'.
+    """Return ``(data_root, layout)`` where layout is 'deposit or 'crops'.
 
     A root is 'deposit' if it has an ``intermediates/`` directory, else 'crops'.
-    Sniffing beats a third environment variable: the layouts are structurally
-    distinct, and a wrong guess fails immediately on the first ``require``.
 
     The ``.data_root`` file is consulted last, so an exported variable always
     overrides what was recorded for the clone.
     """
-    for value in (cli_value, os.environ.get("STABLEBOUND_INDIA_DATA"),
-                  os.environ.get("STABLEBOUND_DATA_ROOT"), read_data_root_file()):
+    for value in (cli_value, os.environ.get("STABLEBOUND_INDIA_DATA"), read_data_root_file()):
         if value:
             root = Path(value).expanduser().resolve()
             return root, _layout_of(root)
@@ -198,16 +161,16 @@ def resolve_root(cli_value: str | None = None) -> tuple[Path, str]:
         "no data root found. Record it once for this clone with\n"
         "  make data-root DATA=/path/to/deposit\n"
         f"(writes {DATA_ROOT_FILE}), or pass --data-root, or set STABLEBOUND_INDIA_DATA "
-        "(this repo's Zenodo layout) or STABLEBOUND_DATA_ROOT (the Crops tree)."
+        "(this repo's Zenodo layout)."
     )
 
 
 def repo_path(name: str) -> Path:
-    """Resolve an input that ships INSIDE this repository. No data root needed.
+    """Resolve an input that ships inside this repository. No data root needed.
 
     Use this instead of ``path_for`` when a repo-resident input is all a script
     needs — it lets that script run on a bare clone, with no environment variable
-    and no 630 MB download. ``path_for`` also resolves these names, for callers
+    and no need for the full Zenodo download. ``path_for`` also resolves these names, for callers
     that already hold a root for other reasons.
     """
     if name not in _IN_REPO:
@@ -217,6 +180,7 @@ def repo_path(name: str) -> Path:
 
 def path_for(name: str, root: Path, layout: str) -> Path:
     """Resolve a logical input name under the given root. Existence not checked."""
+
     # Repo-resident inputs short-circuit the layout entirely: they are in the
     # clone the caller already has, so neither data root is consulted.
     if name in _IN_REPO:
@@ -243,7 +207,7 @@ def require(name: str, root: Path, layout: str, *, what: str = "") -> Path:
             f"required input not found: {path}\n"
             f"  logical name: {name}{'  (' + what + ')' if what else ''}\n"
             f"  data root:    {root}  (layout inferred: {layout})\n"
-            f"  set STABLEBOUND_INDIA_DATA or STABLEBOUND_DATA_ROOT, or pass --data-root"
+            f"  set STABLEBOUND_INDIA_DATA, or pass --data-root"
         )
     return path
 
@@ -257,15 +221,6 @@ def ensure_proj() -> None:
         proj_create_from_database: ... DATABASE.LAYOUT.VERSION.MINOR = 4
         whereas a number >= 5 is expected. It comes from another PROJ installation.
 
-    ``stablebound/regression/india/run_deliverables.py`` documents the same fix as
-    a manual ``export`` the caller is expected to remember. Doing it here instead
-    is the difference between a pipeline that runs on a fresh checkout and one
-    that runs only for someone who has read the right file.
-
-    The interpreter's own ``share/proj`` always wins when it exists. An inherited
-    ``PROJ_DATA`` is not trusted: on this machine the shell exports the *base*
-    conda prefix, so a value being present said nothing about it being the right
-    one, and honouring it reintroduced the exact error above.
     """
     interpreter_proj_dir = Path(sys.prefix) / "share" / "proj"
     if (interpreter_proj_dir / "proj.db").exists():
@@ -308,15 +263,10 @@ def _read_manifest(manifest: Path) -> dict:
 def reset_stage(manifest: str | Path, stage: str) -> None:
     """Drop every entry this stage previously recorded.
 
-    Call once at the start of a stage, before any ``record``. Without it the
-    manifest only ever grows: an output that a stage stops producing -- because
+    Call once at the start of a stage, before any ``record``, to reset the run manifest for that stage. 
+    Without it the manifest only ever grows: an output that a stage stops producing -- because
     it was renamed, split, or dropped -- keeps its old entry and goes on looking
     like a current, checksummed artifact.
-
-    That is not hypothetical. A `completeness.csv` from an earlier iteration of
-    stage 06 survived in the manifest after the stage stopped writing it, next to
-    the real `completeness_report.csv`, with a plausible size and hash. A stale
-    entry in a reproducibility manifest is worse than a missing one.
     """
     manifest = Path(manifest)
     entries = _read_manifest(manifest)
@@ -371,10 +321,11 @@ def _main(argv: list[str] | None = None) -> int:
     if args.set:
         root = write_data_root_file(args.set)
         print(f"recorded {root}  (layout: {_layout_of(root)})  in {DATA_ROOT_FILE}")
-        for var in ("STABLEBOUND_INDIA_DATA", "STABLEBOUND_DATA_ROOT"):
-            if os.environ.get(var):
-                print(f"note: ${var} is set in this shell and takes precedence "
-                      f"({os.environ[var]}); the file is what notebooks will use.")
+
+        if os.environ.get("STABLEBOUND_INDIA_DATA"):
+            print(f"note: $STABLEBOUND_INDIA_DATA is set in this shell "
+                  f"({os.environ['STABLEBOUND_INDIA_DATA']}); the file is what notebooks will use.")
+            
         return 0
     if args.clear:
         if DATA_ROOT_FILE.exists():
@@ -390,7 +341,6 @@ def _main(argv: list[str] | None = None) -> int:
         print(exc)
         return 1
     source = ("$STABLEBOUND_INDIA_DATA" if os.environ.get("STABLEBOUND_INDIA_DATA")
-              else "$STABLEBOUND_DATA_ROOT" if os.environ.get("STABLEBOUND_DATA_ROOT")
               else str(DATA_ROOT_FILE))
     print(f"data root: {root}  (layout: {layout}; from {source})")
     return 0
