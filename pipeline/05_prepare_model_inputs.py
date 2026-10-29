@@ -13,7 +13,7 @@ administrative map. This stage produces all four:
     crop_stats_long.csv  the measurements themselves
     crop_lookup.csv      slug -> DES crop name and CPCv2 code, per season (for 06b)
 
-`crop_stats_long.csv` is INTERNAL and carries every harvest year the sources
+`crop_stats_long.csv` is internal and carries every harvest year the sources
 publish (1997-2024). The released product is trimmed to the release window by
 stage 06 (see `_window.py`); the later years are kept here only because the
 fingerprint's 2023 guards need them.
@@ -27,19 +27,12 @@ both an area and a production figure, and each becomes its own row, tagged in th
 `variable` column as e.g. `rice_area_ha` and `rice_production_mt`.
 
 ============================================================================
-THIS STAGE IS WHERE SOURCE OBSERVATIONS CAN BE DISCARDED. TWO PLACES.
-ONE OF THEM IS CURRENTLY ZERO; THE OTHER IS NOT.
+THIS STAGE IS WHERE SOURCE OBSERVATIONS CAN BE DISCARDED.
 ============================================================================
 
 **(1) Rows with no district id after name matching. CURRENTLY ZERO.**
 Any row stage 04 could not resolve to an `ADM2_ID` is dropped here by the
-`notna()` filter in prepare_stats(). As of 2026-09-03 nothing is dropped this
-way: `out/04_matching/unmatched.csv` is empty. It previously cost 875 rows /
-3.578 M ha across four districts, the pipeline's largest discard of source
-data, until the lineage fixes in stablebound v0.1.3 and the name-map
-corrections here. The filter stays because the failure can recur, and the
-count is printed on every run. Historically, Kamrup (AS) alone was
-2.972 M ha across 2005-2024. They are listed per-row in `out/04_matching/unmatched.csv`.".
+`notna()` filter in prepare_stats(). They are listed per-row in `out/04_matching/unmatched.csv`.".
 
 **(2) Annual rows that duplicate seasonal ones — 405 rows / 163,028 ha.**
 Where a district, crop and agricultural year carries BOTH an annual `Whole Year`
@@ -86,7 +79,7 @@ AG_YEAR_KEY = ["unit_id", "ag_year", "variable"]
 def prepare_lineage(lineage_path: Path, out_dir: Path) -> Path:
     """Write the cleaned lineage (the district family tree) as CSV.
 
-    Lowercases BEFORE de-duplicating, so this works whether it was handed the
+    Lowercases before de-duplicating, so this works whether it was handed the
     canonical (UPPERCASE) workbook or the bundled (lowercase) copy. The original
     de-duplicated on the uppercase names and raised a KeyError once the source was
     repointed — and that went unnoticed because nothing re-ran the step. Same
@@ -110,7 +103,7 @@ def prepare_lineage(lineage_path: Path, out_dir: Path) -> Path:
 
 
 def prepare_baseline(baseline_path: Path, out_dir: Path) -> Path:
-    """Write the 1991 starting map, renamed into the package's column names."""
+    """Write the baseline starting map, renamed into the package's column names."""
     # The canonical file names its columns ADM1_*/ADM2_*; the package schema wants
     # coarse_*/unit_* . "Coarse" is the package's generic word for the level above
     # the unit — here, state above district.

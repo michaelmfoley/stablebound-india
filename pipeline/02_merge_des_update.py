@@ -17,8 +17,8 @@ for two of the six seasons those differ:
     Kharif, Autumn, Winter    sown and harvested inside the same calendar year
     Rabi, Summer (Zaid)       sown in year Y, harvested in year Y+1
 
-This dataset publishes the HARVEST year, because that is when the crop existed as
-a crop. Stage 01 already applies that rule; the workbook reports the start year.
+This dataset publishes the harvest year, because that is when the crop existed as
+a crop. 
 
 So the order is: put both sides in agricultural-year space, join, then convert
 once at the end.
@@ -27,10 +27,6 @@ once at the end.
     2. transform the workbook, which is already in start-year terms
     3. join and de-duplicate
     4. re-apply the harvest-year rule to the whole combined record
-
-Step 4 recomputes from `Source Year` (the "2012-13" string), which no step
-modifies. That makes it idempotent — running it again on already-corrected rows
-gives the same answer, so a re-run cannot double-shift a year.
 
 INPUTS
 ------
@@ -59,9 +55,7 @@ from _combine import combine_datasets, write_diagnostics  # noqa: E402
 from _des_workbook import transform_des_to_agstats  # noqa: E402
 from _window import RELEASE_END  # noqa: E402
 
-#: The six season labels the harvest-year rule knows how to place. Anything else
-#: (a blank, a typo, an aggregate) is left with whatever year the source gave it
-#: and reported as a warning rather than guessed at.
+#: The six season labels the harvest-year rule knows how to place.
 KNOWN_SEASONS = ["Kharif", "Autumn", "Winter", "Rabi", "Summer", "Whole Year"]
 
 #: Columns that together identify one observation, used for the --compare diff.
@@ -71,30 +65,24 @@ OBSERVATION_KEY = ["Admin 1", "Admin 2", "Year", "Source crop", "Season"]
 def to_agricultural_start_year(stage01: pd.DataFrame) -> pd.DataFrame:
     """Put `Year` back to the agricultural START year, for the join.
 
-    Step 1 of the sequence in the module docstring. Both sides of the join must
-    use the same convention, and it has to be the start year — see the note there
-    about Rabi/Winter having different harvest offsets.
+    Both sides of the join must use the same convention, and it has to be the start year.
 
     Returns a copy; the caller's frame is untouched.
     """
     stage01 = stage01.copy()
 
-    # No `Source Year` means there is nothing to derive the start year FROM, so
+    # No `Source Year` means there is nothing to derive the start year from, so
     # leave the frame alone rather than guessing.
     if "Source Year" not in stage01.columns:
         return stage01
 
     # `Source Year` looks like "2012-13"; its first four characters are the
-    # agricultural start year. Deriving it from the STRING rather than by
+    # agricultural start year. Deriving it from the string rather than by
     # subtracting an offset means this does not need to know which seasons shift.
     start_year = pd.to_numeric(stage01["Source Year"].astype(str).str.slice(0, 4),
                                errors="coerce")
     n_realigned = int((pd.to_numeric(stage01["Year"], errors="coerce") != start_year).sum())
 
-    # Plain int64, not the nullable Int64: this frame is about to be concatenated
-    # with the workbook's int64 Year, and mixing the two changes how the combined
-    # column is written to CSV. Any unparseable Source Year would raise here
-    # rather than pass silently as <NA>, which is the behaviour we want.
     stage01["Year"] = start_year.astype("int64")
 
     print(f"  realigned {n_realigned:,} rows to the agricultural start year "
@@ -114,7 +102,7 @@ def apply_harvest_year_rule(combined: pd.DataFrame) -> pd.DataFrame:
     combined = combined.copy()
 
     # `_des_workbook.format_output` does not carry `Source Year` through, so the
-    # workbook's rows arrive without it. Their `Year` IS the agricultural start
+    # workbook's rows arrive without it. Their `Year` is the agricultural start
     # year at this point, which is exactly what is needed to rebuild the label.
     # Filling it in first makes the frame uniform and keeps this idempotent.
     needs_source_year = (combined["Source Year"].isna()
@@ -175,26 +163,20 @@ def compare(new_path: Path, reference: Path) -> None:
     package_deposit.py writes from this stage's output with harvest years after
     RELEASE_END removed. The new output is filtered the same way first, so with no
     change to the code or the inputs every count printed here is zero. After a
-    change the counts say what moved: keys only on one side are observations
-    added or removed, value differences are observations whose planted area
-    changed, and the season table shows which seasons were affected. Accept a
-    change with `make reference-capture`.
+    change the counts say what moved. Accept a change with `make reference-capture`.
 
     This is also where stage 01's changes show up: this stage's output contains
     everything stage 01 produces plus the 2021-24 workbook, and it is the earliest
     stage the deposit publishes.
-
-    History (2026-09-02): against the authors' earlier file
-    ag_stats_final_021326.csv, stage 01 differed on 98,097 of 346,616 shared area
-    values, all of them Rabi or Summer, because Year became the harvest year on
-    2026-08-27. Kharif, Autumn, Winter and Whole Year matched exactly (242,297 keys).
     """
+
     if not reference.exists():
         print(f"  no reference at {reference}  (build it: make reference-capture)")
         return
 
     produced = pd.read_csv(new_path, low_memory=False)
     canonical = pd.read_csv(reference, low_memory=False)
+
     # The same filter package_deposit.py applies when it copies this file.
     produced = produced[pd.to_numeric(produced["Year"], errors="coerce") <= RELEASE_END]
     print(f"  reference: {reference.name}  ({len(canonical):,} rows)   "
@@ -205,14 +187,17 @@ def compare(new_path: Path, reference: Path) -> None:
         print(f"  cannot align; new cols {list(produced.columns)[:6]}")
         return
 
-    # astype(str) so an int/float difference in Year does not read as a real
-    # difference on every row; drop_duplicates so the merge cannot fan out.
+    # Compare the keys first, because a shifted window is a different failure from a
+    # changed row set, and the key diff alone cannot distinguish them. The merge
+    # indicator counts how many keys are only in one side or the other, and the
+    # year coverage check is a sanity check that the filter above did not go wrong.
     produced_keys = produced[OBSERVATION_KEY].astype(str).drop_duplicates()
     canonical_keys = canonical[OBSERVATION_KEY].astype(str).drop_duplicates()
     joined = produced_keys.merge(canonical_keys, on=OBSERVATION_KEY,
                                  how="outer", indicator=True)
     print(f"  keys only in new: {int((joined['_merge']=='left_only').sum()):,}   "
           f"only in reference: {int((joined['_merge']=='right_only').sum()):,}")
+    
     # Reported separately because a shifted window is a different failure from a
     # changed row set, and the key diff alone cannot distinguish them.
     print(f"  year coverage new: {produced['Year'].min()}-{produced['Year'].max()}   "

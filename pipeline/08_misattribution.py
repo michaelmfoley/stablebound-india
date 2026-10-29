@@ -28,60 +28,6 @@ base year (default 1997, the start of the DES crop window):
 
 The headline is (misattributed + unmatchable) as a share of total area.
 
-FIXED 2026-09-01: classification.csv IS NOW BYTE-REPRODUCIBLE
--------------------------------------------------------------
-It was not. Running this stage twice, unchanged, used to produce two different
-classification.csv files — 33 of 772 rows differing by up to 1.11e-16 in
-`area_ratio_to_base_parent`, one unit in the last place of a double. No class
-ever changed and the headline 29.3% was never affected, but a file that changes
-every run cannot carry a meaningful checksum in the Zenodo manifest.
-
-The cause was OURS, not the stablebound package's. `build_stable_groups` sorts
-deliberately and returns a content-identical mapping every run; what varies is
-the ITERATION ORDER of the dict it returns, which was never part of a mapping's
-contract. This module summed floats in that order, and float addition is not
-associative.
-
-The fix is `sorted()` around the `group_area` sum below. Do not remove it.
-
-Verified: two consecutive unseeded runs now produce an identical sha256.
-
-Note the file's bytes DID move relative to any single previous run — sorted()
-picks a stable order, not whichever order a given process happened to use. The
-change is 38 of 772 rows in `area_ratio_to_base_parent`, max |delta| 1.11e-16,
-and `numbers.json` is unchanged including the headline 29.26%. Nothing that is
-reported anywhere moved; only a column that was never stable became stable.
-
-THE NUMBER IS NO LONGER PROVISIONAL (2026-09-03)
-------------------------------------------------
-It was, until stablebound issues #4 and #5 were fixed, and both now are:
-
-  #4  Chhattisgarh Bilaspur carried Himachal Pradesh's id, so its area was
-      classified under the wrong state's lineage history whatever we did about
-      double-counting. Fixed by giving the published shapefile a `state`
-      column and matching on (name, state); the same change also caught a
-      Raigarh polygon holding an id the 2022 Sarangarh-Bilaigarh split had
-      retired. Zero ids now collide, so the duplicate-id gate below passes on
-      its own and `--allow-duplicate-ids` is no longer passed by the Makefile.
-
-  #5  West Tripura and Central Delhi were missing from the lineage. Both now
-      exist (IN.ADM2.01125, IN.ADM2.01126), are in force at 2024, and have
-      polygons.
-
-The headline moved 29.26% -> 28.55% when the gate was enforced, and the
-components with it: misattributed 25.02 -> 24.72, unmatched 4.24 -> 3.82. The
-drop is what you would expect from removing double-counted area, not a
-methodology change.
-
-Verified reproducible: three consecutive runs under PYTHONHASHSEED 0 and 12345
-produce an identical classification.csv sha256 and an identical numbers.json.
-
-An earlier draft of the paper carried the OLD figures (31.3% = 26.8 + 4.5) in four
-places. They are deliberately not updated here: the
-breakpoint figure in the same sentences is itself pending a re-run against
-seeded BEAST, and a paper carrying one refreshed number beside one stale one is
-worse than one that is consistently out of date. Update them together.
-
 This stage remains outside `make all` because it answers a motivating question
 about the data rather than producing any part of the product.
 
@@ -105,7 +51,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _paths import path_for, ensure_proj, record, reset_stage, resolve_root  # noqa: E402
 
-# MUST precede the geopandas import: pyproj resolves its database at import time.
+# Must precede the geopandas import: pyproj resolves its database at import time.
 ensure_proj()
 
 import geopandas as gpd  # noqa: E402
@@ -115,12 +61,12 @@ from stablebound.groups import build_stable_groups  # noqa: E402
 from stablebound.lineage import _name_of_unit_in_year  # noqa: E402
 from stablebound.snapshot import build_snapshot  # noqa: E402
 
-#: UTM zone 44N. A METRIC projection is required — computing area in degrees
+#: UTM zone 44N. A metric projection is required — computing area in degrees
 #: (EPSG:4326) is meaningless, and the error grows with latitude.
 AREA_CRS = "EPSG:32644"
 
 #: How similar two names must be to count as the same district. 0.90 on
-#: SequenceMatcher's ratio tolerates spelling drift ("Gurgaon"/"Gurugram" does NOT
+#: SequenceMatcher's ratio tolerates spelling drift ("Gurgaon"/"Gurugram" does not
 #: pass; "Sivaganga"/"Sivagangai" does) without merging genuinely distinct names.
 FUZZY_THRESHOLD = 0.90
 
@@ -184,10 +130,6 @@ def is_jk(state) -> bool:
 def check_unique_ids(modern: pd.DataFrame, allow: bool) -> None:
     """Assert one shapefile feature per unit_id, or stop.
 
-    The original silently aggregated here — `groupby('unit_id').sum()`, commented
-    "in case of duplicate ids". That line was defensive programming which
-    CONCEALED the condition it defended against, and the concealment is what let a
-    3.89% inflation reach a published number. Hence a hard failure by default.
     """
     features_per_id = modern.groupby("unit_id").size()
     colliding = features_per_id[features_per_id > 1]
@@ -307,13 +249,6 @@ def classify(root: Path, layout: str, shapefile: Path, base_year: int,
         # The ratio of own area to the group's present-day area says how much of
         # the original parent this district represents — the severity of the
         # inflation, for an `inflated` unit.
-        #
-        # sorted() IS LOAD-BEARING. present_members' order derives from the
-        # iteration order of the dict build_stable_groups returns, and a dict's
-        # iteration order is not part of a mapping's contract — it varies per
-        # process with Python's string-hash randomisation. Float addition is not
-        # associative, so an unsorted sum moved this ratio by ~1e-16 and made
-        # classification.csv differ on every run. See the note at the top.
         group_area = float(sum(area_by_id.get(m, 0.0) for m in sorted(present_members)))
         own_area = float(area_by_id.get(unit_id, 0.0))
         records.append({
@@ -355,7 +290,7 @@ def main() -> int:
     classified = classify(root, layout, shapefile, args.base_year, args.modern_year,
                           args.allow_duplicate_ids)
 
-    # Apply the J&K choice only to the REPORTED totals; the CSV keeps every row, so
+    # Apply the J&K choice only to the reported totals; the CSV keeps every row, so
     # a reader can recompute either way.
     reported = (classified[~classified["state"].apply(is_jk)] if args.exclude_jk
                 else classified)
@@ -373,7 +308,7 @@ def main() -> int:
               f"n={int((reported['class'] == class_name).sum())}")
     print(f"  total analysed {total_area:>11,.0f} km2")
 
-    # The headline sums the two classes a name-match gets WRONG. `inflated` is
+    # The headline sums the two classes a name-match gets wrong. `inflated` is
     # excluded because such a district is still found by name — its statistic is
     # attached to the wrong footprint, which is a different (also real) problem.
     print(f"\n  HEADLINE: "

@@ -1,17 +1,6 @@
 """Stage 09 — referential integrity between the modern shapefile and the lineage.
 
-Every defect in stablebound issues #4 and #5 has the same shape: a polygon
-carries a ``unit_id`` the lineage does not agree with, nothing checks it, and the
-error is silently baked into ``stable_<year>.geojson`` by ``build_boundaries``.
-That is a geometry-VALUE defect, not a labelling one -- a wrong id dissolves the
-polygon into the wrong stable group.
-
-The guard #4 proposes -- assert every feature has a distinct ``unit_id`` -- is
-necessary but **not sufficient**. Three Assam polygons carry ``01070/01071/01072``,
-which are perfectly distinct and appear in zero of the relationship table's 1018
-rows. Uniqueness passes; the ids are still wrong.
-
-So this stage checks three independent properties, and reports which one each
+This stage checks three independent properties, and reports which one each
 failure violates:
 
   UNIQUE     one feature per unit_id            catches Bilaspur (#4)
@@ -27,10 +16,10 @@ lands the polygon in a different stable group than the correct id would. Raigarh
 fails ALIVE but both ids map to the same group, so its geometry is fine; the Assam
 three and Chhattisgarh Bilaspur land in the wrong group.
 
-**Reports, does not fail.** The defects are known, documented, and fixable only
-upstream in StableBound. Failing here would block the pipeline on a condition no
-one can resolve from this repo. ``--strict`` makes it exit non-zero, which is what
-the StableBound review should run once the fixes land.
+**Reports, does not fail.** If issues are detected, an issue should be opened
+in the stablebound repo and the defects fixed in the shapefile or lineage. Once
+the fixes land, the --strict option can be used to make this stage fail on any
+defect, so the pipeline will not pass until the fixes are merged.
 
     python pipeline/09_check_geometry_ids.py
     python pipeline/09_check_geometry_ids.py --strict
@@ -210,7 +199,7 @@ def _norm(value) -> str:
 #: Homonyms the shapefile cannot resolve on its own. The prepared GeoJSON carries
 #: no state column, so two districts of the same name are indistinguishable by
 #: name alone -- which is the root of stablebound issue #4. Each entry names the
-#: MISPLACED feature by approximate (lat, lon) and the id it should carry.
+#: misplaced feature by approximate (lat, lon) and the id it should carry.
 #: Delete an entry once the shapefile gains an ADM1 column and the pairing can be
 #: derived instead of asserted.
 HOMONYM_HINTS = [

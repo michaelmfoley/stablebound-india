@@ -6,14 +6,11 @@ LaTeX macros, and reports each value against what the manuscript currently claim
     \\input{stats.tex}  in the preamble, then write
     \\NterritorialChanges territorial changes
 
-**It reports; it does not edit the paper.** A disagreement is printed, not fixed.
+It reports values but does not edit the paper.
 
 WHAT IT CANNOT YET COMPUTE
 --------------------------
-Some manuscript numbers need analyses this pipeline does not run — the
-name-matching misattribution figure and the BEAST breakpoint results. Those are
-listed in UNRESOLVED below rather than silently omitted, so the coverage report
-shows the gap instead of implying full coverage.
+Everything in the paper has been fully resolved, but checks exist for if this changes in the future.
 
 OUTPUTS
 -------
@@ -60,12 +57,7 @@ def _fmt(value) -> str:
 
 
 #: Quantities the pipeline cannot yet produce, and why. Listed so the coverage
-#: report shows the gap instead of implying full coverage.
-#:
-#: EMPTY as of 2026-09-03, and that is the finished state: every quantity the
-#: manuscript states now has a macro computed from pipeline output. Keep the list
-#: and the reporting around it — a future claim that cannot be derived belongs
-#: here rather than being quietly left out of the comparison.
+#: report shows the gap instead of implying full coverage [FULLY RESOLVED].
 UNRESOLVED: list[tuple[str, str, str, str]] = []
 
 
@@ -111,8 +103,8 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     live_extensive = stabilized[~late & ~is_yield]
     incomplete_share = round(
         100 * (~live_extensive["complete"].astype(str).str.lower().eq("true")).mean(), 2)
-    # How much of the record sits in merged stable polygons: the smoothing question
-    # in the Breakpoints section turns on it.
+    
+    # How much of the record sits in merged stable polygons, which affects the breakpoint analysis.
     constituents = stabilized.groupby("stable_id")["n_constituents"].max()
     n_merged_polygons = int((constituents > 1).sum())
     merged_median_constituents = int(constituents[constituents > 1].median())
@@ -175,7 +167,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         ("Ncrops", int(stats["Source crop"].nunique()), "50", "distinct Source crop"),
         ("NcropCodes", int(stats["Crop"].nunique()), "51",
          "distinct CPCv2 codes (Other Pulses carries one per season)"),
-        # Three different quantities, and the manuscript needs the first two. The
+        # Three different quantities, two of which are needed by the manuscript needs the first two. The
         # release is trimmed to RELEASE_START-RELEASE_END; the analysis window is
         # what the figures and validation numbers are computed over; stage 05's
         # long form is internal and carries every published year.
@@ -554,7 +546,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             quantities.append((f"ShareValueIncomplete{stem}", round(100 * float(sub.loc[incomplete, "value"].sum() / sub["value"].sum()), 2), "-",
                                f"06b: share of {indicator} value in rows that fail the complete filter, {ANALYSIS_START}-{ANALYSIS_END} (%)"))
 
-        # Parent and child both reporting in an event's year (the co-author's comment 1a): the
+        # Parent and child both reporting in an event's year: the
         # rows, the events, and the smaller side of each such cell as a share of the national
         # total, which bounds what could be double counted.
         edges = territorial_rows[territorial_rows.PARENT_ID.astype(str).str.startswith("IN.ADM2")]

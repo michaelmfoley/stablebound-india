@@ -41,13 +41,13 @@ OUTPUTS
   out/04_matching/unmatched.csv      rows whose district could NOT be resolved
   out/04_matching/ambiguous_ancestor.csv, zero_ancestor.csv   matcher diagnostics
 
-  !! ROWS LISTED IN unmatched.csv CARRY NO ADM2_ID AND ARE DROPPED BY STAGE 05.  !!
-  !! This is one of the few places the pipeline REMOVES source observations       !!
+  !! Rows listed in unmatched.csv carry now ADM2_ID and are dropped by Stage 05.  !!
+  !! This is one of the few places the pipeline removes source observations       !!
   !! rather than adding information. Read that file after every run. See the      !!
   !! "what gets dropped" note further down.                                       !!
 
 The matching and id-encoding logic belongs to the stablebound package and is used
-here unchanged; this stage is the plumbing around it. Why it differs from the
+here unchanged, so this stage is the wrapper around it. Why it differs from the
 original ``attach_fnid.py`` script — a lineage read in the wrong case that
 silently disabled the ancestor walk (stablebound issue #2), and a snapshot glob
 that read the same rows 34 times — is recorded in the commit history.
@@ -84,7 +84,7 @@ ISO_CODE = "IN"
 ADMIN_LEVEL = 2          # ADM2 = district. ADM1 would be state.
 BASELINE_YEAR = 1991     # the administrative map all ids are anchored to
 
-# The matcher writes this sentinel into ADM2_ID for rows it deliberately excludes
+# The matcher writes this into ADM2_ID for rows it deliberately excludes
 # (as opposed to rows it simply could not resolve, which get a null). Keeping the
 # two apart matters: a filtered row is a decision, a null is a failure.
 DELIBERATELY_FILTERED = "__FILTER__"
@@ -96,7 +96,7 @@ def build_code_map(lineage_events: pd.DataFrame, name_changes: pd.DataFrame,
 
     A wrinkle worth knowing before reading this function: the two halves of the
     stablebound package disagree about column case. The India matcher reads
-    UPPERCASE column names; the generic readers used here want lowercase. So this
+    UPPERCASE column names, but the generic readers used here want lowercase. So this
     function lowercases its inputs, and the caller keeps the uppercase originals
     for the matcher. That is why both spellings appear in this one file — it is
     not an oversight.
@@ -429,19 +429,8 @@ def main() -> int:
     # Write the failures out, not just their count. `best_candidate` and `score`
     # are what make a near-miss diagnosable: a score of 0.73 against a plausible
     # name is a threshold problem, while "no_ancestor" means the name matched and
-    # the year check rejected it. Those need different fixes.
-    # As of 2026-09-03 this file is EMPTY: the last two districts, Mohla-Manpur
-    # and Spsr Nellore, were fixed by retargeting their entries in the district
-    # name maps. It previously held 4 districts / 875 rows / 3.578 M ha of
-    # planted area -- the pipeline's largest discard of source data.
-    #
-    # Written unconditionally, header included, even when nothing is unmatched.
-    # It used to be written only when `unmatched` was non-empty, which left the
-    # previous run's file in place: a stage that had just matched everything
-    # still had an unmatched.csv on disk listing four districts. That cost real
-    # time on 2026-09-03 -- a fix that had worked looked like it had failed,
-    # through three full rebuilds. An empty file says "ran, found nothing"; a
-    # missing one says "never ran". A stale one says something false.
+    # the year check rejected it. 
+    
     unmatched_path = out_dir / "04_matching" / "unmatched.csv"
     pd.DataFrame(unmatched,
                  columns=["Admin 1", "Admin 2", "Year", "parsed_name",

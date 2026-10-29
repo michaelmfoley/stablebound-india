@@ -5,12 +5,11 @@ WHAT A STABLE BOUNDARY IS, AND WHY THE DATASET NEEDS ONE
 If a district splits in 2001, then "Bilaspur, 1999" and "Bilaspur, 2003" describe
 different areas of land. Plotting a time series for Bilaspur across that date
 shows a drop in area that is purely administrative — nothing happened in the
-fields. Do that across a thousand boundary changes and every long-run trend in
-the dataset is contaminated.
+fields. 
 
 A stable boundary fixes this by choosing units that do not change. Take every
 district that interacts through a split or a merge over the study period and
-dissolve them together into one group; the group's outline is stable even though
+dissolve them together into one group. The group's outline is stable even though
 its members' outlines are not.
 
 The analogy is coarsening a mesh. You give up spatial resolution — a stable group
@@ -101,7 +100,7 @@ def trim_to_release_window(prepared_dir: Path, out_dir: Path,
                            base_year: int, last_year: int) -> Path:
     """Keep statistics in [base_year, last_year] and return the path to use.
 
-    Two reasons a row leaves. A stable boundary is only valid FORWARD from its
+    Two reasons a row leaves. A stable boundary is only valid forward from its
     base year — the package enforces this, and `validate_stats` rejects any row
     with year < base_year. And the release ends at `RELEASE_END`: the harvest
     years after it are three-season, partial-crop rows from a later workbook
@@ -234,8 +233,8 @@ def main() -> int:
                 f"missing {prepared_dir/filename}\n"
                 "  run stage 05 first: python pipeline/05_prepare_model_inputs.py")
 
-    # The modern shapefile is Geolocet-derived. Licensing to redistribute it was
-    # granted (2026-08), so it SHIPS IN THE DEPOSIT as
+    # The modern shapefile is Geolocet-derived. Licensing to redistribute a modified version was
+    # granted via private communication with Geolocet, so the modified version is shipped as
     # intermediates/India_modern_with_ids.geojson — see package_deposit.py, where
     # it is a required item.
     #

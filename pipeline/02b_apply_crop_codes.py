@@ -7,7 +7,9 @@ for crop statistics. It gives each crop a stable identifier that does not depend
 on what a particular source chose to call it — so `R01701AS` means the same thing
 whether the table says "Beans" or "Peas & beans (Pulses)".
 
-The shipped statistics already carry a `Crop` column for this, and it is empty. This stage fills it.
+This stage fills in the `Crop` column with the CPCv2 code for every row. The crosswalk is a
+CSV that maps the source's crop names to CPCv2 codes. It is maintained in the
+`stablebound-india/data/cpcv2_crosswalk_IN.csv` file.
 
 WHY IT ALSO MERGES CROPS — THE PART THAT CHANGES THE DATA
 ----------------------------------------------------------
@@ -35,15 +37,6 @@ Pulses` is the one season-dependent case, which is why the join is on
 
 WHEN THE TWO SOURCES DISAGREE
 ------------------------------
-1,980 rows arrive under the new vocabulary. 1,898 have no counterpart and are a
-clean rename. 82 collide with an existing row for the same district-year-season:
-
-  *  8 carry identical values — true duplicates (4 Tur, 4 Moong).
-  * 74 (Moong) do not. In 74 of 74 differing cells the new workbook's value is
-    LARGER, median ratio 1.08, across five states in 2021-22. That is a DES
-    revision, not a naming artifact. (Counts re-read from conflicts.csv on
-    2026-09-04; an earlier edition of this note said 4 and 78.)
-
 When there are disagreements, we revert to the statistics from the original DES tables.
 Every conflict is written to conflicts.csv rather than silently resolved. The published dataset
 is 1997-2022 from the historical source, and mixing vintages mid-series would
