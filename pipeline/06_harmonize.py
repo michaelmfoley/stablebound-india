@@ -57,7 +57,7 @@ OUTPUTS  out/06_stabilized/ — stats_aggregated.csv (the package's long form), 
          user-facing crop_stats_stabilized.csv.
 
     python pipeline/06_harmonize.py
-    python pipeline/06_harmonize.py --compare      # diff vs the reference _out/
+    python pipeline/06_harmonize.py --compare      # diff vs the published copy
 """
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _paths import path_for, ensure_proj, record, reset_stage, resolve_root  # noqa: E402
+from _paths import path_for, ensure_proj, record, reset_stage, resolve_root, reference_for  # noqa: E402
 from _window import BASE_YEAR, RELEASE_END  # noqa: E402
 
 # Must run before the geopandas import chain below. pyproj resolves its coordinate
@@ -158,7 +158,13 @@ def declare_intensives(stats_path: Path) -> dict[str, tuple[str, str]]:
 
 
 def compare(out_dir: Path, reference: Path) -> None:
-    """Diff the aggregated statistics against a reference run."""
+    """Compare this run's aggregated statistics with the published copy.
+
+    The reference is the deposit's products/stats_aggregated.csv, copied
+    unfiltered from this stage's output (it already ends at RELEASE_END). With no
+    change, every count is zero; a nonzero count names the stable groups whose
+    cells changed. Accept a change with `make reference-capture`.
+    """
     print("\ncomparing aggregated stats against the reference:")
     if not reference.exists():
         print(f"  no reference at {reference}")
@@ -309,9 +315,7 @@ def main() -> int:
             record(output_path, args.manifest, stage="06_harmonize")
 
     if args.compare:
-        # The package's own regression output, archived under experimental/ since
-        # stablebound v0.1.4. Diagnostic only; absent on a deposit layout.
-        compare(out_dir, root / "stablebound/experimental/regression/india/_out/stats_aggregated.csv")
+        compare(out_dir, reference_for("06", root, layout))
     return 0
 
 

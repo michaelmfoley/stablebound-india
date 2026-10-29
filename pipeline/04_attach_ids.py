@@ -53,7 +53,7 @@ silently disabled the ancestor walk (stablebound issue #2), and a snapshot glob
 that read the same rows 34 times — is recorded in the commit history.
 
     python pipeline/04_attach_ids.py --snapshots out/03_admin_snapshots.csv
-    python pipeline/04_attach_ids.py --compare   # diff vs the shipped FNID file
+    python pipeline/04_attach_ids.py --compare   # diff vs the published copy
 """
 
 from __future__ import annotations
@@ -67,7 +67,8 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _paths import path_for, record, require, reset_stage, resolve_root  
+from _paths import record, require, reset_stage, resolve_root, reference_for  # noqa: E402
+from _window import RELEASE_END  # noqa: E402
 
 from stablebound import assign_fnids, build_admin2_code_map  
 from stablebound.india import match_stats_to_lineage  
@@ -241,17 +242,22 @@ def attach_ids(stats: pd.DataFrame, snapshots: pd.DataFrame,
 
 
 def compare(new: pd.DataFrame, reference: Path) -> None:
-    """Diff this run's id assignment against the previously shipped file.
+    """Compare this run's id assignment with the published copy.
 
-    Differences are EXPECTED — the lineage corrections deliberately moved some
-    names onto different ids — but every one should be explainable. An
-    unexplained difference means the port changed behaviour it should not have.
+    The reference is the deposit's intermediates/04_crop_stats_with_ids.csv
+    (years <= RELEASE_END; the new output is filtered the same way). With no
+    change to the code or the lineage, every count is zero. An ADM2_ID difference
+    means a row now matches a different district; an FNID-only difference means
+    the same district is encoded in a different administrative era. Accept a
+    change with `make reference-capture`.
     """
-    # A missing reference is not an error — the comparison is opt-in via --compare
-    # and the shipped file is not part of the Zenodo deposit.
     if not reference.exists():
         print(f"  no reference at {reference}")
         return
+
+    # The same filter package_deposit.py applies when it copies this file.
+    new = new[pd.to_numeric(new["Year"], errors="coerce") <= RELEASE_END]
+
     shipped = pd.read_csv(reference, low_memory=False)
     print(f"  reference: {reference.name}  ({len(shipped):,} rows)")
     # Report a row-count difference separately from the value differences below:
@@ -270,8 +276,8 @@ def compare(new: pd.DataFrame, reference: Path) -> None:
     # and a year may be int in one and float in the other ("2005" vs "2005.0"),
     # which would otherwise register as a difference on every single row.
     # drop_duplicates keeps one row per key so the merge cannot fan out.
-    new_keyed = new[key_columns + ["ADM2_ID", "FNID"]].astype(str).drop_duplicates(key_columns)
-    shipped_keyed = shipped[key_columns + ["ADM2_ID", "FNID"]].astype(str).drop_duplicates(key_columns)
+    new_keyed = new[key_columns + ["ADM2_ID", "FNID"]].fillna("").astype(str).drop_duplicates(key_columns)
+    shipped_keyed = shipped[key_columns + ["ADM2_ID", "FNID"]].fillna("").astype(str).drop_duplicates(key_columns)
     # outer join with indicator: keys present in only one side are as interesting
     # as keys whose values disagree, and an inner join would hide them.
     joined = new_keyed.merge(shipped_keyed, on=key_columns, how="outer",
@@ -331,7 +337,7 @@ def main() -> int:
 
     # Resolve every input path up front, before any expensive reading, so a
     # missing file fails in a second rather than after a two-minute load.
-    # `require` raises with a helpful message; `path_for` (used later) does not.
+    # `require` raises with a helpful message.
     stats_path = (Path(args.stats) if args.stats else
                   require("stats_combined", root, layout,
                           what="standardized DES statistics"))
@@ -479,8 +485,8 @@ def main() -> int:
             print(f"  wrote {diagnostic_path.name} ({len(rows_with_status)} rows)")
 
     if args.compare:
-        print("\ncomparing against the shipped FNID file:")
-        compare(with_ids, path_for("stats_fnid", root, layout))
+        print("\ncomparing against the published copy:")
+        compare(with_ids, reference_for("04", root, layout))
     return 0
 
 

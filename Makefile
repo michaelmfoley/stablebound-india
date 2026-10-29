@@ -33,7 +33,7 @@ OUT     ?= out
 PREP    := $(OUT)/05_model_inputs
 AGG     := $(OUT)/06_stabilized
 
-.PHONY: all figures all-from-raw verify check-geometry viewer pages notebooks misattribution paper-stats fingerprint fingerprint-capture clean clean-raw help data-root figures-check fonts kharif-product clean-kharif
+.PHONY: all figures all-from-raw verify check-geometry viewer pages notebooks misattribution paper-stats fingerprint fingerprint-capture reference-capture clean clean-raw help data-root figures-check fonts kharif-product clean-kharif
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -173,26 +173,31 @@ fingerprint: ## check the outputs against tests/fingerprint_baseline.json
 fingerprint-capture: ## re-record the baseline (only after an intended change)
 	$(PY) tests/fingerprint.py --capture
 
-# What `verify` DOES assert: `fingerprint` fails on any change to the checksummed
-# outputs or the named quantities in tests/fingerprint_baseline.json (13 and 16 at
-# the time of writing; the file is the count). That is the real gate.
+reference-capture: ## rebuild data/deposit/, the published copy --compare reads (after an accepted change)
+	rm -rf data/deposit
+	$(PY) package_deposit.py --out data/deposit --skip-raw
+
+# What `verify` asserts: the final `fingerprint` fails on any change to the
+# checksummed outputs or the named quantities in tests/fingerprint_baseline.json.
+# That is the gate.
 #
-# What it does NOT assert: the per-stage `--compare` steps PRINT their diffs and always
-# exit 0. They diff against the authors' earlier reference files, which this pipeline
-# deliberately corrects, so their numbers are expected to be large and are not pinned.
-# Read them; do not take exit 0 as meaning they were unchanged. Every current number is
-# explained in the relevant stage's compare() docstring. (Developer use: the reference
-# files are not in the deposit.)
-verify: check-geometry fingerprint ## re-run every stage's diff against its reference outputs
-	$(PY_RAW) pipeline/01_parse_raw_tables.py --out $(OUT)/01_crop_stats_parsed.csv --compare
+# What the `--compare` steps do (stages 02, 03, 04, 06): diff each stage's output
+# against the published copy of it in the deposit, years <= RELEASE_END. In the
+# working tree that is the local build in data/deposit/ (`make reference-capture`).
+# With unchanged code and inputs every count is zero; a nonzero count says what
+# moved. They PRINT and always exit 0, so read them.
+verify: check-geometry ## rebuild every stage, compare with the published copy, then fingerprint
+	$(PY_RAW) pipeline/01_parse_raw_tables.py --out $(OUT)/01_crop_stats_parsed.csv
 	$(PY)     pipeline/02_merge_des_update.py --stats $(OUT)/01_crop_stats_parsed.csv --out-dir $(OUT) --compare
+	$(PY)     pipeline/02b_apply_crop_codes.py --out $(OUT)/02b_crop_stats_coded.csv
 	$(PY)     pipeline/03_build_snapshots.py --out $(OUT)/03_admin_snapshots.csv --compare-legacy
 	$(PY)     pipeline/04_attach_ids.py --snapshots $(OUT)/03_admin_snapshots.csv \
 	          --stats $(OUT)/02b_crop_stats_coded.csv --out-dir $(OUT) --compare
-	$(PY)     pipeline/05_prepare_model_inputs.py --stats $(OUT)/04_crop_stats_with_ids.csv --out-dir $(PREP) --compare
+	$(PY)     pipeline/05_prepare_model_inputs.py --stats $(OUT)/04_crop_stats_with_ids.csv --out-dir $(PREP)
 	$(PY)     pipeline/06_harmonize.py --prepared $(PREP) --out-dir $(AGG) --compare
 	$(PY)     pipeline/06b_release_format.py --agg-dir $(AGG) --lookup $(PREP)/crop_lookup.csv
 	$(PY)     pipeline/09_check_geometry_ids.py --out-dir $(OUT)/09_geometry_ids
+	$(PY)     tests/fingerprint.py
 
 ## --- side products -----------------------------------------------------------
 

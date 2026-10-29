@@ -17,9 +17,7 @@ extension, which is why ``read_file`` goes through BeautifulSoup.
 
 from __future__ import annotations
 
-# numpy is unused here, but the import is part of the verbatim extraction and
-# is kept rather than deleted -- see the contract in the module docstring.
-import numpy as np  # noqa: F401
+import numpy as np  
 import pandas as pd
 from bs4 import BeautifulSoup
 
@@ -169,29 +167,18 @@ def add_state_abbr(final_df):
 def get_period_dates(row):
     """Season window and harvest year for one row.
 
-    ``row['Year']`` is the FIRST year of the agricultural pair at this point --
+    ``row['Year']`` is the first year of the agricultural pair at this point --
     ``renaming`` splits "2015 - 2016" to "2015" before ``add_season`` is called.
 
-    **Seasons are named for their harvesting window, not their sowing window.**
-    Nationally there are three seasons (Kharif, Rabi, Zaid/Summer); Autumn and
-    Winter are rice-only sub-seasons used in the eastern and southern states.
+    Seasons are named for their harvesting window, not their sowing window.
+    Nationally there are three seasons (Kharif, Rabi, Zaid/Summer). Autumn and
+    Winter are primarily rice sub-seasons used in the eastern and southern states.
     Zaid is the last season of the cycle Kharif -> Rabi -> Zaid, so it falls in
-    the SECOND calendar year of the pair.
+    the second calendar year of the pair of years definining each agricultural year.
 
-    ``Year`` was previously the first year of the pair for every season, which
-    made it the sowing year for Rabi and Zaid rather than the harvest year the
-    manuscript describes. That is corrected here: Rabi and Summer are Y+1.
-
-    **Winter stays at Y.** Winter is "late kharif": sown Jun-Sep and harvested
-    Nov-Jan, so its harvest falls in Y. Rice is 97.5% of Winter area. Moving it
-    to Y+1 to match UPAG's Rabi bucket was tried and reverted -- it double-counts
-    at the seam. From agricultural 2023-24 no source reports Winter separately
-    and DES's Kharif absorbs it; that Kharif is already at Y, so a Winter at Y+1
-    lands winter rice on the same year twice. Measured: national rice at harvest
-    year 2023 became 61.17 M ha against India's actual ~44-48. At Y it is 48.06.
-
-    Keeping Winter at Y also makes the winter-rice series CONTINUOUS across the
-    2023 taxonomy change, since the Kharif that absorbs it is at Y.
+    Winter stays at Y as it is "late kharif". Winter crops are sown Jun-Sep and harvested
+    Nov-Jan, so its harvest falls in Y. Rice is 97.5% of Winter area. From agricultural 
+    2023-24 no source reports Winter separately and DES's Kharif absorbs it. 
 
     For reference, the reporting conventions this data crosses:
 
@@ -202,8 +189,7 @@ def get_period_dates(row):
         UPAG     2023-         Kharif(=K+Autumn+Winter) Rabi(=R) Summer
 
     The agricultural year is recoverable from any row as ``Year - offset(Season)``
-    using ``harvest_offset`` below, which is what a fold to either UPAG taxonomy
-    needs; ``Source Year`` also carries it explicitly through stage 02.
+    using ``harvest_offset`` below. ``Source Year`` also carries it explicitly through stage 02.
 
     Offsets are relative to the agricultural start year Y.
     """
@@ -221,16 +207,17 @@ def get_period_dates(row):
         'Summer':     (3, 1, 1,  6, 30, 1),
         'Whole Year': (1, 1, 0, 12, 31, 0),
     }
-    #: Calendar year the harvest falls in, as an offset from Y. Winter is Y:
-    #: it harvests Nov-Jan, and Y+1 double-counts at the 2023 seam (see above).
+    # Calendar year the harvest falls in, as an offset from Y. Winter is Y:
+    # it harvests Nov-Jan, and Y+1 double-counts at the 2023 seam (see above).
+    # Whole Year is Y as that delivers the best match with existing datasets,
+    # but we will implement a crop-specific offset depending on whether or not the 
+    # crop is primarily grown in Rabi or Kharif. 
     harvest_offset = {'Rabi': 1, 'Summer': 1,
                       'Kharif': 0, 'Autumn': 0, 'Winter': 0, 'Whole Year': 0}
 
     year = int(row['Year'])
     season = row['Season'].strip().title()
-    # Unpacked with names rather than as sm/sd/so/em/ed/eo: the two year OFFSETS
-    # are what make this function subtle, and they are easy to misread as part of
-    # the date when they are two letters long.
+
     (start_month, start_day, start_year_offset,
      end_month, end_day, end_year_offset) = season_dates[season]
 
@@ -253,10 +240,9 @@ def add_season(final_df):
     final_df[['Start Period', 'End Period', 'Harvest Year']] = final_df.apply(
         get_period_dates, axis=1)
 
-    # `Year` becomes the HARVEST year, which is what the manuscript says it is.
-    # Until now it was the first year of the agricultural pair for every season,
-    # so Rabi and Zaid/Summer carried the sowing year -- 129,387 rows, 34% of the
-    # record. `Source Year` keeps the original "2015-2016" label so the mapping
+    # `Year` becomes the harvest year. Until now it was the first year of the 
+    # agricultural pair for every season, so Rabi and Zaid/Summer carried the sowing year.
+    # `Source Year` keeps the original "2015-2016" label so the mapping
     # stays inspectable rather than having to be inferred.
     final_df['Year'] = pd.to_numeric(final_df['Harvest Year'], errors='coerce').astype('Int64')
     final_df = final_df.drop(columns='Harvest Year')

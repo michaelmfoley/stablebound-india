@@ -30,6 +30,20 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 #: machine's path. Read only when neither environment variable is set.
 DATA_ROOT_FILE = REPO_ROOT / ".data_root"
 
+#: A locally built copy of the Zenodo deposit, used as the --compare reference
+#: when running in the working tree. Built by `make reference-capture`; under
+#: data/, so gitignored.
+LOCAL_DEPOSIT = REPO_ROOT / "data" / "deposit"
+
+#: For each stage with a published equivalent, the _DEPOSIT name of that file.
+#: Stages 01 and 05 have none: the deposit does not publish their outputs.
+REFERENCE_NAMES = {
+    "02": "stats_combined",    # intermediates/02_crop_stats_merged.csv (years <= RELEASE_END)
+    "03": "snapshots",         # intermediates/03_admin_snapshots.csv
+    "04": "stats_fnid",        # intermediates/04_crop_stats_with_ids.csv (years <= RELEASE_END)
+    "06": "stats_aggregated",  # products/stats_aggregated.csv
+}
+
 #: Inputs that live in this repository, not in the data root.
 #:
 #: The modern boundary shapefile is 6.9 MB and Geolocet redistribution was
@@ -77,6 +91,10 @@ _DEPOSIT = {
     "faostat_qcl": "intermediates/faostat_qcl_IN.csv",
     "beast_posteriors": "posteriors",
     "adaptive_out": "adaptive",
+
+    # The published stage 06 table. Used only as stage 06's --compare reference
+    # (see reference_for); the pipeline itself never reads it.
+    "stats_aggregated": "products/stats_aggregated.csv",
 }
 
 _CROPS = {
@@ -210,6 +228,17 @@ def require(name: str, root: Path, layout: str, *, what: str = "") -> Path:
             f"  set STABLEBOUND_INDIA_DATA, or pass --data-root"
         )
     return path
+
+
+def reference_for(stage: str, root: Path, layout: str) -> Path:
+    """The published copy of a stage's output, for that stage's --compare.
+
+    Running from the deposit, it is read from the deposit itself. Running from
+    the working tree, it is read from LOCAL_DEPOSIT, a local build of the same
+    deposit. Either way the reference is exactly what was published.
+    """
+    deposit_root = root if layout == "deposit" else LOCAL_DEPOSIT
+    return path_for(REFERENCE_NAMES[stage], deposit_root, "deposit")
 
 
 def ensure_proj() -> None:

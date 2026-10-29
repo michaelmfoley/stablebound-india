@@ -15,14 +15,12 @@ The lineage — the record of splits, merges and renames — is the input. This 
 walks it once per year and writes the result out.
 
     python pipeline/03_build_snapshots.py --out out/03_admin_snapshots.csv
-    python pipeline/03_build_snapshots.py --compare-legacy   # diff vs the old files
+    python pipeline/03_build_snapshots.py --compare-legacy   # diff vs the published copy
 """
 
 from __future__ import annotations
 
 import argparse
-import glob
-import re
 import sys
 import tempfile
 from pathlib import Path
@@ -30,7 +28,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _paths import record, require, reset_stage, resolve_root  # noqa: E402
+from _paths import record, require, reset_stage, resolve_root, reference_for  # noqa: E402
 
 import stablebound as sb  # noqa: E402
 from stablebound.lineage import _name_of_unit_in_year  # noqa: E402
@@ -235,27 +233,20 @@ def build(root: Path, layout: str, start: int, end: int) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=OUT_COLUMNS)
 
 
-def compare_legacy(new: pd.DataFrame, root: Path, layout: str) -> int:
-    """Diff against the legacy cumulative files. Returns the difference count.
+def compare_legacy(new: pd.DataFrame, reference: Path) -> int:
+    """Compare this run's snapshots with the published copy. Returns the difference count.
 
-    The legacy set is stale BY DESIGN — it predates the July/August corrections —
-    so differences are expected. The point is that they should be only the KNOWN
-    ones. An unexplained difference means the rewrite changed something it should
-    not have.
+    The reference is the deposit's intermediates/03_admin_snapshots.csv, copied
+    unfiltered from this stage's output. With no change to the code or the
+    lineage, every count is zero; a nonzero count lists the districts whose
+    name, state or state id changed, with the years affected. Accept a change
+    with `make reference-capture`.
     """
-    pattern = str(root / (
-        "data/india/boundaries/relationship_table/admin_snapshots/admin_snapshot_*_test.csv"
-    ))
-    files = sorted(glob.glob(pattern))
-    if not files:
-        print(f"  no legacy files at {pattern}")
+    if not reference.exists():
+        print(f"  no reference at {reference}  (build it: make reference-capture)")
         return -1
-
-    # Each legacy file is cumulative from 1991, so the newest one alone covers the
-    # whole series — no need to read, let alone concatenate, all 34.
-    newest_path = max(files, key=lambda f: int(re.search(r"(\d{4})", Path(f).name).group(1)))
-    legacy = pd.read_csv(newest_path, dtype=str)
-    print(f"  legacy reference: {Path(newest_path).name}  ({len(legacy):,} rows)")
+    legacy = pd.read_csv(reference, dtype=str)
+    print(f"  reference: {reference.name}  ({len(legacy):,} rows)")
 
     key = ["YEAR", "ADM2_ID"]
     # astype(str) so a year read as int on one side and str on the other does not
@@ -324,8 +315,8 @@ def main() -> int:
     print(f"wrote {out_path}")
 
     if args.compare_legacy:
-        print("\ncomparing against legacy cumulative snapshots:")
-        compare_legacy(snapshots, root, layout)
+        print("\ncomparing against the published copy:")
+        compare_legacy(snapshots, reference_for("03", root, layout))
     return 0
 
 

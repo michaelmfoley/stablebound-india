@@ -55,7 +55,6 @@ the analysis window; it is now zero, so cut (2) is the only one that remains.
 (Counts re-measured after the stablebound v0.1.3 rebuild.)
 
     python pipeline/05_prepare_model_inputs.py --stats out/04_crop_stats_with_ids.csv
-    python pipeline/05_prepare_model_inputs.py --compare
 """
 
 from __future__ import annotations
@@ -325,38 +324,6 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
     return out_path
 
 
-def compare(new_path: Path, reference: Path) -> None:
-    """Diff the long-form statistics against the package's own prepared file."""
-    if not reference.exists():
-        print(f"  no reference at {reference}")
-        return
-    produced = pd.read_csv(new_path)
-    canonical = pd.read_csv(reference)
-    print(f"  reference: {reference}  ({len(canonical):,} rows)  "
-          f"new: {len(produced):,} rows")
-
-    joined = produced.merge(canonical, on=LONG_FORM_KEY, how="outer",
-                            suffixes=("_new", "_ref"), indicator=True)
-    only_in_new = joined[joined["_merge"] == "left_only"]
-    only_in_reference = joined[joined["_merge"] == "right_only"]
-    print(f"  keys only in new: {len(only_in_new):,}   "
-          f"only in reference: {len(only_in_reference):,}")
-
-    # round(6) before comparing: both sides are sums of floats, and the last
-    # decimal place moves with summation order without meaning anything.
-    in_both = joined[joined["_merge"] == "both"]
-    differing = in_both[~in_both["value_new"].round(6).eq(in_both["value_ref"].round(6))]
-    print(f"  value differences on shared keys: {len(differing):,}")
-
-    # Name the units responsible. A difference concentrated in a few unit_ids is a
-    # lineage change; one spread evenly is a reshaping change.
-    for description, frame in (("only in new", only_in_new),
-                               ("only in reference", only_in_reference)):
-        if len(frame):
-            print(f"    {description}, top units: "
-                  f"{dict(frame['unit_id'].value_counts().head(6))}")
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-root")
@@ -366,7 +333,6 @@ def main() -> int:
     parser.add_argument("--manifest", default="out/manifest.json")
     parser.add_argument("--base-year", type=int, default=1997)
     parser.add_argument("--max-year", type=int, default=2025)
-    parser.add_argument("--compare", action="store_true")
     args = parser.parse_args()
 
     # Drop this stage's previous manifest entries before writing new ones,
@@ -405,18 +371,6 @@ def main() -> int:
     dropped_path = out_dir / "dropped_whole_year.csv"
     if dropped_path.exists():
         record(dropped_path, args.manifest, stage="05_prepare_model_inputs")
-
-    if args.compare:
-        # Diagnostic only, and only meaningful in the working tree: it diffs against
-        # the stablebound checkout's own prepared file. The deposit does not carry
-        # it, so say so rather than reporting a spurious "no reference".
-        reference = root / "stablebound/regression/india/_prepared/stats_long.csv"
-        if layout == "deposit":
-            print("\n--compare needs the stablebound checkout's reference file, "
-                  "which the deposit does not carry; skipping.")
-        else:
-            print("\ncomparing crop_stats_long against the reference prepared file:")
-            compare(stats_out, reference)
     return 0
 
 

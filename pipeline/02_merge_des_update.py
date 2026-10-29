@@ -54,9 +54,10 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _paths import path_for, record, require, reset_stage, resolve_root  # noqa: E402
+from _paths import record, require, reset_stage, resolve_root, reference_for  # noqa: E402
 from _combine import combine_datasets, write_diagnostics  # noqa: E402
 from _des_workbook import transform_des_to_agstats  # noqa: E402
+from _window import RELEASE_END  # noqa: E402
 
 #: The six season labels the harvest-year rule knows how to place. Anything else
 #: (a blank, a typo, an aggregate) is left with whatever year the source gave it
@@ -168,15 +169,36 @@ def apply_harvest_year_rule(combined: pd.DataFrame) -> pd.DataFrame:
 
 
 def compare(new_path: Path, reference: Path) -> None:
-    """Diff the combined output against the canonical previously-built file."""
+    """Compare this run's merged statistics with the published copy.
+
+    The reference is the deposit's intermediates/02_crop_stats_merged.csv, which
+    package_deposit.py writes from this stage's output with harvest years after
+    RELEASE_END removed. The new output is filtered the same way first, so with no
+    change to the code or the inputs every count printed here is zero. After a
+    change the counts say what moved: keys only on one side are observations
+    added or removed, value differences are observations whose planted area
+    changed, and the season table shows which seasons were affected. Accept a
+    change with `make reference-capture`.
+
+    This is also where stage 01's changes show up: this stage's output contains
+    everything stage 01 produces plus the 2021-24 workbook, and it is the earliest
+    stage the deposit publishes.
+
+    History (2026-09-02): against the authors' earlier file
+    ag_stats_final_021326.csv, stage 01 differed on 98,097 of 346,616 shared area
+    values, all of them Rabi or Summer, because Year became the harvest year on
+    2026-08-27. Kharif, Autumn, Winter and Whole Year matched exactly (242,297 keys).
+    """
     if not reference.exists():
-        print(f"  no reference at {reference}")
+        print(f"  no reference at {reference}  (build it: make reference-capture)")
         return
 
     produced = pd.read_csv(new_path, low_memory=False)
     canonical = pd.read_csv(reference, low_memory=False)
+    # The same filter package_deposit.py applies when it copies this file.
+    produced = produced[pd.to_numeric(produced["Year"], errors="coerce") <= RELEASE_END]
     print(f"  reference: {reference.name}  ({len(canonical):,} rows)   "
-          f"new: {len(produced):,} rows")
+          f"new, years <= {RELEASE_END}: {len(produced):,} rows")
 
     if any(column not in produced.columns or column not in canonical.columns
            for column in OBSERVATION_KEY):
@@ -189,13 +211,38 @@ def compare(new_path: Path, reference: Path) -> None:
     canonical_keys = canonical[OBSERVATION_KEY].astype(str).drop_duplicates()
     joined = produced_keys.merge(canonical_keys, on=OBSERVATION_KEY,
                                  how="outer", indicator=True)
-
     print(f"  keys only in new: {int((joined['_merge']=='left_only').sum()):,}   "
           f"only in reference: {int((joined['_merge']=='right_only').sum()):,}")
     # Reported separately because a shifted window is a different failure from a
     # changed row set, and the key diff alone cannot distinguish them.
     print(f"  year coverage new: {produced['Year'].min()}-{produced['Year'].max()}   "
           f"reference: {canonical['Year'].min()}-{canonical['Year'].max()}")
+
+    # Planted area is populated for nearly every row, so a difference here is a
+    # real difference rather than two missing values. round(2): hectares parsed
+    # from text, and a difference in the third decimal is float representation.
+    value = "Area Planted: ha"
+    key_types = {column: str for column in OBSERVATION_KEY}
+    new_values = produced[OBSERVATION_KEY + [value]].astype(key_types).drop_duplicates(OBSERVATION_KEY)
+    ref_values = canonical[OBSERVATION_KEY + [value]].astype(key_types).drop_duplicates(OBSERVATION_KEY)
+    shared = new_values.merge(ref_values, on=OBSERVATION_KEY, suffixes=("_new", "_ref"))
+    differing = shared[~pd.to_numeric(shared[f"{value}_new"], errors="coerce").round(2).eq(
+        pd.to_numeric(shared[f"{value}_ref"], errors="coerce").round(2))]
+    print(f"  '{value}' differences on shared keys: {len(differing):,} of {len(shared):,}")
+
+    # By season. A change to the season rules should show up confined to the
+    # seasons it touched; differences in every season point at something else.
+    by_season = pd.DataFrame({
+        "shared keys": shared["Season"].value_counts(),
+        "value differences": differing["Season"].value_counts(),
+        "only in new": joined.loc[joined["_merge"] == "left_only", "Season"].value_counts(),
+        "only in reference": joined.loc[joined["_merge"] == "right_only", "Season"].value_counts(),
+    }).fillna(0).astype(int)
+    if by_season.drop(columns="shared keys").to_numpy().any():
+        print("  by season:")
+        print(by_season.to_string())
+    else:
+        print("  by season: no differences in any season")
 
 
 def main() -> int:
@@ -266,8 +313,8 @@ def main() -> int:
           f"(+{n_diagnostics} diagnostics in {diagnostics_dir.name}/)")
 
     if args.compare:
-        print("\ncomparing against the canonical combined file:")
-        compare(combined_path, path_for("stats_combined", root, layout))
+        print("\ncomparing against the published copy:")
+        compare(combined_path, reference_for("02", root, layout))
     return 0
 
 
