@@ -184,6 +184,10 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         ("NyieldRows", int(is_yield.sum()), "-",
          "yield rows in the stabilized product, one per cell where at least one "
          "district reported both production and area"),
+        ("NareaRows", int(stabilized["variable"].str.endswith("_area_ha").sum()), "-",
+         "area rows in the stabilized product (stats_aggregated.csv)"),
+        ("NproductionRows", int(stabilized["variable"].str.endswith("_production_mt").sum()), "-",
+         "production rows in the stabilized product (stats_aggregated.csv)"),
         ("NlateReportingRows", int(late.sum()), "-",
          "stabilized rows flagged late_reporting (filed under the reporting unit)"),
         ("NlateReportingUnits", int(stabilized.loc[late, "stable_id"].nunique()), "-",
