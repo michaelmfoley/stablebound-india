@@ -30,6 +30,8 @@ NOTEBOOKS       := $(NOTEBOOK_SOURCES:.py=.ipynb)
 PY      ?= python
 PY_RAW  ?= $(PY)
 OUT     ?= out
+#: The manuscript checkout (gitignored; its own repository, synced with Overleaf).
+PAPER   ?= paper
 PREP    := $(OUT)/05_model_inputs
 AGG     := $(OUT)/06_stabilized
 
@@ -104,7 +106,16 @@ $(OUT)/02_crop_stats_merged.csv: pipeline/02_merge_des_update.py pipeline/_des_w
 misattribution: ## naive-name-match misattribution (share of land area at 1997)
 	$(PY) pipeline/08_misattribution.py
 
-paper-stats: ## regenerate out/stats.tex (the numbers the paper quotes) and the two comparison tables
+# The copy step: the manuscript \inputs exactly two generated files,
+# section_tex/stats.tex and section_tex/crop_table.tex, so those are copied into the
+# paper checkout and nothing else is. The table bodies (national_table.tex,
+# year_offset_table.tex, ...) are NOT copied: the manuscript pastes its tables inline,
+# so a copied body would sit in the folder unread and only look synced. A paper copy
+# with uncommitted edits is never overwritten. Without a paper checkout (a fresh
+# clone) nothing is copied.
+PAPER_INPUTS := stats.tex crop_table.tex
+
+paper-stats: ## regenerate out/stats.tex and out/crop_table.tex and copy them into the paper checkout
 	@# The national comparison is one notebook: it writes national_comparison.{csv,json},
 	@# the two LaTeX table bodies and the Supplement's FAOSTAT grids; 07 then turns the
 	@# CSV and JSON into macros. Executed the way `make notebooks` executes every notebook.
@@ -112,6 +123,26 @@ paper-stats: ## regenerate out/stats.tex (the numbers the paper quotes) and the 
 	MPLBACKEND=Agg $(PY) -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=1800 \
 	  --output-dir out/executed analysis/national_comparison.ipynb
 	$(PY) pipeline/07_paper_stats.py
+	@if [ ! -d "$(PAPER)/section_tex" ]; then \
+	  echo "paper-stats: no $(PAPER)/section_tex/ (no paper checkout); nothing copied"; exit 0; fi; \
+	copied=""; \
+	for f in $(PAPER_INPUTS); do \
+	  dst="$(PAPER)/section_tex/$$f"; \
+	  if cmp -s "out/$$f" "$$dst"; then echo "paper-stats: $$dst already matches out/$$f"; continue; fi; \
+	  if git -C "$(PAPER)" rev-parse --git-dir >/dev/null 2>&1 && \
+	     ! git -C "$(PAPER)" diff --quiet -- "section_tex/$$f"; then \
+	    echo "paper-stats: $$dst has uncommitted edits; NOT overwritten."; \
+	    echo "  Commit or discard them in $(PAPER)/, then re-run make paper-stats."; exit 1; fi; \
+	  cp "out/$$f" "$$dst" && echo "paper-stats: copied out/$$f -> $$dst"; copied="$$copied section_tex/$$f"; \
+	done; \
+	if [ -n "$$copied" ]; then \
+	  echo ""; \
+	  echo "REMINDER: the paper checkout has new numbers that Overleaf does not. Push them:"; \
+	  echo "  git -C $(PAPER) pull overleaf main"; \
+	  echo "  git -C $(PAPER) add$$copied"; \
+	  echo "  git -C $(PAPER) commit -m 'Regenerate paper stats'"; \
+	  echo "  git -C $(PAPER) push overleaf main && git -C $(PAPER) push origin main"; \
+	fi
 
 
 notebooks: ## regenerate the .ipynb twins one-way and execute them headless
