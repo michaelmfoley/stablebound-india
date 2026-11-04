@@ -7,6 +7,9 @@ out/
 #all of the data inputs (with the exception of the boundary file) will be downloaded from Zenodo.
 data/
 
+#The paper is its own repository that is synced with Overleaf.
+paper/
+
 # Interactive notebooks are generated from their .py twin by `jupytext --to ipynb`, which strips
 # outputs. The .py is the source of truth; committing both invites a stale .ipynb
 # being what CI executes. Executed copies with figures live in out/executed/.
