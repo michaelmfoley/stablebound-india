@@ -1,0 +1,55 @@
+Source crop,Season,Crop,db_name,english,cpcv2_name
+Arecanut,,R01600AC,Arecanut,Arecanut,Arecanut
+Arhar/Tur,,R01707AA,Arhar/Tur,Pigeon Pea,Pigeon Pea
+Bajra,,R01182AD,Bajra,Pearl Millet,Pearl Millet
+Banana,,R01312AA,Banana,Banana,Banana
+Barley,,R01152AA,Barley,Barley,Barley (Unspecified)
+Black pepper,,R01651AA,Black pepper,Black Pepper,Black Pepper
+Cardamom,,R01653XX,Cardamom,Cardamom,"Nutmeg, mace, cardamom, unspecified"
+Cashewnut,,R01372AA,Cashewnut,Cashewnut,Cashew
+Castor seed,,R01449AC,Castor seed,Castor Seed,Castor Seed
+Coconut,,R01460AA,Coconut,Coconut,Coconut
+Coriander,,R01654AA,Coriander,Coriander,Coriander
+Cotton(lint),,R01921AA,Cotton (lint),Cotton,Cotton
+Cowpea(Lobia),,R01706AA,Cowpea (Lobia),Cowpea,Cowpea
+Dry chillies,,R01652AC,Dry chillies,Dry Chillies,Chili Peppers
+Garlic,,R01252AA,Garlic,Garlic,Garlic (fresh)
+Ginger,,R01657AA,Ginger,Ginger,Ginger
+Gram,,R01703AA,Gram,Chickpea,Chickpea
+Groundnut,,R01422AA,Groundnut,Groundnut/Peanut,Groundnut
+Guar seed,,R01709AP,Guar seed,Cluster Bean,Guar
+Horse-gram,,R01702AB,Horse-gram,Horse Gram,Horse Gram
+Jowar,,R01142AA,Jowar,Sorghum,Sorghum
+Jute,,R01922AB,Jute,Jute,Jute
+Khesari,,R01709AG,Khesari,Grass Pea,Grass Pea
+Lentil,,R01704AA,Masoor,Lentils,Lentils
+Linseed,,R01441AA,Linseed,Linseed/Flax,Linseed
+Maize,,R01122AA,Maize,Maize,Maize
+Masoor,,R01704AA,Masoor,Lentils,Lentils
+Mesta,,R01922AC,Mesta,Mesta,Mesta
+Moong,,R01708AA,Moong (Green Gram),Green Gram/Mung Bean,Green Gram
+Moong(Green Gram),,R01708AA,Moong (Green Gram),Green Gram/Mung Bean,Green Gram
+Moth,,R01709AY,Moth,Moth,Moth
+Niger seed,,R01449AA,Niger seed,Niger Seed,Nigerseed (Niger Seed)
+Onion,,R01253AA,Onion,Onion,Onion
+Other Cereals,,R01190XX,Other Cereals,Other Cereals,Cereal Crops (Mixed)
+Other Pulses,Kharif,R01709XA,Other Kharif Pulses,Other Kharif Pulses,Other Kharif Pulses
+Other Pulses,Rabi,R01709XB,Other Rabi Pulses,Other Rabi Pulses,Other Rabi Pulses
+Peas & beans (Pulses),,R01701AS,Peas & beans (Pulses),Peas & Beans (Pulses),Beans (Mixed)
+Potato,,R01510AA,Potato,Potato,Potato
+Ragi,,R01182AC,Ragi,Finger Millet,Finger Millet
+Rapeseed &Mustard,,R01449AG,Rapeseed & Mustard,Rapeseed & Mustard,"Rape and Mustard Seed, Mixed"
+Rice,,P23161AA,Rice,Milled Rice,"Rice, semi- or wholly milled"
+Safflower,,R01446AB,Safflower,Safflower,Safflower
+Sannhamp,,R01929AF,Sannhamp,Sunn Hemp,Sunn Hemp
+Sesamum,,R01444AA,Sesamum,Sesame,Sesame
+Small millets,,R01182AI,Small Millets,Small Millets,"Millet, Little Millet"
+Soyabean,,R01412AA,Soyabean,Soybean,Soyabean
+Sugarcane,,R01802AA,Sugarcane,Sugarcane,Sugarcane
+Sweet potato,,R01591AA,Sweet Potato,Sweet Potato,Sweet Potato
+Tapioca,,R01592AA,Tapioca,Cassava,Cassava
+Tobacco,,R01970AA,Tobacco,Tobacco,Tobacco
+Tur,,R01707AA,Arhar/Tur,Pigeon Pea,Pigeon Pea
+Turmeric,,R01654AY,Turmeric,Turmeric,Turmeric
+Urad,,R01709AQ,Urad,Black Gram/Urad Bean,Black Gram
+Wheat,,R01112AA,Wheat,Wheat,Wheat
