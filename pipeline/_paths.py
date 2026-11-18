@@ -102,22 +102,22 @@ _CROPS = {
     "des_workbook": ("data/raw_statistics/DES-District-Data-For-2021-22-to-2023-24.xlsx"),
     "stats_combined": "data/upag_des_full/ag_stats_combined.csv",
     "stats_fnid": "data/upag_des_full/ag_stats_combined_fnid.csv",
+    # The India lineage master, tracked in this repo under lineage/ (moved from
+    # Crops/data/india, the stablebound-india-data repo, on 2026-11-05).
     "lineage_adm2": (
-        "data/lineage_files/ADM2_LINEAGE_NEW_IDS_complete.xlsx"
+        "lineage/lineage_files/ADM2_LINEAGE_NEW_IDS_complete.xlsx"
     ),
     "lineage_adm1": (
-        "data/lineage_files/ADM1_LINEAGE.xlsx"
+        "lineage/lineage_files/ADM1_LINEAGE.xlsx"
     ),
     "name_change_log": (
-        "data/lineage_files/NAME_CHANGE_LOG.xlsx"
+        "lineage/lineage_files/NAME_CHANGE_LOG.xlsx"
     ),
     "baseline_1991": (
-        "data/admin_snapshots/admin_snapshot_1991.csv"
+        "lineage/admin_snapshots/admin_snapshot_1991.csv"
     ),
 
-    "snapshots": "data/admin_snapshots/admin_snapshots.csv",
-
-    "crop_codes": "data/cpcv2_crosswalk_IN.csv",
+    "crop_codes": "lineage/cpcv2_crosswalk_IN.csv",
     "icrisat_stats": "data/icrisat/ICRISAT-District Level Data_Apportioned.csv",
     "icrisat_shapefile": (
         "data/icrisat_apportioned/icrisat_boundary_match.shp"

@@ -38,7 +38,7 @@ from pathlib import Path
 import pandas as pd
 
 RT = (Path(__file__).resolve().parents[1] /
-      "boundaries/relationship_table/lineage_files/ADM2_LINEAGE_NEW_IDS_complete.xlsx")
+      "lineage_files/ADM2_LINEAGE_NEW_IDS_complete.xlsx")
 IDS = ("IN.ADM2.00729", "IN.ADM2.00742")
 
 

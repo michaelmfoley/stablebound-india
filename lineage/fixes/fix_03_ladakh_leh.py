@@ -34,7 +34,7 @@ change, or matching breaks in the opposite direction.
 from pathlib import Path
 import pandas as pd
 
-LF = Path(__file__).resolve().parents[1] / "boundaries/relationship_table/lineage_files"
+LF = Path(__file__).resolve().parents[1] / "lineage_files"
 ADM2, ADM1 = LF / "ADM2_LINEAGE_NEW_IDS_complete.xlsx", LF / "ADM1_LINEAGE.xlsx"
 UT, LEH_DISTRICT = "IN.ADM1.00042", "IN.ADM2.00164"
 

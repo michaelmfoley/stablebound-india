@@ -9,7 +9,7 @@ whether the table says "Beans" or "Peas & beans (Pulses)".
 
 This stage fills in the `Crop` column with the CPCv2 code for every row. The crosswalk is a
 CSV that maps the source's crop names to CPCv2 codes. It is maintained in the
-`stablebound-india/data/cpcv2_crosswalk_IN.csv` file.
+`stablebound-india/lineage/cpcv2_crosswalk_IN.csv` file.
 
 WHY IT ALSO MERGES CROPS — THE PART THAT CHANGES THE DATA
 ----------------------------------------------------------

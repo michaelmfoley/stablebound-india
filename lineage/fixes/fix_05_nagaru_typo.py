@@ -22,7 +22,7 @@ from pathlib import Path
 import pandas as pd
 
 RT = (Path(__file__).resolve().parents[1] /
-      "boundaries/relationship_table/lineage_files/ADM2_LINEAGE_NEW_IDS_complete.xlsx")
+      "lineage_files/ADM2_LINEAGE_NEW_IDS_complete.xlsx")
 BAD, GOOD = "IN.ADM2.01082", "IN.ADM2.01103"
 KEY = ["EVENT_YEAR", "EVENT_TYPE", "PARENT_ID", "CHILD_ID"]
 

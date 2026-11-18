@@ -42,7 +42,7 @@ from pathlib import Path
 import pandas as pd
 
 BASE = (Path(__file__).resolve().parents[1] /
-        "boundaries/relationship_table/admin_snapshots/admin_snapshot_1991.csv")
+        "admin_snapshots/admin_snapshot_1991.csv")
 UNIT = "IN.ADM2.00164"
 
 
