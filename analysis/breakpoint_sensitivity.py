@@ -20,8 +20,9 @@ the derived numbers into the variant folder. Both notebooks also write to fixed 
 (`out/09_breakpoint_attribution/`, `out/figures/fig08_breakpoint_enrichment/`, the paper
 figure copy), so after the variants a final run against the shipped cache restores every
 one of those files; their hashes are checked before and after, and the runner fails if
-any differs. `missing="native"` needs stablebound newer than 0.1.5, so the package
-checkout's `src/` is put on PYTHONPATH for the notebook subprocesses (--package-src).
+any differs. `missing="native"` needs stablebound 0.2.0 or later. The package
+checkout's `src/` (--package-src) is still put on PYTHONPATH for the notebook
+subprocesses, which an install of 0.2.0 no longer needs.
 
 PRODUCTION
 ----------

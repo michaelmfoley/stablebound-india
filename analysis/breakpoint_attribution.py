@@ -155,9 +155,9 @@ POSTERIORS = Path(os.environ.get(
 # whatever its `_provenance.json` says). Both default to what every published
 # number used. `analysis/breakpoint_sensitivity.py` sets them through the
 # environment, together with SBI_POSTERIORS, so a variant never overwrites the
-# shipped cache. `missing='native'` needs stablebound > 0.1.5 (the package
-# checkout on PYTHONPATH); the keyword is passed only when it is not the default,
-# so the installed 0.1.5 still runs the shipped configuration.
+# shipped cache. `missing='native'` needs stablebound 0.2.0 or later (an older
+# install needs a package checkout on PYTHONPATH); the keyword is passed only when
+# it is not the default, so an older install still runs the shipped configuration.
 from stablebound.breakpoint import DEFAULT_MCMC_SEED   # noqa: E402
 MCMC_SEED = int(os.environ.get('SBI_MCMC_SEED', DEFAULT_MCMC_SEED))
 BEAST_MISSING = os.environ.get('SBI_BEAST_MISSING', 'interpolate')

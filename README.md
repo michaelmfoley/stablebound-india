@@ -40,7 +40,7 @@ by season, one district's history, yield).
 
 Nothing needs a Google Drive mount or a checkout of any other repository.
 
-`environment.yml` installs `stablebound` from a tagged git URL (`v0.1.5`). A
+`environment.yml` installs `stablebound` from a tagged git URL (`v0.2.0`). A
 built wheel and sdist of the same release are also in the Zenodo deposit.
 
 If an input is missing, the error names the logical input, the data root it looked under,
