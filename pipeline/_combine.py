@@ -372,7 +372,10 @@ def identify_new_districts(new_df, old_df, tracker):
     which is why the list is worth reading after every run.
     """
     truly_new = set(new_df['Admin 2'].unique()) - set(old_df['Admin 2'].unique())
-    for district in truly_new:
+    # Sorted so the diagnostics are the same file on every run: a set's order changes
+    # between runs, and the report prints only the first 20, so the order also decided
+    # WHICH districts appeared there. key=str in case a name is missing (NaN).
+    for district in sorted(truly_new, key=str):
         rows_for_district = new_df[new_df['Admin 2'] == district]
         tracker.add_issue('new_districts', {
             'Admin 1': rows_for_district['Admin 1'].iloc[0],

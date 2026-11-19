@@ -88,6 +88,12 @@ def test_every_referenced_line_is_declared(path):
     block = re.search(r"^LINES\s*=\s*\{(.*?)^\}", text, re.M | re.S)
     assert block, f"{path.name}: LINES dict not found or not closed at column 0"
     declared = set(re.findall(r"^\s*['\"]([A-Za-z0-9_]+)['\"]\s*:", block.group(1), re.M))
+    # A notebook may also declare a line by assignment in its parameters cell, before
+    # pc.lines_table(LINES), as fig09's additive ICRISAT block does:
+    # LINES['icrisat'] = pc.Line(...). That is a declaration, not a use.
+    params = text[:text.index("pc.lines_table(LINES)")] if "pc.lines_table(LINES)" in text else ""
+    declared |= set(re.findall(r"^LINES\[['\"]([A-Za-z0-9_]+)['\"]\]\s*=\s*pc\.Line\(", params,
+                           re.MULTILINE))
     referenced = set(re.findall(r"LINES\[['\"]([A-Za-z0-9_]+)['\"]\]", text))
     missing = referenced - declared
     assert not missing, f"{path.name}: LINES keys used but not declared: {sorted(missing)}"
