@@ -71,8 +71,7 @@ from _paths import record, require, reset_stage, resolve_root, reference_for  # 
 from _window import RELEASE_END  # noqa: E402
 
 from stablebound import assign_fnids, build_admin2_code_map  
-from stablebound.india import match_stats_to_lineage  
-from stablebound.india.matcher import _build_parents_map  
+from _india_matcher import _build_parents_map, match_stats_to_lineage  # noqa: E402
 from stablebound.io import (  
     merge_name_changes,
     read_baseline,
@@ -138,7 +137,8 @@ def build_code_map(lineage_events: pd.DataFrame, name_changes: pd.DataFrame,
     lineage_graph = LineageGraph.from_dataframe(relationship_table)
 
     # The canonical baseline file names its columns ADM2_ID/ADM2_NAME; the package
-    # reader wants unit_id/name/coarse_*. Same mapping bundle_data._baseline uses.
+    # reader wants unit_id/name/coarse_*. The same mapping as the "columns" in
+    # lineage/stablebound.json.
     baseline_rows = pd.read_csv(baseline_path, dtype=str).rename(columns={
         "YEAR": "year", "ADM1_ID": "coarse_id", "ADM1_NAME": "coarse_name",
         "ADM2_ID": "unit_id", "ADM2_NAME": "name",
@@ -325,9 +325,9 @@ def main() -> int:
     # so an output we stop producing cannot linger as a stale checksum.
     reset_stage(args.manifest, "04_attach_ids")
 
-    # Locate the data. The root can come from --data-root, $STABLEBOUND_INDIA_DATA
-    # (the Zenodo deposit layout) or $STABLEBOUND_DATA_ROOT (the working tree); the
-    # returned `layout` says which of those shapes was found, because the two
+    # Locate the data. The root comes from --data-root, $STABLEBOUND_INDIA_DATA or
+    # the clone's .data_root (pipeline/_paths.py); the returned `layout` says
+    # whether it is the Zenodo deposit or the working tree, because the two
     # arrange their subdirectories differently.
     root, layout = resolve_root(args.data_root)
     out_dir = Path(args.out_dir)

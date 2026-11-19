@@ -115,14 +115,17 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     n_stable_polygons = (len(json.loads(stable_geojson.read_text())["features"])
                          if stable_geojson.exists() else None)
 
-    # The relationship-table validator's findings, straight from the package.
+    # The relationship-table validator's findings on the India lineage master,
+    # loaded as shipped (lineage/stablebound.json; see pipeline/_lineage.py).
+    # Only a missing package is tolerated: a broken description or table must
+    # stop the stage, not silently blank the paper's numbers.
     try:
-        from stablebound import Lineage
-        lineage_findings = list(Lineage("IN").validation_issues)
+        from _lineage import india_lineage
+        lineage_findings = list(india_lineage(root, layout).validation_issues)
         n_findings = len(lineage_findings)
         n_findings_error = sum(1 for i in lineage_findings if i.severity == "error")
         n_findings_warning = sum(1 for i in lineage_findings if i.severity == "warning")
-    except Exception:  # pragma: no cover - package absent
+    except ImportError:  # pragma: no cover - package absent
         n_findings = n_findings_error = n_findings_warning = None
 
     released = long_form[long_form.year.between(RELEASE_START, RELEASE_END)]
@@ -244,7 +247,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     if n_findings is not None:
         quantities += [
             ("NlineageFindings", n_findings, "45",
-             "validate_lineage findings on the bundled India table (all informational)"),
+             "validate_lineage findings on the India lineage master (all informational)"),
             ("NlineageErrors", n_findings_error, "0", "of which error severity"),
             ("NlineageWarnings", n_findings_warning, "0", "of which warning severity"),
         ]

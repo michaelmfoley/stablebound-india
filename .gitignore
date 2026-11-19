@@ -29,3 +29,6 @@ __pycache__/
 # Per-face copies of system fonts (split from the .ttc by figures/_plot_config.py
 # instructions) so matplotlib can pick weights. Local to this machine; never committed.
 figures/_fonts/
+
+# Outputs of the developer tools in tools/ (prepare_shapefile.py, prepare_inputs.py).
+tools/_prepared/

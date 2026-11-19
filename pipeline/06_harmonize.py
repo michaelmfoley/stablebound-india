@@ -78,6 +78,7 @@ from _window import BASE_YEAR, RELEASE_END  # noqa: E402
 ensure_proj()
 
 from stablebound import Lineage, StableBoundary  # noqa: E402
+from _lineage import india_facts  # noqa: E402
 
 #: Stage 05 outputs this stage cannot run without. Checked together, before any
 #: expensive work, so a missing file fails in a second rather than after minutes.
@@ -258,11 +259,14 @@ def main() -> int:
     # window is applied to the PRODUCT below, via StableBoundary(max_year=...).
     # Capping the lineage instead made attach_shapefile check a 2024 map against
     # 2022 and report 81 not-yet-in-force ids and 41 missing polygons, none real.
+    # India's facts (district level, state lineage, 1991-2025, name rules) come
+    # from the master's stablebound.json, since these files carry none of them.
     lineage = Lineage(
         "IN",
         relationship_table_path=prepared_dir / "lineage.csv",
         baseline_path=prepared_dir / "baseline.csv",
         name_change_log_path=prepared_dir / "name_changes.csv",
+        **india_facts(root, layout),
     )
     # Attaching geometry lets the boundary builder dissolve polygons, not just ids.
     lineage.attach_shapefile(shapefile_path)

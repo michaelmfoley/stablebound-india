@@ -1,0 +1,34 @@
+# tools — rebuilding India's prepared boundary files
+
+These scripts turn India's source boundary files into the shapefile the
+pipeline uses, and reshape the inputs for ad-hoc checks. They are developer
+tooling, not pipeline stages: the pipeline reads their committed outputs and
+never runs them. Their inputs are in this repository's gitignored `data/`
+(the working tree; not the Zenodo deposit), resolved the way the pipeline
+resolves everything (`pipeline/_paths.py`).
+
+```sh
+python tools/paths.py                 # are the four pinned inputs present and unchanged?
+python tools/prepare_geolocet.py      # trim the Geolocet product; add the `state` column
+python tools/prepare_shapefile.py     # match the districts to lineage ids -> tools/_prepared/
+python tools/prepare_inputs.py        # reshape lineage, baseline and statistics -> tools/_prepared/
+```
+
+| script | produces |
+|---|---|
+| `prepare_geolocet.py` | `data/boundary_sources/India_districts_2024/` (or `--out-dir`): the publishable Geolocet-derived district layer with a `state` column |
+| `prepare_shapefile.py` | `tools/_prepared/` (or `--out-dir`): `India_modern_with_ids.geojson` (ids attached at the map's 2024 vintage), `match_log.csv`, `match_review.txt`. The pipeline's copy is `data/India_modern_with_ids.geojson`. |
+| `prepare_inputs.py` | `tools/_prepared/{lineage,baseline,stats_long}.csv` |
+| `india_overrides.py` | the hand-confirmed name aliases `prepare_shapefile.py` applies |
+| `paths.py`, `sources.toml` | resolve and checksum-pin the inputs (`python tools/paths.py --pin` refreshes the pins after a deliberate update) |
+
+`tools/_prepared/` is gitignored.
+
+The India lineage these scripts read is the master in `lineage/`, loaded as
+shipped through `lineage/stablebound.json` (`pipeline/_lineage.py`).
+
+History: these scripts lived in the stablebound package as `tools/india/` until
+2026-11-19 (before v0.1.4, as `regression/india/`), where they also
+regenerated a copy of the India tables bundled inside the package
+(`bundle_data.py`). The package no longer ships country data, so that script
+was retired and the rest moved here, with the data they read.

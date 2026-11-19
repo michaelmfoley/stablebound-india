@@ -29,6 +29,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _paths import record, require, reset_stage, resolve_root, reference_for  # noqa: E402
+from _lineage import india_facts  # noqa: E402
 
 import stablebound as sb  # noqa: E402
 from stablebound.lineage import _name_of_unit_in_year  # noqa: E402
@@ -40,11 +41,11 @@ OUT_COLUMNS = ["YEAR", "ADM1_ID", "ADM1_NAME", "ADM2_ID", "ADM2_NAME", "Alias"]
 COMPARED_COLUMNS = ["ADM2_NAME", "ADM1_NAME", "ADM1_ID"]
 
 # The canonical hand-authored files use an uppercase schema; the package reads a
-# lowercase one. stablebound/regression/india/bundle_data.py performs the same
-# mapping when it builds the wheel's bundled copies. It is repeated here rather
-# than imported because that script lives in the stablebound repo's dev tooling,
-# which this repo does not depend on -- if the two ever disagree, bundle_data.py
-# is authoritative and this should be corrected to match.
+# lowercase one. Elsewhere the package reads the master directly, mapping the
+# headers through lineage/stablebound.json (pipeline/_lineage.py); this stage
+# keeps its own small conversion because it builds the graph from normalized
+# copies (deduplicated lineage, renamed name-change log). The mapping here and
+# the "columns" in lineage/stablebound.json must agree.
 _NAME_CHANGE_LOG_RENAME = {
     "CHANGE_YEAR": "event_year", "LEVEL": "level", "UNIT_ID": "unit_id",
     "OLD_OFFICIAL_NAME": "old_name", "NEW_OFFICIAL_NAME": "new_name",
@@ -184,9 +185,9 @@ def build(root: Path, layout: str, start: int, end: int) -> pd.DataFrame:
     name_change_path = require("name_change_log", root, layout,
                                what="canonical name-change log")
 
-    # The canonical baseline carries three things the package has no concept of —
-    # the ADM1 columns and Alias — so read it directly for those, and let the
-    # package use its own bundled copy (bundle_data.py keeps the two in sync).
+    # The canonical baseline carries three things this stage needs that the
+    # package's baseline does not — the ADM1 columns and Alias — so read it
+    # directly for those. The package is used only for the lineage graph below.
     # These four dicts are the fallbacks used wherever the lineage walk finds
     # nothing, i.e. for a district that never appears in any event.
     baseline = pd.read_csv(baseline_path, dtype=str)
@@ -198,8 +199,11 @@ def build(root: Path, layout: str, start: int, end: int) -> pd.DataFrame:
     temp_dir = Path(tempfile.mkdtemp(prefix="sbi_snap_"))
     normalized_lineage, normalized_name_changes = _normalize(
         lineage_path, name_change_path, temp_dir)
+    # India's facts from the master's stablebound.json (pipeline/_lineage.py);
+    # only the graph is used here, built from this stage's normalized copies.
     graph = sb.Lineage("IN", relationship_table_path=normalized_lineage,
-                       name_change_log_path=normalized_name_changes).lineage
+                       name_change_log_path=normalized_name_changes,
+                       **india_facts(root, layout)).lineage
 
     # Districts present in 1991 must appear even in years where no event mentions
     # them, so they are passed to build_snapshot as additional_units.

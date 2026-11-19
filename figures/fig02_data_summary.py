@@ -69,6 +69,7 @@ SBI = next(p for p in (_START, *_START.parents)
 sys.path.insert(0, str(SBI / 'pipeline'))
 sys.path.insert(0, str(SBI / 'figures'))
 from _paths import ensure_proj, repo_path
+from _lineage import india_lineage
 from _window import RELEASE_END
 ensure_proj()
 
@@ -76,10 +77,6 @@ import geopandas as gpd
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-
-# stablebound is an installed dependency (see environment.yml); it used to be
-# imported from a sibling source checkout, which no deposit user has.
-import stablebound as sb
 
 # Style (font, sizes, colours, widths) is set once by this import; crop names
 # for axis labels come from _crops.
@@ -158,8 +155,9 @@ print('outputs:', OUT_DIR.resolve())
 #
 # `stats_long.csv` is the prepared DESAGRI long-form input. `India_modern_with_ids.geojson`
 # gives the modern shapefile with canonical `unit_id` values already attached.
-# The bundled `Lineage("IN")` provides the relationship table, baseline, and
-# name-change log.
+# The relationship table, baseline and name-change log come from the India
+# lineage master in `lineage/`, loaded as shipped through its `stablebound.json`
+# (`pipeline/_lineage.py`).
 #
 
 # %%
@@ -188,7 +186,7 @@ print(f'analysis window: {stats["year"].min()}-{stats["year"].max()}  '
       f'({len(stats):,} rows; {len(excluded):,} rows after {RELEASE_END} excluded)')
 
 modern_gdf = gpd.read_file(MODERN_SHP)
-lin = sb.Lineage('IN')
+lin = india_lineage()
 
 # Split each `variable` into a (crop, metric) pair. The two metrics in this
 # dataset are area_ha and production_mt.

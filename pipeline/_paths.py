@@ -78,6 +78,9 @@ _DEPOSIT = {
     "lineage_adm1": "intermediates/lineage_adm1.xlsx",
     "name_change_log": "intermediates/name_changes.xlsx",
     "baseline_1991": "intermediates/baseline_1991.csv",
+    # Describes the four lineage files above for stablebound's
+    # Lineage.from_folder(); written by package_deposit.py from the master's.
+    "lineage_description": "intermediates/stablebound.json",
     "snapshots": "intermediates/03_admin_snapshots.csv",
     # Inputs the figures need. In the deposit they sit beside the statistics so a
     # reproduction run needs one download and no sibling checkouts.
@@ -116,6 +119,9 @@ _CROPS = {
     "baseline_1991": (
         "lineage/admin_snapshots/admin_snapshot_1991.csv"
     ),
+    # Describes the four files above for stablebound's Lineage.from_folder():
+    # which file is which, the header mapping, India's facts and name rules.
+    "lineage_description": "lineage/stablebound.json",
 
     "crop_codes": "lineage/cpcv2_crosswalk_IN.csv",
     "icrisat_stats": "data/icrisat/ICRISAT-District Level Data_Apportioned.csv",

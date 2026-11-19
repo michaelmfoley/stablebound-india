@@ -231,6 +231,19 @@ def main() -> int:
                     total += copy_one(side, (out / rel).with_suffix(ext), args.dry_run)
                     print(f"  copied  {Path(rel).with_suffix(ext)}  (sidecar)")
 
+    # The description that lets stablebound load the four lineage files above as
+    # published (Lineage.from_folder). Derived from the master's
+    # lineage/stablebound.json with the deposit's file names, so it can never
+    # state different facts about India than the master does.
+    from _lineage import deposit_description  # noqa: E402  (imports stablebound lazily)
+    desc = deposit_description(root, layout, {name: rel for name, rel, _req in ITEMS})
+    desc_rel = "intermediates/stablebound.json"
+    if not args.dry_run:
+        (out / desc_rel).parent.mkdir(parents=True, exist_ok=True)
+        (out / desc_rel).write_text(json.dumps(desc, indent=2, ensure_ascii=False) + "\n",
+                                    encoding="utf-8")
+    print(f"  wrote   {desc_rel}  (from lineage/stablebound.json)")
+
     # This pipeline's own outputs, from out/. See PIPELINE_OUTPUTS on why these
     # cannot go through path_for.
     repo_root = Path(__file__).resolve().parent

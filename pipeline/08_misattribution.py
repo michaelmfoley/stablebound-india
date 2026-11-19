@@ -56,7 +56,7 @@ ensure_proj()
 
 import geopandas as gpd  # noqa: E402
 
-from stablebound import Lineage  # noqa: E402
+from _lineage import india_lineage  # noqa: E402
 from stablebound.groups import build_stable_groups  # noqa: E402
 from stablebound.lineage import _name_of_unit_in_year  # noqa: E402
 from stablebound.snapshot import build_snapshot  # noqa: E402
@@ -174,7 +174,8 @@ def classify(root: Path, layout: str, shapefile: Path, base_year: int,
     area_by_id = modern.groupby("unit_id")["area_km2"].sum().to_dict()
     shapefile_name = dict(zip(modern["unit_id"], modern.get("name", modern["unit_id"])))
 
-    lineage = Lineage("IN")
+    # The India lineage master, loaded as shipped (pipeline/_lineage.py).
+    lineage = india_lineage(root, layout)
     graph = lineage.lineage
     state_by_unit = unit_state_map(lineage)
     modern_ids = set(modern["unit_id"])

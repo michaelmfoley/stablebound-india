@@ -49,7 +49,7 @@ ensure_proj()
 
 import geopandas as gpd  # noqa: E402
 
-from stablebound import Lineage  # noqa: E402
+from _lineage import india_lineage  # noqa: E402
 from stablebound.lineage import name_of_unit_in_year  # noqa: E402
 from stablebound.snapshot import build_snapshot, infer_year  # noqa: E402
 
@@ -95,9 +95,13 @@ def read_layer(path: Path, layer: str | None, where: str | None) -> gpd.GeoDataF
 
 
 def date_layer(gdf: gpd.GeoDataFrame, name_column: str, state_column: str | None,
-               label: str, id_column: str | None = None) -> dict:
-    """Match names to ids (or read them), infer the vintage, list the residual mismatches."""
-    lineage = Lineage("IN")
+               label: str, lineage, id_column: str | None = None) -> dict:
+    """Match names to ids (or read them), infer the vintage, list the residual mismatches.
+
+    ``lineage`` is India's, from ``pipeline/_lineage.india_lineage``. Its name
+    rules (stablebound.json) are what ``propose_shapefile_mapping`` tidies the
+    layer's names with.
+    """
     graph = lineage.lineage
     baseline_ids = set(lineage.baseline["unit_id"].astype(str))
 
@@ -242,7 +246,10 @@ def main() -> int:
     gdf = read_layer(path, layer, where)
     print(f"  {len(gdf)} features; name column {name_column!r}"
           + (f", state column {state_column!r}" if state_column else ""))
-    result = date_layer(gdf, name_column, state_column, label, id_column=id_column)
+    # The India lineage master, loaded as shipped (pipeline/_lineage.py). With no
+    # data root configured it is read from this repo's own lineage/.
+    lineage = india_lineage(args.data_root)
+    result = date_layer(gdf, name_column, state_column, label, lineage, id_column=id_column)
     print(f"  matched {result['n_matched']}, unmatched {result['n_unmatched']}, "
           f"duplicate ids {result['n_duplicate_ids']}")
     print(f"  inferred vintage {result['inferred_year']} "

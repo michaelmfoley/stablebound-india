@@ -42,7 +42,7 @@ ensure_proj()
 
 import geopandas as gpd  # noqa: E402
 
-from stablebound import Lineage  # noqa: E402
+from _lineage import india_lineage  # noqa: E402
 from stablebound.groups import build_stable_groups  # noqa: E402
 from stablebound.snapshot import build_snapshot  # noqa: E402
 
@@ -96,7 +96,8 @@ def lineage_universe(lineage) -> tuple[set, dict]:
     return known_ids, description
 
 
-def check(shapefile: Path, vintage: int, base_year: int) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+def check(shapefile: Path, vintage: int, base_year: int,
+          lineage) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     polygons = load(shapefile)
     # Total area is taken BEFORE dropping id-less features, so the percentages
     # reported at the end are shares of the whole map, not of the checked subset.
@@ -109,7 +110,6 @@ def check(shapefile: Path, vintage: int, base_year: int) -> tuple[pd.DataFrame, 
     print(f"  shapefile: {n_features} features, {len(polygons)} with a unit_id, "
           f"{polygons.unit_id.nunique()} distinct")
 
-    lineage = Lineage("IN")
     known_ids, description = lineage_universe(lineage)
     shapefile_ids = set(polygons.unit_id)
     # For the stable-group remap only, seed BOTH the shapefile's ids and the
@@ -319,7 +319,9 @@ def main() -> int:
         raise SystemExit(f"modern shapefile not found: {shapefile}\n  pass --shapefile")
     print(f"data root: {root}  (layout: {layout})")
 
-    bad, rev, summary = check(shapefile, args.vintage_year, args.base_year)
+    # The India lineage master, loaded as shipped (pipeline/_lineage.py).
+    bad, rev, summary = check(shapefile, args.vintage_year, args.base_year,
+                              india_lineage(root, layout))
 
     print("\n=== ids assigned to a polygon that the lineage disagrees with ===")
     if bad.empty:
@@ -348,7 +350,7 @@ def main() -> int:
     # the shapefile ids seeded and check() deliberately does not seed them into
     # its snapshot (doing so is what injects the phantom districts).
     polygons = load(shapefile)
-    lineage = Lineage("IN")
+    lineage = india_lineage(root, layout)
     remap_seed_ids = (set(polygons.unit_id)
                       | set(lineage.baseline["unit_id"].astype(str)))
     remap = build_stable_groups(lineage.lineage, args.base_year,
