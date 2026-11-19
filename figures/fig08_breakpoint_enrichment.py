@@ -101,8 +101,13 @@ REMAP_JSON  = REPO / 'out' / '06_stabilized' / 'remap.json'
 # _provenance.json); delete the two CSVs there to force a fresh run.
 POSTERIORS = Path(os.environ.get(
     'SBI_POSTERIORS', path_for('beast_posteriors', _ROOT0, _LAYOUT0)))
-NAIVE_CSV   = POSTERIORS / 'breakpoints_naive_area_per_crop.csv'
-STABLE_CSV  = POSTERIORS / 'breakpoints_stable_seasonal_area_per_crop.csv'
+# The variable BEAST scored: area (the published figure) or production, which
+# analysis/breakpoint_sensitivity.py sets through SBI_BEAST_VARIABLE together with
+# SBI_POSTERIORS. The variable is part of the cache file names, so this notebook reads the
+# posteriors that analysis/breakpoint_attribution.py wrote for the same variable.
+BEAST_VARIABLE = os.environ.get('SBI_BEAST_VARIABLE', 'area')
+NAIVE_CSV   = POSTERIORS / f'breakpoints_naive_{BEAST_VARIABLE}_per_crop.csv'
+STABLE_CSV  = POSTERIORS / f'breakpoints_stable_seasonal_{BEAST_VARIABLE}_per_crop.csv'
 
 OUT_DIR = REPO / 'out' / 'figures' / 'fig08_breakpoint_enrichment'
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -146,7 +151,7 @@ LEGEND_LOC = 'upper left'                                        # EDIT
 #     this record. Later, in any cell:  LINES['naive'].show = False
 LINES = {
     'naive':  pc.Line('Name-matched', color=pc.C_NAIVE, marker='o', ms=pc.MARKER_REF + 0.5, lw=pc.LINE_OURS, zorder=3),
-    'stable': pc.Line('This record (stable boundary)', color=pc.C_OURS, marker='o', ms=pc.MARKER_REF + 0.5, lw=pc.LINE_OURS, zorder=3),
+    'stable': pc.Line('StableBound-India', color=pc.C_OURS, marker='o', ms=pc.MARKER_REF + 0.5, lw=pc.LINE_OURS, zorder=3),
     'band':   pc.Line(None, alpha=0.15, lw=0, zorder=2),        # the 95% bootstrap bands; colour follows the line   # EDIT: alpha
     'unity':  pc.Line(None, color=pc.C_SEAM, ls='--', lw=pc.LINE_GUIDE, zorder=1),   # rate at events = background
 }
@@ -535,6 +540,10 @@ numbers['stable_universe'] = {
 }
 print(f"stable universe: {numbers['stable_universe']['n_polygons']} polygons, "
       f"{numbers['stable_universe']['n_singletons']} singletons")
+# A production run says so in its numbers. The key is left out for area, so the shipped
+# file keeps its exact bytes.
+if BEAST_VARIABLE != 'area':
+    numbers['variable'] = BEAST_VARIABLE
 (OUT_DIR / 'fig08_enrichment_numbers.json').write_text(json.dumps(numbers, indent=2) + '\n')
 print(f"wrote {OUT_DIR / 'fig08_enrichment_numbers.json'}: "
       f"naive {numbers['naive_enrichment_at_0_9']:.2f}x, "

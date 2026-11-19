@@ -96,7 +96,7 @@ LEGEND_LOC = 'best'                                            # EDIT
 # --- Lines: one entry per drawn series. show=False hides it in all three panels;
 #     edit the fields to restyle. Later, in any cell:  LINES['gap'].show = False
 LINES = {
-    'ours':  pc.Line('This record (stable boundary)', color=pc.C_OURS, lw=pc.LINE_OURS, marker='o', ms=2, zorder=3),
+    'ours':  pc.Line('StableBound-India', color=pc.C_OURS, lw=pc.LINE_OURS, marker='o', ms=2, zorder=3),
     'naive': pc.Line('Name-matched', color=pc.C_NAIVE, lw=pc.LINE_NAIVE, marker='s', ms=2, zorder=3),
     'gap':   pc.Line(None, color=pc.C_FILL, alpha=0.10, zorder=1),               # shading between the two series   # EDIT: alpha
     'split': pc.Line('Split (year)', color=pc.C_SPLIT, ls='--', lw=pc.LINE_GUIDE, alpha=0.6, zorder=2),   # the year is filled in per case

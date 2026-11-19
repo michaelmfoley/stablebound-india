@@ -120,6 +120,17 @@ LEGEND_LOC = 'lower left'                                        # EDIT
 LINES = {
     'crop': pc.Line(None, marker='o', ms=pc.MARKER_REF + 0.5, lw=pc.LINE_OURS),   # one per crop in CROPS; colour from CROP_COLOR
 }
+# --- ICRISAT reference (begin) -------------------------------------------------
+# Why: ICRISAT's breakpoint rate is drawn on this figure for comparison. The rates are read
+# from out/09_breakpoint_comparisons/numbers.json, written by analysis/breakpoint_comparisons.py,
+# and only the planted-area rates are used. Additive only: without that file the figure is
+# drawn exactly as before.
+ICRISAT_JSON = REPO / 'out' / '09_breakpoint_comparisons' / 'numbers.json'
+icrisat_numbers = json.loads(ICRISAT_JSON.read_text())['area'] if ICRISAT_JSON.exists() else None
+LINES['icrisat_anchor'] = pc.Line('StableBound-India, 1998-2017', marker='D', ms=pc.MARKER_REF + 0.5, ls='none', zorder=4)
+LINES['icrisat_frame'] = pc.Line('Same, on ICRISAT districts', ls='--', lw=pc.LINE_GUIDE)   # StableBound-India area-weighted onto ICRISAT's 1966 districts
+LINES['icrisat'] = pc.Line('ICRISAT', ls=':', lw=pc.LINE_GUIDE)
+# --- ICRISAT reference (end) ---------------------------------------------------
 pc.lines_table(LINES)
 
 # %% [markdown]
@@ -233,9 +244,34 @@ for crop in CROPS:
     LINES['crop'].plot(ax, rate_series.index, rate_series.values,
                        color=CROP_COLOR[crop], label=crop_label(crop))
 
+# --- ICRISAT reference (begin) -------------------------------------------------
+# Why: places ICRISAT on this figure's rate axis. For each crop, in the crop's colour, the
+# figure shows three rates over the same territory and years (agricultural years 1998-2017,
+# ICRISAT's coverage): ICRISAT's rate (dotted line), StableBound-India's rate area-weighted onto
+# ICRISAT's 1966 districts (dashed line), and StableBound-India's rate on the 1997 stable groups
+# that nest in those districts, placed at q = 0 (diamond). The lines are read against the
+# diamond, not against the curves, because the curves cover every stable group over harvest
+# years 1997-2022. Source: out/09_breakpoint_comparisons/numbers.json.
+if icrisat_numbers:
+    for crop in CROPS:
+        icrisat_rates = icrisat_numbers['rates']['fig09_crops'][crop]
+        LINES['icrisat'].hline(ax, icrisat_rates['icrisat']['rate'], color=CROP_COLOR[crop], label=None)
+        LINES['icrisat_frame'].hline(ax, icrisat_rates['icrisat_frame']['rate'], color=CROP_COLOR[crop], label=None)
+        LINES['icrisat_anchor'].plot(ax, [0], [icrisat_rates['stable_boundary']['rate']], color=CROP_COLOR[crop], label=None)
+# --- ICRISAT reference (end) ---------------------------------------------------
+
 ax.set_xlabel('$q$ (adaptive coarsening percentile threshold)')
 ax.set_ylabel(f'Breakpoints per polygon-year\n(posterior > {BP_THRESHOLD})')
 ax.legend(loc=LEGEND_LOC)
+# --- ICRISAT reference (begin) -------------------------------------------------
+# Why: the crop legend above stays as it is. A second legend at lower right gives one grey
+# entry per ICRISAT reference style, in the space below the lowest reference line.
+if icrisat_numbers:
+    ax.add_artist(ax.get_legend())
+    style_handles = [LINES[key].handle(color=pc.C_SEAM)
+                     for key in ('icrisat_anchor', 'icrisat_frame', 'icrisat') if LINES[key].show]
+    ax.legend(handles=style_handles, loc='lower right')
+# --- ICRISAT reference (end) ---------------------------------------------------
 ax.set_ylim(bottom=0)
 
 pc.save_figure(fig, 'BreakpointRate', lines=LINES)
@@ -347,6 +383,15 @@ numbers['merged_group_median_constituents'] = group_median
 print('mean constituents per merged group, all crops:', group_size)
 print('median constituents per merged group, all crops:', group_median)
 
+# --- ICRISAT reference (begin) -------------------------------------------------
+# Why: records the ICRISAT reference values drawn above, so the figure can be checked against
+# its numbers. Adds one key and leaves every other key unchanged.
+if icrisat_numbers:
+    numbers['icrisat_reference'] = {
+        crop: {key: icrisat_numbers['rates']['fig09_crops'][crop][key]['rate']
+               for key in ('stable_boundary', 'icrisat_frame', 'icrisat')}
+        for crop in CROPS}
+# --- ICRISAT reference (end) ---------------------------------------------------
 numbers_path = OUT_DIR / 'fig09_breakpoint_rate_numbers.json'
 numbers_path.write_text(json.dumps(numbers, indent=2) + '\n')
 

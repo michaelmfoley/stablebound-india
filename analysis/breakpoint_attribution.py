@@ -163,6 +163,16 @@ MCMC_SEED = int(os.environ.get('SBI_MCMC_SEED', DEFAULT_MCMC_SEED))
 BEAST_MISSING = os.environ.get('SBI_BEAST_MISSING', 'interpolate')
 _BEAST_KWARGS = {'missing': BEAST_MISSING} if BEAST_MISSING != 'interpolate' else {}
 
+# The variable BEAST scores: planted area (every published number) or production.
+# `analysis/breakpoint_sensitivity.py` sets SBI_BEAST_VARIABLE=production for its production
+# variant, together with SBI_POSTERIORS, so the production run writes its own posteriors and
+# never touches the shipped area cache. Whatever the variable, the top-3 crops of each district
+# are ranked on area (Section 7b), so production is scored on exactly the same (event, crop)
+# pairs as area.
+BEAST_VARIABLE = os.environ.get('SBI_BEAST_VARIABLE', 'area')
+if BEAST_VARIABLE not in ('area', 'production'):
+    raise ValueError(f"SBI_BEAST_VARIABLE must be 'area' or 'production', got {BEAST_VARIABLE!r}")
+
 # The ID-attached modern shapefile. Borrowed from the stablebound checkout for
 # now, exactly as stages 06 and 08 do -- this pipeline does not yet build it
 # (prepare_shapefile.py is unported) and the shipped Geolocet-derived file does
@@ -195,6 +205,7 @@ print(f'  POSTERIORS = {POSTERIORS}')
 # | `MIN_YEARS_FOR_VAR`, `EPS` | 11 | series length floor and zero guard for the CV reduction |
 # | `TOP_N_CROPS_RAW`, `TOP_N_CROPS`, `MIN_YEARS_FOR_FIT` | 11b-12 | crops per unit and series floor for the detrended CV |
 # | `LINES` | below | style and on/off switch of the lines section 10 draws |
+# | `SBI_BEAST_VARIABLE` (environment) | imports | the variable BEAST scores, area (default) or production; set by `analysis/breakpoint_sensitivity.py` |
 #
 # The figures in sections 10-12 are diagnostics (not in the paper); they take
 # their font, sizes and colours from `figures/_plot_config.py`.
@@ -372,9 +383,13 @@ def _parse_crop_and_metric(df):
     return out.dropna(subset=['crop', 'var_type'])
 
 
-def _compute_annual(df, unit_col):
+def _compute_annual(df, unit_col, var_type=BEAST_VARIABLE):
     """
     Collapse seasonal rows to one annual total per (unit, crop, year).
+
+    `var_type` picks the variable: 'area' or 'production'. It defaults to the
+    variable BEAST scores in this run (BEAST_VARIABLE); Section 7b also calls it
+    with 'area' to rank crops on area in a production run.
 
     Resolution rule:
       - If seasonal rows exist, use their sum.
@@ -385,8 +400,8 @@ def _compute_annual(df, unit_col):
     Returns: DataFrame with columns
         (unit_col, 'crop', 'year', 'value', 'from_annual_fallback')
     """
-    # Restrict to area only for this analysis.
-    df = df[df['var_type'] == 'area'].copy()
+    # Keep only the requested variable's rows.
+    df = df[df['var_type'] == var_type].copy()
 
     # Tag each row as seasonal vs annual vs other.
     df['season_kind'] = df['season'].map(
@@ -568,45 +583,58 @@ print(f'  {len(adi_rice)} years, range {adi_rice.year.min()}..{adi_rice.year.max
 # filed under either the lineage parent_id OR the same-named child_id, across
 # all years. We don't slice by event_year -- the whole point is to simulate
 # the artifact a researcher creates by treating both IDs as one unit.
-naive_rows = []
-for event_row in name_preserved_events.itertuples(index=False):
-    parent_id = event_row.parent_id
-    child_id = event_row.child_id
-    event_year = int(event_row.event_year)
-    naive_id = f'{parent_id}__{child_id}__{event_year}'
+def _build_naive_series(annual):
+    """The name-matched series for every name-preserved event, from one annual table.
 
-    # All area rows for parent and child, across all years.
-    parent_rows = area_pre[area_pre['unit_id'] == parent_id].copy()
-    child_rows = area_pre[area_pre['unit_id'] == child_id].copy()
+    `annual` is a (unit_id, crop, year, value) table from `_compute_annual`. For
+    each event, the parent's and the same-named child's rows are pooled into one
+    series under `naive_id = {parent_id}__{child_id}__{event_year}`. The main run
+    passes the variable BEAST scores; Section 7b passes area, to rank crops.
+    Returns one long table over all events.
+    """
+    naive_rows = []
+    for event_row in name_preserved_events.itertuples(index=False):
+        parent_id = event_row.parent_id
+        child_id = event_row.child_id
+        event_year = int(event_row.event_year)
+        naive_id = f'{parent_id}__{child_id}__{event_year}'
 
-    # Skip if neither side has any data, or if combined they cover only one
-    # of pre/post. We require at least one year strictly before the event AND
-    # at least one at-or-after it, otherwise there is no before/after to
-    # detect a breakpoint with.
-    combined_years = set(parent_rows['year']) | set(child_rows['year'])
-    if not any(y < event_year for y in combined_years):
-        continue
-    if not any(y >= event_year for y in combined_years):
-        continue
+        # All rows for parent and child, across all years.
+        parent_rows = annual[annual['unit_id'] == parent_id].copy()
+        child_rows = annual[annual['unit_id'] == child_id].copy()
 
-    combined = pd.concat([parent_rows, child_rows], ignore_index=True)
-    # If the same (crop, year) shows up under both ids (rare; late-reporting
-    # parent overlapping with child), sum them. This is the conservative
-    # choice: it mirrors what a name-matcher would compute if their tool
-    # double-counted the year.
-    combined = (
-        combined.groupby(['crop', 'year'], as_index=False)['value']
-        .sum(min_count=1)
-    )
-    combined['naive_id'] = naive_id
-    combined['event_year'] = event_year
-    combined['parent_id'] = parent_id
-    combined['child_id'] = child_id
-    combined['event_type'] = event_row.event_type
-    combined['persisted_name'] = event_row.parent_name
-    naive_rows.append(combined)
+        # Skip if neither side has any data, or if combined they cover only one
+        # of pre/post. We require at least one year strictly before the event AND
+        # at least one at-or-after it, otherwise there is no before/after to
+        # detect a breakpoint with.
+        combined_years = set(parent_rows['year']) | set(child_rows['year'])
+        if not any(y < event_year for y in combined_years):
+            continue
+        if not any(y >= event_year for y in combined_years):
+            continue
 
-naive_series = pd.concat(naive_rows, ignore_index=True)
+        combined = pd.concat([parent_rows, child_rows], ignore_index=True)
+        # If the same (crop, year) shows up under both ids (rare; late-reporting
+        # parent overlapping with child), sum them. This is the conservative
+        # choice: it mirrors what a name-matcher would compute if their tool
+        # double-counted the year.
+        combined = (
+            combined.groupby(['crop', 'year'], as_index=False)['value']
+            .sum(min_count=1)
+        )
+        combined['naive_id'] = naive_id
+        combined['event_year'] = event_year
+        combined['parent_id'] = parent_id
+        combined['child_id'] = child_id
+        combined['event_type'] = event_row.event_type
+        combined['persisted_name'] = event_row.parent_name
+        naive_rows.append(combined)
+    return pd.concat(naive_rows, ignore_index=True)
+
+
+# `area_pre` holds the variable BEAST scores in this run (area unless SBI_BEAST_VARIABLE
+# says production); the name predates the production option.
+naive_series = _build_naive_series(area_pre)
 # The relevant stable group is the one containing the modern (child) unit.
 # We use child_id rather than parent_id here -- many pre-1997 parents are not
 # unioned with their children in the stable product (their lifespans ended
@@ -689,11 +717,16 @@ def _record_posterior_provenance() -> None:
     import stablebound
 
     POSTERIORS.mkdir(parents=True, exist_ok=True)
-    PROVENANCE_JSON.write_text(json.dumps({
+    stamp = {
         'mcmc_seed': MCMC_SEED,
         'missing': BEAST_MISSING,
         'stablebound_version': stablebound.__version__,
-    }, indent=2) + '\n')
+    }
+    # The variable is stamped only when it is not area, so an area stamp keeps its
+    # original form; a stamp without the key is read as area below.
+    if BEAST_VARIABLE != 'area':
+        stamp['variable'] = BEAST_VARIABLE
+    PROVENANCE_JSON.write_text(json.dumps(stamp, indent=2) + '\n')
 
 
 def _posterior_provenance() -> dict:
@@ -707,13 +740,16 @@ def _posterior_provenance() -> dict:
     if PROVENANCE_JSON.exists():
         stamp = json.loads(PROVENANCE_JSON.read_text())
         stamp.setdefault('missing', 'interpolate')
+        stamp.setdefault('variable', 'area')
         return stamp
-    return {'mcmc_seed': None, 'missing': None, 'stablebound_version': None}
+    return {'mcmc_seed': None, 'missing': None, 'stablebound_version': None, 'variable': None}
 
 
 # %%
 # --- Run BEAST on the naive series -----------------------------------
-NAIVE_CSV = POSTERIORS / 'breakpoints_naive_area_per_crop.csv'
+# The variable is part of the file name, so a production run can never load area posteriors
+# (or the reverse). For area these are the original names of the shipped cache.
+NAIVE_CSV = POSTERIORS / f'breakpoints_naive_{BEAST_VARIABLE}_per_crop.csv'
 
 if NAIVE_CSV.exists():
     naive_posteriors = pd.read_csv(NAIVE_CSV)
@@ -740,7 +776,7 @@ display(naive_posteriors.head())
 
 # %%
 # --- Run BEAST on the stable side (restricted to the same universe) --
-STABLE_CSV = POSTERIORS / 'breakpoints_stable_seasonal_area_per_crop.csv'
+STABLE_CSV = POSTERIORS / f'breakpoints_stable_seasonal_{BEAST_VARIABLE}_per_crop.csv'
 
 if STABLE_CSV.exists():
     stable_posteriors = pd.read_csv(STABLE_CSV)
@@ -852,11 +888,13 @@ for naive_id, crop in naive_event_crop_keys:
     })
 
 classification = pd.DataFrame(classification_rows)
-ATTRIBUTION_CSV = OUT / 'event_attribution_area.csv'
-classification.to_csv(ATTRIBUTION_CSV, index=False)
-
 print(f'classification: {len(classification):,} (event, crop) rows')
-print(f'saved to {ATTRIBUTION_CSV.name}')
+# The full classification is saved beside the stable product for the area run only. A
+# production run keeps it in memory, so it leaves no extra file in out/06_stabilized/.
+if BEAST_VARIABLE == 'area':
+    ATTRIBUTION_CSV = OUT / 'event_attribution_area.csv'
+    classification.to_csv(ATTRIBUTION_CSV, index=False)
+    print(f'saved to {ATTRIBUTION_CSV.name}')
 display(classification.head())
 
 
@@ -946,9 +984,15 @@ _summarize_2x2(classification, label=f'W = {WINDOW}, threshold = {THRESHOLD}')
 TOP_N_HEADLINE = 3       # crops per district in the headline table   # EDIT
 
 # Compute per-(child_id, crop) total reported area on the naive side,
-# then rank crops within each modern unit.
+# then rank crops within each modern unit. Crops are always ranked on area. In a
+# production run the area version of the naive series is rebuilt for this ranking
+# only, so production is scored on the same (event, crop) pairs as area.
+if BEAST_VARIABLE == 'area':
+    ranking_series = naive_series
+else:
+    ranking_series = _build_naive_series(_compute_annual(stats_parsed, 'unit_id', 'area'))
 naive_totals_h = (
-    naive_series.groupby(['child_id', 'crop'])['value']
+    ranking_series.groupby(['child_id', 'crop'])['value']
     .sum(min_count=1).reset_index().rename(columns={'value': 'total_area'})
 )
 naive_totals_h['rank'] = (
@@ -1030,6 +1074,10 @@ _headline.update(_acct)
 _headline['naive_flagged_pairs'] = _a + _b
 _headline['stable_flagged_pairs'] = _a + _c
 _headline['new_under_stable'] = _c
+# A production run says so in its numbers. The key is left out for area, so the shipped
+# numbers.json keeps its exact bytes.
+if BEAST_VARIABLE != 'area':
+    _headline['variable'] = BEAST_VARIABLE
 (ANALYSIS_OUT / 'numbers.json').write_text(json.dumps(_headline, indent=2) + '\n')
 
 print('manuscript attribution table maps to:')

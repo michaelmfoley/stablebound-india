@@ -23,12 +23,24 @@ one of those files; their hashes are checked before and after, and the runner fa
 any differs. `missing="native"` needs stablebound newer than 0.1.5, so the package
 checkout's `src/` is put on PYTHONPATH for the notebook subprocesses (--package-src).
 
-OUTPUT   out/09_breakpoint_sensitivity/<variant>/{posteriors/, numbers.json, attribution_2x2.csv,
-         fig08_enrichment_numbers.json}, summary.csv, summary.json (read by pipeline/07_paper_stats.py)
+PRODUCTION
+----------
+The same analysis can score production instead of planted area. The `production` variant sets
+SBI_BEAST_VARIABLE=production (seed 1, interpolated gaps, as shipped). The attribution notebook
+still ranks each district's top-3 crops on area, so the production run scores the same
+(event, crop) pairs as the shipped area run; this runner stops if the pair counts differ.
+Production is kept out of the seed ranges and reported under its own `production` key.
 
-    python analysis/breakpoint_sensitivity.py                  # native at seed 1, seeds 2-5 interpolated
+OUTPUT   out/09_breakpoint_sensitivity/<variant>/{posteriors/, numbers.json, attribution_2x2.csv,
+         fig08_enrichment_numbers.json}, summary.csv, summary.json (read by pipeline/07_paper_stats.py).
+         summary.json is rebuilt from every variant folder on disk, so a run of one variant keeps
+         the results of the others.
+
+    python analysis/breakpoint_sensitivity.py                  # native at seed 1, seeds 2-5, production
     python analysis/breakpoint_sensitivity.py --seeds 2 3      # a shorter sweep
-    python analysis/breakpoint_sensitivity.py --no-native      # seeds only
+    python analysis/breakpoint_sensitivity.py --no-native      # seeds and production only
+    python analysis/breakpoint_sensitivity.py --seeds --no-native   # production only
+    python analysis/breakpoint_sensitivity.py --no-production  # area variants only
 
 About six minutes of BEAST per variant. Do not run while `make notebooks` is running: both
 execute the same notebooks and write the same fixed files.
@@ -103,31 +115,47 @@ def execute(notebook: Path, env: dict, executed_dir: Path) -> None:
                    check=True, cwd=REPO, env={**env, "MPLBACKEND": "Agg"}, capture_output=True, text=True)
 
 
-def run_variant(name: str, seed: int, missing: str, out: Path, env_base: dict) -> dict:
+def run_variant(name: str, seed: int, missing: str, out: Path, env_base: dict,
+                variable: str = "area") -> dict:
+    """Run the attribution notebook and fig08 for one variant and keep its numbers.
+
+    The variant's settings reach the notebooks through the environment: its own posterior
+    folder (SBI_POSTERIORS, so the shipped cache is never written), the MCMC seed, the
+    missing-value mode and the variable BEAST scores. The notebooks also write to fixed
+    places under out/; the numbers are copied from there into the variant's folder, and the
+    restore run at the end of main() puts the shipped files back.
+    """
     folder = out / name
     posteriors = folder / "posteriors"
     executed = folder / "executed"
     for sub in (posteriors, executed):
         sub.mkdir(parents=True, exist_ok=True)
     env = {**env_base, "SBI_POSTERIORS": str(posteriors), "SBI_MCMC_SEED": str(seed),
-           "SBI_BEAST_MISSING": missing}
-    print(f"[{name}] BEAST run: seed {seed}, missing={missing} ...", flush=True)
+           "SBI_BEAST_MISSING": missing, "SBI_BEAST_VARIABLE": variable}
+    print(f"[{name}] BEAST run: seed {seed}, missing={missing}, variable={variable} ...", flush=True)
     execute(ATTRIBUTION_NB, env, executed)
     execute(FIG08_NB, env, executed)
     shutil.copyfile(ATTRIBUTION_OUT / "numbers.json", folder / "numbers.json")
     shutil.copyfile(ATTRIBUTION_OUT / "attribution_2x2.csv", folder / "attribution_2x2.csv")
     shutil.copyfile(FIG08_OUT / "fig08_enrichment_numbers.json", folder / "fig08_enrichment_numbers.json")
-    return summarise(name, seed, missing, folder)
+    return summarise(name, seed, missing, folder, variable)
 
 
-def summarise(name: str, seed: int, missing: str, folder: Path) -> dict:
+def summarise(name: str, seed: int, missing: str, folder: Path, variable: str = "area") -> dict:
+    """One summary row from a variant folder's numbers, after checking they are that variant's.
+
+    The attribution notebook stamps its numbers with the seed, missing-value mode and (for a
+    non-area run) the variable of the posteriors it read. A mismatch means the folder holds
+    another run's results, so the runner stops rather than report them under this name.
+    """
     numbers = json.loads((folder / "numbers.json").read_text())
     enrichment = json.loads((folder / "fig08_enrichment_numbers.json").read_text())
-    stamp = numbers.get("posteriors_mcmc_seed"), numbers.get("posteriors_missing_mode") or "interpolate"
-    if stamp != (seed, missing):
-        raise SystemExit(f"[{name}] the posteriors' stamp {stamp} is not the variant ({seed}, {missing})")
+    stamp = (numbers.get("posteriors_mcmc_seed"), numbers.get("posteriors_missing_mode") or "interpolate",
+             numbers.get("variable", "area"))
+    if stamp != (seed, missing, variable):
+        raise SystemExit(f"[{name}] the posteriors' stamp {stamp} is not the variant ({seed}, {missing}, {variable})")
     return {
-        "variant": name, "mcmc_seed": seed, "missing": missing,
+        "variant": name, "mcmc_seed": seed, "missing": missing, "variable": variable,
         "n_event_crop_pairs": numbers["n_event_crop_pairs"],
         "naive_flagged": numbers["naive_flagged"],
         "still_flagged_under_stable": numbers["still_flagged_under_stable"],
@@ -148,6 +176,8 @@ def main() -> int:
     parser.add_argument("--seeds", type=int, nargs="*", default=[2, 3, 4, 5],
                         help="MCMC seeds to sweep with the shipped (interpolated) handling")
     parser.add_argument("--no-native", action="store_true", help="skip the native missing-value variant")
+    parser.add_argument("--no-production", action="store_true",
+                        help="skip the production variant (production scored instead of planted area)")
     parser.add_argument("--native-seed", type=int, default=1, help="seed of the native variant (the shipped seed)")
     parser.add_argument("--out", default="out/09_breakpoint_sensitivity")
     parser.add_argument("--package-src", default=str(REPO.parent / "stablebound" / "src"),
@@ -173,7 +203,7 @@ def main() -> int:
     # record the missing-value mode), so refresh them once from the shipped cache, no BEAST,
     # before taking the hashes the restore run must reproduce.
     canonical_env = {**env_base, "SBI_POSTERIORS": str(shipped_posteriors)}
-    for key in ("SBI_MCMC_SEED", "SBI_BEAST_MISSING"):
+    for key in ("SBI_MCMC_SEED", "SBI_BEAST_MISSING", "SBI_BEAST_VARIABLE"):
         canonical_env.pop(key, None)
     print("refreshing the shipped outputs from the shipped cache ...", flush=True)
     execute(ATTRIBUTION_NB, canonical_env, out / "canonical_executed")
@@ -184,14 +214,7 @@ def main() -> int:
         raise SystemExit(f"shipped outputs missing, run the two notebooks first: {missing_shipped}")
 
     if args.summarise_only:
-        rows = []
-        for folder in sorted(out.iterdir()):
-            if (folder / "numbers.json").exists():
-                numbers = json.loads((folder / "numbers.json").read_text())
-                rows.append(summarise(folder.name, int(numbers["posteriors_mcmc_seed"]),
-                                      numbers.get("posteriors_missing_mode") or "interpolate", folder))
-        rows.sort(key=lambda r: (r["variant"] != "shipped", r["missing"] != "native", r["mcmc_seed"]))
-        return write_summary(rows, out, Path(args.manifest))
+        return write_summary(collect_rows(out), out, Path(args.manifest))
 
     # The shipped configuration, read rather than re-run.
     stamp = json.loads((shipped_posteriors / "_provenance.json").read_text())
@@ -200,12 +223,20 @@ def main() -> int:
     for src in (ATTRIBUTION_OUT / "numbers.json", ATTRIBUTION_OUT / "attribution_2x2.csv",
                 FIG08_OUT / "fig08_enrichment_numbers.json"):
         shutil.copyfile(src, shipped_folder / src.name)
-    rows = [summarise("shipped", int(stamp["mcmc_seed"]), stamp.get("missing", "interpolate"), shipped_folder)]
+    shipped_row = summarise("shipped", int(stamp["mcmc_seed"]), stamp.get("missing", "interpolate"), shipped_folder)
 
     if not args.no_native:
-        rows.append(run_variant(f"native_seed{args.native_seed}", args.native_seed, "native", out, env_base))
+        run_variant(f"native_seed{args.native_seed}", args.native_seed, "native", out, env_base)
     for seed in args.seeds:
-        rows.append(run_variant(f"interpolate_seed{seed}", seed, "interpolate", out, env_base))
+        run_variant(f"interpolate_seed{seed}", seed, "interpolate", out, env_base)
+    if not args.no_production:
+        production_row = run_variant("production", 1, "interpolate", out, env_base, variable="production")
+        # Production must be scored on the shipped area run's (event, crop) pairs, or the two
+        # are not comparable. DES reports area and production together, so the counts should
+        # match exactly.
+        if production_row["n_event_crop_pairs"] != shipped_row["n_event_crop_pairs"]:
+            raise SystemExit(f"production scored {production_row['n_event_crop_pairs']} (event, crop) pairs, "
+                             f"area {shipped_row['n_event_crop_pairs']}: not the same pairs")
 
     # Restore every shipped file by running against the shipped cache (no BEAST: the CSVs exist).
     print("restoring the shipped outputs ...", flush=True)
@@ -217,21 +248,45 @@ def main() -> int:
         raise SystemExit(f"shipped outputs differ after the restore run: {changed}")
     print("shipped outputs byte-identical before and after")
 
-    return write_summary(rows, out, Path(args.manifest))
+    return write_summary(collect_rows(out), out, Path(args.manifest))
+
+
+def collect_rows(out: Path) -> list:
+    """One summary row per variant folder under `out`, in a fixed order.
+
+    Each folder's own numbers say which seed, missing-value mode and variable produced them,
+    and `summarise` checks that stamp. Reading every folder, not only the variants run just
+    now, means a run of one variant keeps the others in summary.json. Order: shipped, native,
+    the swept seeds, then production.
+    """
+    rows = []
+    for folder in sorted(out.iterdir()):
+        if (folder / "numbers.json").exists():
+            numbers = json.loads((folder / "numbers.json").read_text())
+            rows.append(summarise(folder.name, int(numbers["posteriors_mcmc_seed"]),
+                                  numbers.get("posteriors_missing_mode") or "interpolate", folder,
+                                  numbers.get("variable", "area")))
+    rows.sort(key=lambda r: (r["variant"] != "shipped", r["variable"] != "area",
+                             r["missing"] != "native", r["mcmc_seed"]))
+    return rows
 
 
 def write_summary(rows: list, out: Path, manifest: Path) -> int:
     """summary.csv and summary.json from the variant rows. The seed range is taken over
-    every interpolated run including the shipped one; `n_seeds_swept` counts the seeds
-    run in addition to it."""
+    every interpolated area run including the shipped one; `n_seeds_swept` counts the seeds
+    run in addition to it. The production run is reported under its own key and kept out
+    of the seed ranges, because it scores a different variable."""
     table = pd.DataFrame(rows)
     table.to_csv(out / "summary.csv", index=False)
-    seeds = table[(table["missing"] == "interpolate")]
+    area = table[table["variable"] == "area"]
+    seeds = area[area["missing"] == "interpolate"]
     swept = seeds[seeds["variant"] != "shipped"]
-    native = table[table["missing"] == "native"]
+    native = area[area["missing"] == "native"]
+    production = table[table["variable"] == "production"]
     summary = {
         "shipped": rows[0],
         "native": native.iloc[0].to_dict() if len(native) else None,
+        "production": production.iloc[0].to_dict() if len(production) else None,
         "seeds_swept": sorted(int(s) for s in swept["mcmc_seed"]),
         "n_seeds_swept": int(len(swept)),
         "pct_fixed_seed_min": float(seeds["pct_fixed"].min()),

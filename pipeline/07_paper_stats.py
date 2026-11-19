@@ -698,6 +698,106 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 ("EnrichmentStableSeedMax", round(float(sens["enrichment_stable_seed_max"]), 1), "-", "breakpoint sensitivity: largest stable-boundary enrichment over the swept seeds"),
             ]
 
+    # --- ICRISAT reference (begin) ---------------------------------------------
+    # Why: the breakpoint comparisons added for the coauthor's review. Each macro below names
+    # its source in its description. Additive only: every block is skipped when its file is
+    # absent, and no existing macro changes.
+    #   out/09_breakpoint_comparisons/numbers.json (analysis/breakpoint_comparisons.py):
+    #     breakpoint rates against ICRISAT, ICRISAT's event-to-background ratio, the extension
+    #     seam, and production for fig09's adaptive polygons, each for area and production.
+    #   out/09_breakpoint_sensitivity/ (analysis/breakpoint_sensitivity.py, `production` variant):
+    #     the attribution 2x2 and fig08's event-to-background ratio scored on production.
+    comparisons = _numbers("09_breakpoint_comparisons")
+
+    def with_interval(stem, entry, key, description):
+        """Three macros: a value, rounded to one decimal, and its 95% interval (Lo, Hi)."""
+        return [(stem, round(entry[key], 1), "-", description),
+                (f"{stem}Lo", round(entry["ci"][0], 1), "-", f"{description}: lower 95% bound"),
+                (f"{stem}Hi", round(entry["ci"][1], 1), "-", f"{description}: upper 95% bound")]
+
+    if comparisons:
+        # Breakpoints per data point, agricultural years 1998-2017. Area macros keep the names
+        # they had; production macros add the suffix Production.
+        sources = (("StableRateAgYear", "stable_boundary", "StableBound-India on the nested 1997 stable groups"),
+                   ("IcrisatFrameRate", "icrisat_frame", "StableBound-India area-weighted onto ICRISAT's 1966 districts"),
+                   ("IcrisatRate", "icrisat", "ICRISAT"))
+        for crop in ("rice", "wheat", "sugarcane"):
+            for stem, key, who in sources:
+                quantities.append((f"{stem}{crop.capitalize()}", comparisons["area"]["rates"]["fig09_crops"][crop][key]["rate"], "-",
+                                   f"breakpoint comparisons: {who}, {crop} area, breakpoints per data point"))
+        for variable, suffix in (("area", ""), ("production", "Production")):
+            top3 = comparisons[variable]["rates"]["top3"]
+            for stem, key, who in (*sources, ("IcrisatFullRate", "icrisat_full", "ICRISAT over 1966-2017")):
+                quantities.append((f"{stem}TopThree{suffix}", top3[key]["rate"], "-",
+                                   f"breakpoint comparisons: {who}, top-3 crops, {variable}, breakpoints per data point"))
+            quantities.append((f"IcrisatOverFrameTopThree{suffix}", top3["icrisat_over_icrisat_frame"]["ratio"], "-",
+                               f"breakpoint comparisons: ICRISAT's rate over StableBound-India's on the same districts, top-3 crops, {variable}"))
+
+            # ICRISAT's event-to-background ratio at fig08's events, on the same events and years
+            # for the three records; all events, and the events that cross 1966 district lines.
+            for subset, tag in (("all_events", ""), ("crossing_events", "Crossing")):
+                ratios = comparisons[variable]["event_ratio"][subset]
+                for stem, key, who in (("IcrisatEventRatio", "icrisat", "ICRISAT"),
+                                       ("IcrisatFrameEventRatio", "icrisat_frame", "StableBound-India on ICRISAT's districts"),
+                                       ("StableEventRatioCommon", "stable_boundary", "StableBound-India's stable groups")):
+                    quantities += with_interval(f"{stem}{tag}{suffix}", ratios[key], "ratio",
+                                                f"event ratio, {subset.replace('_', ' ')}, {variable}: {who}, 1998-2017")
+
+            # The extension seam, top-3 crops.
+            seam = comparisons[variable]["seam"]["top3"]
+            for stem, key in (("SeamEnrichmentExtension", "extension"), ("SeamEnrichmentControl", "control")):
+                quantities += with_interval(f"{stem}{suffix}", seam[key], "ratio",
+                                            f"extension seam, {variable}: breakpoint rate at the seam over elsewhere, {key}, top-3 crops")
+            quantities += [
+                (f"SeamStepMedianPct{suffix}", seam["median_step_pct"], "-",
+                 f"extension seam, {variable}: median |StableBound-India / ICRISAT - 1| over 2016-17, top-3 crops (%)"),
+                (f"SeamStepShareOverTen{suffix}", round(100 * seam["share_steps_over_10pct"]), "-",
+                 f"extension seam, {variable}: share of district-crop steps above 10% (%)"),
+                (f"SeamYearlyChangePct{suffix}", seam["median_yearly_change_pct"], "-",
+                 f"extension seam, {variable}: ICRISAT's median year-to-year change, same pairs (%)"),
+            ]
+        overlay = comparisons["overlay"]
+        quantities += [
+            ("NstableNested", overlay["n_nested"], "-", "breakpoint comparisons: 1997 stable groups with at least 90% of their area in one 1966 district"),
+            ("NeventGroups", overlay["n_event_groups"], "-", "breakpoint comparisons: stable groups that absorbed a name-preserving event"),
+            ("NcrossingGroups", overlay["n_crossing_groups"], "-", "breakpoint comparisons: of those, groups whose events cross 1966 district lines"),
+        ]
+
+        # fig09's adaptive polygons scored on production: the merged polygons' change in rate
+        # against their own member stable groups at q = 0 (fig09 section 5b), and the decline in
+        # rate from q = 0 to q = 0.7.
+        adaptive = comparisons["adaptive"]["production"]
+        for crop in ("rice", "wheat", "sugarcane"):
+            for q, word in (("0.3", "QThree"), ("0.7", "QSeven")):
+                quantities.append((f"Paired{crop.capitalize()}{word}Production", adaptive["paired_change_pct"][crop][q], "-",
+                                   f"adaptive coarsening, production: {crop} merged polygons against their members at q = 0, q = {q} (%)"))
+            quantities.append((f"AdaptiveDecline{crop.capitalize()}Production", adaptive["decline_pct"][crop], "-",
+                               f"adaptive coarsening, production: {crop} decline in breakpoint rate from q = 0 to q = 0.7 (%)"))
+
+    # The attribution 2x2 and fig08's ratio scored on production, from the sensitivity runner.
+    production_dir = out / "09_breakpoint_sensitivity" / "production"
+    if (production_dir / "numbers.json").exists() and (production_dir / "fig08_enrichment_numbers.json").exists():
+        attribution = json.loads((production_dir / "numbers.json").read_text())
+        enrichment_p = json.loads((production_dir / "fig08_enrichment_numbers.json").read_text())
+        quantities += [
+            ("BreakpointEventCropPairsProduction", int(attribution["n_event_crop_pairs"]), "-",
+             "production: (event, crop) pairs scored, the same pairs as area"),
+            ("BreakpointsFoundProduction", int(attribution["naive_flagged"]), "-",
+             "production: name-matched pairs flagged within one year of the event"),
+            ("BreakpointsRemainingProduction", int(attribution["still_flagged_under_stable"]), "-",
+             "production: of those, still flagged on the stable boundary"),
+            ("BreakpointReductionProduction", round(float(attribution["pct_fixed"]), 2), "-",
+             "production: share of name-matched flags removed by the stable boundary (%)"),
+            ("BgRateNaiveProduction", enrichment_p["naive_rate_bg_at_0_9"], "-",
+             "production: name-matched background breakpoint rate at 0.9"),
+            ("BgRateStableProduction", enrichment_p["stable_rate_bg_at_0_9"], "-",
+             "production: stable-boundary background breakpoint rate at 0.9"),
+        ]
+        for stem, side in (("EnrichmentNaiveProduction", "naive"), ("EnrichmentStableProduction", "stable")):
+            entry = {"ratio": enrichment_p[f"{side}_enrichment_at_0_9"], "ci": enrichment_p[f"{side}_ci_at_0_9"]}
+            quantities += with_interval(stem, entry, "ratio", f"production: {side} event-to-background ratio at 0.9")
+    # --- ICRISAT reference (end) -----------------------------------------------
+
     # The base-year trade-off (analysis/base_year_tradeoff.py, fig12): data points and
     # polygons in the product built at every base year. Absent until it has been run.
     tradeoff_path = out / "06_base_year" / "base_year_tradeoff.json"

@@ -394,7 +394,8 @@ for i, crop in enumerate(top_cov):
                            color=pc.CROP_COLORS[i % len(pc.CROP_COLORS)], label=crop_label(crop))
 ax.set_xlabel('Year')
 ax.set_ylabel('Districts reporting')
-ax.set_ylim(bottom=0)
+ax.set_ylim(bottom=200)
+ax.grid(True, alpha=0.1, linewidth=0.5)
 ax.legend(ncol=2, loc=COVERAGE_LEGEND_LOC)
 pc.save_figure(fig, 'fig04_temporal_coverage', fig_dir=OUT_DIR, lines=LINES)   # + paper copy DistrictReporting.*
 plt.show()

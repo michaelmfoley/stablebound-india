@@ -1406,6 +1406,16 @@ if SPLICE_MODE == 'calibrated':
     ext_wide['yield_icr'] = ext_wide['yield_kg_ha']
     ext_wide.loc[ext_wide['crop'].isin(AREA_ONLY_CROPS), ['prod_icr', 'yield_icr']] = np.nan
 
+# ICRISAT reports sugarcane production and yield as gur (jaggery), while StableBound-India
+# reports them as cane. Gur is about a tenth of cane by weight, the same factor the paper and
+# the comparison figures use (ICR_SCALED). The spliced years are divided by that factor so the
+# extension continues ICRISAT's units. Before this conversion the extension's national
+# sugarcane production jumped from about 37 to about 399 million tonnes at 2018. Area is the
+# same in both records and is not converted.
+GUR_FACTOR = ICR_SCALED['sugarcane']
+is_sugarcane = ext_wide['crop'] == 'sugarcane'
+ext_wide.loc[is_sugarcane, ['prod_icr', 'yield_icr']] /= GUR_FACTOR
+
 # Long -> exact ICRISAT-named value columns -> wide, one row per (Dist Code, Year).
 ext_long = to_metric_long(ext_wide)
 ext_pivot = ext_long.pivot_table(index=['Dist Code', 'year'],
@@ -1449,6 +1459,8 @@ meta = dict(source='stable@1997', method='pure_area_weighting',
             annual_collapse='sum of every season row incl. Whole Year (stage 05 guarantees '
                             'no district reports both seasonally and annually in one year)',
             no_geometry_codes=[int(c) for c in NO_GEOMETRY_CODES],
+            sugarcane_units=(f'gur, as ICRISAT reports it: StableBound-India cane production and '
+                             f'yield divided by {GUR_FACTOR} for {EXT_MIN}-{EXT_MAX}'),
             n_stable_low_coverage=int((cov_stable < 0.98).sum()))
 with open(OUT_DIR / 'extension_metadata.json', 'w') as f:
     json.dump(meta, f, indent=2)
