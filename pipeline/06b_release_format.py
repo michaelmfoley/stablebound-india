@@ -51,7 +51,9 @@ THE `suspected_defect` COLUMN
                        comparison in analysis/national_comparison.py leave the
                        cell out. The closed list is `pipeline/suspected_defects.csv`,
                        one row per defect, keyed by state, DES source year, season
-                       and crop as the source tables label them; this stage resolves
+                       and crop as the source tables label them, and optionally by
+                       district (`admin2`, as stage 04's `Admin 2` spells it; blank
+                       means every district of the state); this stage resolves
                        each to the reporting districts of that state and year (stage
                        04 carries the state on every row) and flags every stable cell
                        whose `constituent_ids` include one of them. A yield row is
@@ -108,7 +110,7 @@ DEFECTS_DEFAULT = Path(__file__).resolve().parent / "suspected_defects.csv"
 NEIGHBOUR_WHOLE_YEAR_SHARE = 0.10
 
 #: Stage 04's column names, renamed once here.
-WITH_IDS_COLUMNS = {"Admin 1": "admin1", "Year": "year", "Source Year": "source_year",
+WITH_IDS_COLUMNS = {"Admin 1": "admin1", "Admin 2": "admin2", "Year": "year", "Source Year": "source_year",
                     "Season": "season", "Source crop": "crop", "ADM2_ID": "unit_id",
                     "Area Planted: ha": "area"}
 
@@ -133,6 +135,13 @@ def resolve_defects(defects: pd.DataFrame, with_ids: pd.DataFrame) -> pd.DataFra
         rows = with_ids[(with_ids["admin1"] == defect["admin1"])
                         & (with_ids["source_year"] == defect["source_year"])
                         & (with_ids["season"] == defect["season"])]
+        # --- district-level defects (begin) --- why: a defect in one district (Rajgarh soybean
+        # 1999-00, 2026-11-22) must not flag the whole state. An optional `admin2` names the
+        # district as stage 04's `Admin 2` spells it; blank keeps the state-wide rule.
+        admin2 = defect.get("admin2")
+        if isinstance(admin2, str) and admin2.strip():
+            rows = rows[rows["admin2"] == admin2.strip()]
+        # --- district-level defects (end) ---
         if defect["crop"] == "*":
             if defect["season"] != "Whole Year" or defect["class"] != "season_label":
                 raise SystemExit(f"{defect['code']}: crop '*' is only defined for a season_label "

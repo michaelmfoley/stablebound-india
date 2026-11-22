@@ -135,6 +135,9 @@ _CROPS = {
 
     "beast_posteriors": "analysis/posteriors",
     "adaptive_out": "analysis/adaptive",
+    # CROPGRIDS v1.08 crop maps (Tang et al. 2024, doi 10.6084/m9.figshare.22491997), one NetCDF per
+    # crop, for analysis/extension_apportioning.py only. Public; not shipped in the deposit.
+    "cropgrids": "data/cropgrids",
 }
 
 

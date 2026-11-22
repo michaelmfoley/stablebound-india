@@ -1,0 +1,479 @@
+# ---
+# jupyter:
+#   jupytext:
+#     formats: ipynb,py:percent
+#     text_representation:
+#       extension: .py
+#       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.19.5
+#   kernelspec:
+#     display_name: stablebound-india
+#     language: python
+#     name: python3
+# ---
+
+# %% [markdown]
+# # StableBound-India against ICRISAT, district by district (paper Sect. 4.4, test 1)
+#
+# **Question.** ICRISAT's District Level Database and StableBound-India both start from the
+# Ministry of Agriculture's district statistics. Placed on the same districts, do they give the same
+# numbers? Agreement here shows fidelity to the shared source; it does not test stabilization
+# (Sect. 4.1 does that).
+#
+# **Design.** Our district statistics are sent to ICRISAT's 1966 districts by ICRISAT's own rule,
+# as ICRISAT publishes it (Appendix 3 of its documentation, read from the PDF; the fitted Gujarat
+# rows held out), in `analysis/_icrisat_rule.py`. A *cell* is one 1966 district, crop and
+# agricultural year, 1998-2017, for area (1000 ha) and production (1000 t, sugarcane as gur). The
+# gap of a cell is g = |log(ours / ICRISAT)|.
+# - **Suspected defects.** A cell that takes any weight from a district-crop-year flagged in
+#   `pipeline/suspected_defects.csv` is dropped on both sides, as a user of the record would drop it.
+# - **Floor.** A cell is scored only when ICRISAT's value is at least `FLOOR` (1,000 ha or 1,000 t):
+#   ICRISAT publishes two decimals of 1000 units, so below 500 ha its rounding alone exceeds 1%.
+# - **One-sided cells.** Cells only one record reports (ours > 0 where ICRISAT's is 0; ICRISAT > 0
+#   where we have no value) are counted in each direction, not scored.
+#
+# **Metrics**, per crop and over all crops, for area and production:
+# 1. share of scored cells within 1% (g <= log 1.01), unweighted;
+# 2. share within 10%;
+# 3. relative bias, sum(ours - ICRISAT) / sum(ICRISAT), signed;
+# 4. change r: for each district-crop series with at least `MIN_CHANGES` year-to-year changes, the
+#    Pearson r of the two records' changes of log value between consecutive scored years (gaps are
+#    not bridged); the crop's value is the median over its series, each series counting once. A
+#    constant offset gives r = 1; r measures whether the two records move together. The median is
+#    used because one bad cell ruins its own series' r but should not move the crop's summary;
+#    the mean, the pooled r and the share of series below 0.5 are kept in the JSON.
+#
+# Agreement over all crops is also reported without Orissa, whose district files lack the Rabi
+# season after 1999-2000 (non-rice crops), so the cause of the largest departure is visible.
+#
+# **Inputs.** `out/05_model_inputs/crop_stats_long.csv`, `lineage.csv`, `crop_lookup.csv`;
+# `out/03_admin_snapshots.csv`; `out/04_crop_stats_with_ids.csv` (to place the defect flags); the
+# modern shapefile; ICRISAT's statistics, shapefile and documentation PDF.
+#
+# **Outputs.** `out/09_icrisat_comparison/numbers.json` (everything the paper quotes and the
+# checks), `out/icrisat_table.tex` (the table body), `out/figures/icrisat_comparison/ICRISAT_ECDF.{pdf,png}`.
+# A few minutes; no BEAST, no fig06 or breakpoint_comparisons inputs.
+
+# %%
+# %matplotlib inline
+import importlib.util
+import json
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+try:
+    _START = Path(__file__).resolve().parent
+except NameError:                                  # notebook: no __file__
+    _START = Path.cwd().resolve()
+REPO = next(p for p in (_START, *_START.parents) if (p / "pipeline" / "_paths.py").exists())
+for sub in ("analysis", "pipeline", "figures"):
+    sys.path.insert(0, str(REPO / sub))
+from _paths import ensure_proj, require, resolve_root   # noqa: E402
+
+ensure_proj()                                      # PROJ must point at this environment before geopandas loads
+import geopandas as gpd                            # noqa: E402
+
+import _icrisat_rule as R                          # noqa: E402  ICRISAT's Appendix 3 rule (shared with extension_apportioning.py)
+import _plot_config as pc                          # noqa: E402  the shared figure style; importing it applies the style
+from _crops import display                         # noqa: E402  printed crop names
+
+ROOT, LAYOUT = resolve_root(os.environ.get("SBI_DATA_ROOT"))
+pd.set_option("display.width", 200)
+
+# %% [markdown]
+# ## Parameters
+
+# %%
+OVERLAP = (1998, 2017)             # agricultural years both records cover
+FLOOR = 1.0                        # a cell is scored when ICRISAT's value is at least this (1000 ha or 1000 t)   # EDIT
+WITHIN = {"within_0_5pct": 1.005, "within_1pct": 1.01, "within_10pct": 1.10}   # ratio thresholds for the shares
+MIN_CHANGES = 8                    # a series enters the change r with at least this many year-to-year changes (as fig06, breakpoints)   # EDIT
+# The table's colour thresholds are NOT set here: the table body carries the values in macros
+# (\binOne, \binTen, \binBias) and the paper's preamble sets the thresholds and colours
+# (`PREAMBLE_BLOCK` below, printed into the table's header comment), so they can be changed on
+# Overleaf without rerunning anything.
+EXTENSION_NUMBERS = REPO / "out" / "09_extension_apportioning" / "numbers.json"   # for the reproduction check only
+OUT_DIR = REPO / "out" / "09_icrisat_comparison"
+TABLE_TEX = REPO / "out" / "icrisat_table.tex"
+OUT_FIG = REPO / "out" / "figures" / "icrisat_comparison"
+
+# %% [markdown]
+# ## Load the inputs
+
+# %%
+icrisat_shp_path = require("icrisat_shapefile", ROOT, LAYOUT, what="ICRISAT 1966 districts")
+icrisat_doc_path = icrisat_shp_path.parent / "DLD-Apportioned-Data-Documentation.pdf"
+icrisat_wide = pd.read_csv(require("icrisat_stats", ROOT, LAYOUT), low_memory=False)
+icrisat_geo = gpd.read_file(icrisat_shp_path)
+icrisat_attributes = icrisat_geo.drop(columns="geometry")
+icrisat_geo = (icrisat_geo.assign(code=icrisat_geo["Code"].astype(int))[["code", "geometry"]]
+               .dissolve("code").reset_index())
+modern_geo = gpd.read_file(require("modern_shapefile", ROOT, LAYOUT))[["unit_id", "geometry"]]
+modern_geo["geometry"] = modern_geo.buffer(0)      # repairs the few self-intersecting polygons (islands) before unions
+unit_stats = pd.read_csv(REPO / "out" / "05_model_inputs" / "crop_stats_long.csv")
+lineage = pd.read_csv(REPO / "out" / "05_model_inputs" / "lineage.csv")
+crop_lookup = pd.read_csv(REPO / "out" / "05_model_inputs" / "crop_lookup.csv", dtype=str)
+snapshots = pd.read_csv(REPO / "out" / "03_admin_snapshots.csv")
+STATE_OF = (icrisat_wide.drop_duplicates("Dist Code").set_index("Dist Code")["State Name"].astype(str))
+STATE_OF.index = STATE_OF.index.astype(int)
+print(f"{len(R.SHARED_CROPS)} shared crops; {len(icrisat_geo)} ICRISAT districts with polygons")
+
+# %% [markdown]
+# ## ICRISAT's rule, as published
+#
+# `published_weights` sends each of our districts to the 1966 districts: by 1966 name, by
+# Appendix 3 percentages as printed, whole by geometry, or (0.03% of crop area) by land share.
+
+# %%
+RULE = R.IcrisatRule(icrisat_wide, icrisat_attributes, icrisat_doc_path, icrisat_geo, modern_geo, lineage,
+                     snapshots, unit_stats["unit_id"].unique())
+WEIGHTS = RULE.published_weights
+print(RULE.table_summary)
+print("districts by route:", pd.Series(RULE.route).value_counts().to_dict())
+print("held out (AS_APPLIED):", RULE.held_out)
+
+VARIABLES = R.VARIABLES
+OURS = {v: R.rule_frame(unit_stats, WEIGHTS, v, *OVERLAP) for v in VARIABLES}
+ICRISAT = {v: R.within(R.icrisat_series(icrisat_wide, v), *OVERLAP) for v in VARIABLES}
+# The crops ICRISAT publishes for each variable (no production for potato and onion).
+ICRISAT_CROPS = {v: {c for p, c in R.PREFIX_TO_CROP.items() if f"{p}{R.ICRISAT_SUFFIX[v]}" in icrisat_wide.columns}
+                 for v in VARIABLES}
+KEY = ["unit", "crop", "year"]
+for v in VARIABLES:
+    print(f"{v}: ours {len(OURS[v]):,} cells, ICRISAT {len(ICRISAT[v]):,} cells; ICRISAT crops {len(ICRISAT_CROPS[v])}")
+
+# %% [markdown]
+# ## Reproduction check
+#
+# With no floor and no defect drop, the paired cells and the share within 0.5% must equal section
+# 3b of `analysis/extension_apportioning.py` (`comparison_published`), which used the same rule.
+
+# %%
+def share_within(gap, ratio):
+    return float((gap <= np.log(ratio)).mean()) if len(gap) else np.nan
+
+
+PAIRED_ALL = {v: R.paired(OURS[v], ICRISAT[v], OVERLAP) for v in VARIABLES}
+REPRODUCTION = {}
+if EXTENSION_NUMBERS.exists():
+    published = json.loads(EXTENSION_NUMBERS.read_text())["comparison_published"]
+    for v in VARIABLES:
+        ref, both = published[v], PAIRED_ALL[v]
+        assert ref["all"]["n"] == len(both), f"{v}: {len(both)} paired cells, section 3b {ref['all']['n']}"
+        assert round(share_within(both["gap"], 1.005), 3) == ref["all"]["within_0_5pct"], f"{v}: within 0.5% differs"
+        for crop, g in both.groupby("crop"):
+            assert ref["by_crop"][crop]["n"] == len(g), f"{v} {crop}: n differs"
+            assert round(share_within(g["gap"], 1.005), 3) == ref["by_crop"][crop]["within_0_5pct"], f"{v} {crop}: within 0.5% differs"
+        REPRODUCTION[v] = {"n": len(both), "within_0_5pct": ref["all"]["within_0_5pct"], "matches_section_3b": True}
+    print("reproduces extension_apportioning section 3b:", REPRODUCTION)
+else:
+    print(f"{EXTENSION_NUMBERS} not found: reproduction check skipped")
+
+# %% [markdown]
+# ## Suspected defects
+#
+# `resolve_defects` (stage 06b) turns each flag (state, DES source year, season, crop) into the
+# districts and harvest years it covers. Each flagged row moves to the agricultural year like any
+# other, and every 1966 cell it sends weight to is dropped.
+
+# %%
+_spec = importlib.util.spec_from_file_location("release_format", REPO / "pipeline" / "06b_release_format.py")
+release_format = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(release_format)
+defects = pd.read_csv(REPO / "pipeline" / "suspected_defects.csv", dtype=str)
+with_ids = (pd.read_csv(REPO / "out" / "04_crop_stats_with_ids.csv", low_memory=False,
+                        usecols=list(release_format.WITH_IDS_COLUMNS))
+              .rename(columns=release_format.WITH_IDS_COLUMNS))
+with_ids["year"] = with_ids["year"].astype(int)
+resolved = release_format.resolve_defects(defects, with_ids)
+slug_of = crop_lookup.drop_duplicates("crop").set_index("crop")["slug"].to_dict()
+resolved["crop"] = resolved["crop"].map(slug_of)
+resolved["year"] = resolved["year"] + resolved["season"].map(R.SEASON_SHIFT).fillna(0).astype(int)
+weights_rows = R.weights_frame(WEIGHTS)[["unit_id", "unit"]]
+flagged_cells = (resolved[resolved["crop"].isin(R.SHARED_CROPS)]
+                 .merge(weights_rows, on="unit_id")[["unit", "crop", "year", "indicator", "code"]].drop_duplicates())
+DROPPED = {v: set(map(tuple, flagged_cells.loc[flagged_cells["indicator"] == v, KEY].to_numpy())) for v in VARIABLES}
+DEFECTS = {v: {code: int(len(g[KEY].drop_duplicates())) for code, g in flagged_cells[flagged_cells["indicator"] == v].groupby("code")}
+           for v in VARIABLES}
+print("1966 cells dropped for suspected defects:", DEFECTS)
+
+
+def drop_defects(df, variable):
+    keys = pd.MultiIndex.from_frame(df[KEY])
+    return df[~keys.isin(list(DROPPED[variable]))] if DROPPED[variable] else df
+
+
+# %% [markdown]
+# ## Scored cells and the four metrics
+
+# %%
+def changes(both):
+    """Year-to-year changes of log values within each district-crop series, consecutive years only."""
+    b = both.sort_values(KEY)
+    group = [b["unit"], b["crop"]]
+    consecutive = b.groupby(group)["year"].diff().eq(1)
+    out = pd.DataFrame({"unit": b["unit"], "crop": b["crop"],
+                        "ours": np.log(b["value"]).groupby(group).diff(),
+                        "ref": np.log(b["value_icrisat"]).groupby(group).diff()})
+    return out[consecutive]
+
+
+def series_r(d):
+    """Pearson r of the two records' changes, one per district-crop series with at least
+    MIN_CHANGES changes and some variation on both sides."""
+    def one(x):
+        if len(x) < MIN_CHANGES or x["ours"].std() == 0 or x["ref"].std() == 0:
+            return np.nan
+        return x["ours"].corr(x["ref"])
+    return d.groupby(["unit", "crop"])[["ours", "ref"]].apply(one).dropna()
+
+
+def metrics(both):
+    """The four metrics, plus within 0.5%, the median gap, other forms of the change r and fig06's
+    level metrics (JSON only)."""
+    if both.empty:
+        return {"n": 0}
+    x, y = both["value_icrisat"].to_numpy(), both["value"].to_numpy()
+    err, ss_tot = y - x, np.sum((x - x.mean()) ** 2)
+    d = changes(both)
+    r = series_r(d)
+    out = {"n": int(len(both))}
+    out |= {name: round(share_within(both["gap"], ratio), 3) for name, ratio in WITHIN.items()}
+    out |= {"rel_bias": round(float(err.sum() / x.sum()), 4),
+            "change_r": round(float(r.median()), 3) if len(r) else None,          # the table's column
+            "change_r_mean": round(float(r.mean()), 3) if len(r) else None,
+            "change_r_share_below_0_5": round(float((r < 0.5).mean()), 3) if len(r) else None,
+            "n_series_scored": int(len(r)),
+            "n_series": int(both.groupby(["unit", "crop"]).ngroups),
+            "change_r_pooled": round(float(d["ours"].corr(d["ref"])), 3) if len(d) > 2 else None,
+            "n_changes": int(len(d)),
+            "median_gap_pct": round(float(100 * np.expm1(both["gap"].median())), 2),
+            "level_pearson_r": round(float(np.corrcoef(x, y)[0, 1]), 3) if len(x) > 2 else None,
+            "level_r2_1to1": round(float(1 - np.sum(err ** 2) / ss_tot), 3) if ss_tot > 0 else None}
+    return out
+
+
+SCORED, FLOOR_COUNTS = {}, {}
+for v in VARIABLES:
+    both = drop_defects(PAIRED_ALL[v], v)
+    below = both["value_icrisat"] < FLOOR
+    FLOOR_COUNTS[v] = {"cells_below_floor": int(below.sum()),
+                       "share_of_paired_cells": round(float(below.mean()), 3),
+                       "share_of_icrisat_total": round(float(both.loc[below, "value_icrisat"].sum() / both["value_icrisat"].sum()), 4)}
+    SCORED[v] = both[~below]
+print("below the floor:", FLOOR_COUNTS)
+
+HEADLINE = {v: metrics(SCORED[v]) for v in VARIABLES}
+BY_CROP = {v: {crop: metrics(g) for crop, g in SCORED[v].groupby("crop")} for v in VARIABLES}
+
+# Yield, for one sentence in the text (decision 2026-11-22): production over area in the cells where
+# both are scored, on both sides (sugarcane in gur on both, so the ratio is like for like).
+_yield = SCORED["area"].merge(SCORED["production"], on=KEY, suffixes=("_a", "_p"))
+SCORED_YIELD = pd.DataFrame({"unit": _yield["unit"], "crop": _yield["crop"], "year": _yield["year"],
+                             "value": _yield["value_p"] / _yield["value_a"],
+                             "value_icrisat": _yield["value_icrisat_p"] / _yield["value_icrisat_a"]})
+SCORED_YIELD["gap"] = np.abs(np.log(SCORED_YIELD["value"] / SCORED_YIELD["value_icrisat"]))
+HEADLINE["yield"] = metrics(SCORED_YIELD)
+BY_CROP["yield"] = {crop: metrics(g) for crop, g in SCORED_YIELD.groupby("crop")}
+print("\nyield, all crops:", HEADLINE["yield"])
+print(pd.DataFrame(BY_CROP["yield"]).T[["n", "within_1pct", "within_10pct", "change_r", "change_r_mean", "change_r_share_below_0_5"]].to_string())
+for v in VARIABLES:
+    print(f"\n{v}, all crops:", HEADLINE[v])
+    print(pd.DataFrame(BY_CROP[v]).T[["n", "within_1pct", "within_10pct", "rel_bias", "change_r"]].to_string())
+
+# %% [markdown]
+# ## All crops without Orissa, and the worst cells
+#
+# Orissa's district files lack the Rabi season after 1999-2000, so its non-rice crops fall short of
+# ICRISAT; agreement over all crops is repeated without it. The worst-gap cells are printed to see
+# what drives the tail.
+
+# %%
+# All crops without Orissa: the table's last row and a JSON entry (decision 2026-11-22).
+HEADLINE_EXCL_ORISSA = {v: metrics(SCORED[v][SCORED[v]["unit"].map(STATE_OF) != "Orissa"]) for v in VARIABLES}
+print("all crops, excluding Orissa:", HEADLINE_EXCL_ORISSA)
+for v in VARIABLES:
+    worst = SCORED[v].assign(state=SCORED[v]["unit"].map(STATE_OF), ratio=SCORED[v]["value"] / SCORED[v]["value_icrisat"])
+    print(f"\n{v}: worst 12 cells")
+    print(worst.sort_values("gap", ascending=False).head(12)[["state", "unit", "crop", "year", "value", "value_icrisat", "ratio"]].to_string(index=False))
+    print(f"{v}: worst-decile cells by state:",
+          worst[worst["gap"] >= worst["gap"].quantile(0.9)]["state"].value_counts().head(8).to_dict())
+
+# %% [markdown]
+# ## One-sided cells and coverage
+#
+# Counted above the floor on the side that reports, defect cells left out, for the crops ICRISAT
+# publishes for that variable. A share is of that record's own total over 1998-2017.
+
+# %%
+ONE_SIDED, ONE_SIDED_BY_STATE = {}, {}
+for v in VARIABLES:
+    crops = ICRISAT_CROPS[v]
+    ours = drop_defects(OURS[v][OURS[v]["crop"].isin(crops)], v)
+    icr = drop_defects(ICRISAT[v][ICRISAT[v]["unit"].isin(set(R.weights_frame(WEIGHTS)["unit"]))], v)
+    ours_keys, icr_keys = pd.MultiIndex.from_frame(ours[KEY]), pd.MultiIndex.from_frame(icr[KEY])
+    sides = {"ours_only": (ours[~ours_keys.isin(icr_keys) & (ours["value"] >= FLOOR).to_numpy()], ours),
+             "icrisat_only": (icr[~icr_keys.isin(ours_keys) & (icr["value"] >= FLOOR).to_numpy()], icr)}
+    ONE_SIDED[v], ONE_SIDED_BY_STATE[v] = {}, {}
+    for direction, (cells, total) in sides.items():
+        ONE_SIDED[v][direction] = {"cells": int(len(cells)),
+                                   "share_of_total": round(float(cells["value"].sum() / total["value"].sum()), 4)}
+        by_state = cells.assign(state=cells["unit"].map(STATE_OF)).groupby("state")["value"].agg(["size", "sum"])
+        ONE_SIDED_BY_STATE[v][direction] = {s: {"cells": int(r["size"]), "share_of_total": round(float(r["sum"] / total["value"].sum()), 4)}
+                                            for s, r in by_state.sort_values("sum", ascending=False).iterrows()}
+    print(f"{v}: one-sided {ONE_SIDED[v]}")
+    for direction in sides:
+        print(f"   {direction} by state (top 6):", dict(list(ONE_SIDED_BY_STATE[v][direction].items())[:6]))
+
+# Our area and production in districts ICRISAT does not cover (outside its 20 states, or no polygon).
+COVERAGE = {}
+for v in VARIABLES:
+    series = R.unit_series(unit_stats, v)
+    series = series[series["year"].between(*OVERLAP)]
+    route = series["unit_id"].map(RULE.route).fillna("no_polygon")
+    left_out = route.isin(["outside", "no_polygon"])
+    COVERAGE[v] = {"share_left_out": round(float(series.loc[left_out, "value"].sum() / series["value"].sum()), 4),
+                   "by_route": (series.groupby(route)["value"].sum() / series["value"].sum()).round(4).to_dict()}
+print("coverage:", COVERAGE)
+
+# %% [markdown]
+# ## The table body
+#
+# Rows: crops by their share of our planted area in the scored cells; then all crops. Columns: for
+# area, then production, the share within 1%, the share within 10%, the relative bias and change r.
+# Cell colour is set by the paper's preamble (`PREAMBLE_BLOCK`).
+
+# %%
+# The block the paper's preamble carries (once): colours, thresholds, and the cell macros. Edit the
+# thresholds there; this copy is only printed into the table's header comment for reference.
+PREAMBLE_BLOCK = r"""% --- comparison tables: cell colours and thresholds (edit the thresholds here) ---
+% needs \usepackage[table]{xcolor}
+\definecolor{cvAgree}{HTML}{DDEFD9}\definecolor{cvPartial}{HTML}{F7DFA4}\definecolor{cvDisagree}{HTML}{F2A99F}
+\newcommand{\ThrOneGood}{75}\newcommand{\ThrOneFair}{50}    % share of cells within 1% (%), higher is better
+\newcommand{\ThrTenGood}{90}\newcommand{\ThrTenFair}{75}    % share of cells within 10% (%), higher is better
+\newcommand{\ThrBiasGood}{1}\newcommand{\ThrBiasFair}{5}    % |relative bias| (%), lower is better
+\newcommand{\binHigh}[3]{\ifdim #1pt<#3pt\cellcolor{cvDisagree}\else\ifdim #1pt<#2pt\cellcolor{cvPartial}\else\cellcolor{cvAgree}\fi\fi}
+\newcommand{\binLow}[3]{\ifdim #1pt>#3pt\cellcolor{cvDisagree}\else\ifdim #1pt>#2pt\cellcolor{cvPartial}\else\cellcolor{cvAgree}\fi\fi}
+\newcommand{\binOne}[1]{\binHigh{#1}{\ThrOneGood}{\ThrOneFair}#1\%}
+\newcommand{\binTen}[1]{\binHigh{#1}{\ThrTenGood}{\ThrTenFair}#1\%}
+\newcommand{\binBias}[2]{\binLow{#2}{\ThrBiasGood}{\ThrBiasFair}#1\%}   % #1 signed (printed), #2 absolute (coloured)
+% --- end comparison tables ---"""
+
+
+def tex_escape(text):
+    return str(text).replace("&", r"\&").replace("%", r"\%").replace("_", r"\_")
+
+
+def is_missing(value):
+    return value is None or (isinstance(value, float) and np.isnan(value))
+
+
+def tex_cell(m, kind, mark=""):
+    """One cell as a macro call: the value is printed and coloured by the preamble's thresholds."""
+    value = m.get(kind) if m else None
+    if is_missing(value):
+        return "--" + (f"$^{{{mark}}}$" if mark else "")
+    if kind == "within_1pct":
+        return f"\\binOne{{{100 * value:.0f}}}"
+    if kind == "within_10pct":
+        return f"\\binTen{{{100 * value:.0f}}}"
+    if kind == "rel_bias":
+        signed = "0.0" if round(100 * value, 1) == 0 else f"{100 * value:+.1f}"
+        return f"\\binBias{{{signed}}}{{{abs(100 * value):.1f}}}"
+    raise ValueError(f"no table macro for {kind}")
+
+
+# change r is not a column (decision 2026-11-22): it is quoted once in the text, with yield.
+COLUMNS = ["within_1pct", "within_10pct", "rel_bias"]
+area_share = SCORED["area"].groupby("crop")["value"].sum()
+order = area_share.sort_values(ascending=False).index.tolist()
+lines = [
+    "% Generated by analysis/icrisat_comparison.py -- do not edit by hand.",
+    "% StableBound-India against ICRISAT on ICRISAT's 1966 districts (ICRISAT's published apportioning rule),",
+    f"% agricultural years {OVERLAP[0]}-{OVERLAP[1]}. A cell is a district, crop and year; scored when ICRISAT's value",
+    f"% is at least {FLOOR:g} thousand ha (area) or t (production), suspected-defect cells dropped.",
+    "% Columns, for area then production: share of cells within 1% and within 10%; relative bias",
+    "% sum(ours - ICRISAT)/sum(ICRISAT). The change correlation is quoted in the text (numbers.json).",
+    "% a: ICRISAT publishes no production for potato and onion.",
+    "% Cell colours come from the paper's preamble; it must carry this block:",
+] + ["%   " + line for line in PREAMBLE_BLOCK.splitlines()]
+for crop in order:
+    mark = "a" if crop not in ICRISAT_CROPS["production"] else ""
+    cells = [tex_cell(BY_CROP["area"].get(crop), k) for k in COLUMNS]
+    cells += [tex_cell(BY_CROP["production"].get(crop), k, mark) for k in COLUMNS]
+    lines.append(f"{tex_escape(display(crop))} & " + " & ".join(cells) + r" \\")
+lines.append(r"\midrule")
+for label, summary in (("All crops", HEADLINE), ("All crops, excluding Orissa", HEADLINE_EXCL_ORISSA)):
+    lines.append(f"{label} & " + " & ".join([tex_cell(summary["area"], k) for k in COLUMNS]
+                                           + [tex_cell(summary["production"], k) for k in COLUMNS]) + r" \\")
+TABLE_TEX.write_text("\n".join(lines) + "\n")
+print(f"wrote {TABLE_TEX}")
+print("\n".join(lines[-6:]))
+
+# %% [markdown]
+# ## The ECDF figure
+#
+# One line per variable: the share of scored cells whose gap is at most x. The gap is plotted as
+# a percentage, 100 (e^g - 1), on a log axis from 0.01%; cells closer than that sit at the left edge
+# and their share is printed. Guides at 1% and 10%.
+
+# %%
+X_MIN = 0.01                       # % ; gaps below this are drawn at the left edge   # EDIT
+X_MAX = 1000                       # % ; gaps above this are beyond the right edge (their share is printed)   # EDIT
+STYLE = {"area": dict(color=pc.C_OURS, ls="-", label="Area"),
+         "production": dict(color=pc.C_OURS, ls="--", label="Production")}
+fig, ax = plt.subplots(figsize=(pc.W_SINGLE, 0.75 * pc.W_SINGLE))
+identical, beyond = {}, {}
+for v in VARIABLES:
+    pct = np.sort(np.clip(100 * np.expm1(SCORED[v]["gap"].to_numpy()), X_MIN, None))
+    ecdf = np.arange(1, len(pct) + 1) / len(pct)
+    identical[v], beyond[v] = float((pct <= X_MIN).mean()), float((pct > X_MAX).mean())
+    ax.step(np.r_[X_MIN, pct], np.r_[identical[v], ecdf], where="post", lw=1.0, **STYLE[v])
+for guide in (1, 10):
+    ax.axvline(guide, color=pc.C_SEAM, lw=0.6, ls=":", zorder=0)
+ax.set_xscale("log")
+ax.set_xlim(X_MIN, X_MAX)
+ax.set_ylim(0, 1)
+ax.set_xlabel("Gap between StableBound-India and ICRISAT (%)")
+ax.set_ylabel("Share of district-crop-years")
+ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:g}"))
+labels = lambda shares: ", ".join(f"{STYLE[v]['label'].lower()} {100 * shares[v]:.0f}%" for v in VARIABLES)
+ax.text(X_MIN * 1.3, 0.22, f"at left edge (< {X_MIN:g}%):\n{labels(identical)}", fontsize=6, color="0.3")
+ax.text(X_MAX / 1.3, 0.03, f"beyond {X_MAX:g}%:\n{labels(beyond)}", fontsize=6, color="0.3", ha="right")
+ax.legend(loc="center right", frameon=False)
+pc.save_figure(fig, "ICRISAT_ECDF", fig_dir=OUT_FIG)
+plt.show()
+
+# %% [markdown]
+# ## Write the numbers
+
+# %%
+numbers = {
+    "settings": {"overlap": list(OVERLAP), "floor_1000_units": FLOOR, "within": WITHIN, "min_changes": MIN_CHANGES,
+                 "season_shift": R.SEASON_SHIFT, "gur_factor": R.GUR_FACTOR, "nest_share": R.NEST_SHARE,
+                 "sliver_share": R.SLIVER_SHARE, "coverage_share": R.COVERAGE_SHARE, "x_min_pct": X_MIN,
+                 "x_max_pct": X_MAX},
+    "rule": {"icrisat_table": RULE.table_summary, "districts_by_route": pd.Series(RULE.route).value_counts().to_dict(),
+             "held_out_districts": {u: {k: {str(c): round(s, 4) for c, s in ws.items()} for k, ws in w.items()}
+                                    for u, w in RULE.held_out.items()}},
+    "reproduction": REPRODUCTION,
+    "defects_dropped_cells": DEFECTS,
+    "floor": FLOOR_COUNTS,
+    "coverage": COVERAGE,
+    "headline": HEADLINE,
+    "headline_excluding_orissa": HEADLINE_EXCL_ORISSA,
+    "by_crop": BY_CROP,
+    "one_sided": ONE_SIDED,
+    "one_sided_by_state": ONE_SIDED_BY_STATE,      # computed for the record; not quoted in the paper (11-22)
+    "ecdf_share_below_x_min": {v: round(s, 3) for v, s in identical.items()},
+    "ecdf_share_above_x_max": {v: round(s, 4) for v, s in beyond.items()},
+}
+OUT_DIR.mkdir(parents=True, exist_ok=True)
+(OUT_DIR / "numbers.json").write_text(json.dumps(numbers, indent=2, default=lambda x: x.item() if hasattr(x, "item") else str(x)) + "\n")
+print(f"wrote {OUT_DIR / 'numbers.json'}")
