@@ -260,6 +260,23 @@ def metrics(both):
     return out
 
 
+# --- unrounded values for the paper's macros (begin, 2026-12-09) --- why: pipeline/07_paper_stats.py
+# writes the \Icr... macros from numbers.json; formatting an already-rounded value rounds twice (0.2005
+# -> 20.1 where the value is 20.045%). The same formulas as metrics(), unrounded, under "unrounded".
+def raw_metrics(both):
+    x, y = both["value_icrisat"].to_numpy(), both["value"].to_numpy()
+    r = series_r(changes(both))
+    return {"within_1pct": float(share_within(both["gap"], WITHIN["within_1pct"])),
+            "within_10pct": float(share_within(both["gap"], WITHIN["within_10pct"])),
+            "rel_bias": float((y - x).sum() / x.sum()),
+            "change_r": float(r.median()) if len(r) else None,
+            "change_r_share_below_0_5": float((r < 0.5).mean()) if len(r) else None}
+
+
+UNROUNDED = {"floor": {}, "one_sided": {}, "coverage": {}}
+# --- unrounded values for the paper's macros (end) ---
+
+
 SCORED, FLOOR_COUNTS = {}, {}
 for v in VARIABLES:
     both = drop_defects(PAIRED_ALL[v], v)
@@ -267,6 +284,8 @@ for v in VARIABLES:
     FLOOR_COUNTS[v] = {"cells_below_floor": int(below.sum()),
                        "share_of_paired_cells": round(float(below.mean()), 3),
                        "share_of_icrisat_total": round(float(both.loc[below, "value_icrisat"].sum() / both["value_icrisat"].sum()), 4)}
+    UNROUNDED["floor"][v] = {"share_of_paired_cells": float(below.mean()),   # --- unrounded (2026-12-09) ---
+                             "share_of_icrisat_total": float(both.loc[below, "value_icrisat"].sum() / both["value_icrisat"].sum())}
     SCORED[v] = both[~below]
 print("below the floor:", FLOOR_COUNTS)
 
@@ -325,6 +344,7 @@ for v in VARIABLES:
     for direction, (cells, total) in sides.items():
         ONE_SIDED[v][direction] = {"cells": int(len(cells)),
                                    "share_of_total": round(float(cells["value"].sum() / total["value"].sum()), 4)}
+        UNROUNDED["one_sided"].setdefault(v, {})[direction] = float(cells["value"].sum() / total["value"].sum())   # --- unrounded (2026-12-09) ---
         by_state = cells.assign(state=cells["unit"].map(STATE_OF)).groupby("state")["value"].agg(["size", "sum"])
         ONE_SIDED_BY_STATE[v][direction] = {s: {"cells": int(r["size"]), "share_of_total": round(float(r["sum"] / total["value"].sum()), 4)}
                                             for s, r in by_state.sort_values("sum", ascending=False).iterrows()}
@@ -341,6 +361,8 @@ for v in VARIABLES:
     left_out = route.isin(["outside", "no_polygon"])
     COVERAGE[v] = {"share_left_out": round(float(series.loc[left_out, "value"].sum() / series["value"].sum()), 4),
                    "by_route": (series.groupby(route)["value"].sum() / series["value"].sum()).round(4).to_dict()}
+    UNROUNDED["coverage"][v] = {"share_left_out": float(series.loc[left_out, "value"].sum() / series["value"].sum()),   # --- unrounded (2026-12-09) ---
+                                "by_route": (series.groupby(route)["value"].sum() / series["value"].sum()).astype(float).to_dict()}
 print("coverage:", COVERAGE)
 
 # %% [markdown]
@@ -382,11 +404,12 @@ lines = [
     r"\toprule",
     r" & \multicolumn{4}{c}{Planted area} & \multicolumn{4}{c}{Production}\\",
     r"\cmidrule(lr){2-5}\cmidrule(lr){6-9}",
-    r"Crop & $\le$1\,\% & $\le$10\,\% & Bias & $r$ & $\le$1\,\% & $\le$10\,\% & Bias & $r$\\",
+    # --- Overleaf edits (2026-12-09) --- column names as Michael set them on Overleaf (was "Bias", "$r$")
+    r"Crop & $\le$1\,\% & $\le$10\,\% & Relative Shift & Year-to-year $r$ & $\le$1\,\% & $\le$10\,\% & Relative Shift & Year-to-year $r$\\",
     r"\midrule",
 ]
 for crop in order:
-    mark = "a" if crop not in ICRISAT_CROPS["production"] else ""
+    mark = ""   # --- Overleaf edits (2026-12-09) --- no letter on potato/onion's production dashes (was "a")
     cells = [tex_cell(BY_CROP["area"].get(crop), k) for k in COLUMNS]
     cells += [tex_cell(BY_CROP["production"].get(crop), k, mark) for k in COLUMNS]
     lines.append(f"{tex_escape(display(crop))} & " + " & ".join(cells) + r" \\")
@@ -457,6 +480,13 @@ numbers = {
     "ecdf_share_below_x_min": {v: round(s, 3) for v, s in identical.items()},
     "ecdf_share_above_x_max": {v: round(s, 4) for v, s in beyond.items()},
 }
+# --- unrounded values for the paper's macros (begin, 2026-12-09) --- a new key; the keys above are unchanged.
+UNROUNDED["headline"] = {v: raw_metrics(SCORED[v]) for v in VARIABLES}
+UNROUNDED["headline"]["yield"] = raw_metrics(SCORED_YIELD)
+UNROUNDED["headline_excluding_orissa"] = {v: raw_metrics(SCORED[v][SCORED[v]["unit"].map(STATE_OF) != "Orissa"]) for v in VARIABLES}
+UNROUNDED["sugarcane_yield"] = raw_metrics(SCORED_YIELD[SCORED_YIELD["crop"] == "sugarcane"])
+numbers["unrounded"] = UNROUNDED
+# --- unrounded values for the paper's macros (end) ---
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 (OUT_DIR / "numbers.json").write_text(json.dumps(numbers, indent=2, default=lambda x: x.item() if hasattr(x, "item") else str(x)) + "\n")
 print(f"wrote {OUT_DIR / 'numbers.json'}")

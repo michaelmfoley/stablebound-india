@@ -167,7 +167,11 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         ("NtotalChanges",
          n_district_territorial + n_state_territorial + n_hierarchy_changes + n_renames,
          "1031", "sum of the above"),
-        ("Ncrops", int(stats["Source crop"].nunique()), "50", "distinct Source crop"),
+        # --- crop count (2026-12-09) --- Michael on Overleaf: Other Pulses of Kharif and of Rabi are
+        # different crops, so it counts once per CPCv2 code it carries (was distinct Source crop, 50).
+        ("Ncrops", int(stats["Source crop"].nunique())
+         + int(stats.loc[stats["Source crop"] == "Other Pulses", "Crop"].nunique()) - 1, "51",
+         "distinct Source crop - other kharif pulses and other rabi pulses are distinct"),
         ("NcropCodes", int(stats["Crop"].nunique()), "51",
          "distinct CPCv2 codes (Other Pulses carries one per season)"),
         # Three different quantities, two of which are needed by the manuscript needs the first two. The
@@ -657,10 +661,15 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         if "maize" in nc.index:
             quantities += [
                 ("MaizeFaoR", round(float(nc.loc["maize", "faostat_r"]), 2), "-", "national comparison: maize year-to-year r of production against FAOSTAT"),
-                ("MaizeFaoRShifted", round(float(nc.loc["maize", "faostat_r_shifted"]), 2), "-", "national comparison: same with FAOSTAT composed at the label test's change year"),
-                ("MaizeFaoLabel", str(nc.loc["maize", "faostat_label"]) if isinstance(nc.loc["maize", "faostat_label"], str) else "as published", "-", "national comparison: the label test's finding for maize"),
                 ("MaizeIcrisatR", round(float(nc.loc["maize", "icrisat_r"]), 2), "-", "national comparison: maize year-to-year r of production against ICRISAT"),
             ]
+            # --- label-test columns (2026-12-09) --- Stage B (11-22) dropped the fitted label test and its
+            # columns; these two are written only while the CSV still carries them (the paper does not use them).
+            if {"faostat_r_shifted", "faostat_label"} <= set(nc.columns):
+                quantities += [
+                    ("MaizeFaoRShifted", round(float(nc.loc["maize", "faostat_r_shifted"]), 2), "-", "national comparison: same with FAOSTAT composed at the label test's change year"),
+                    ("MaizeFaoLabel", str(nc.loc["maize", "faostat_label"]) if isinstance(nc.loc["maize", "faostat_label"], str) else "as published", "-", "national comparison: the label test's finding for maize"),
+                ]
         quantities += [
             ("NcropsCompared", int(national["n_crops"]), "-", "national comparison: crops compared with at least one reference"),
             ("NcropsNotCompared", int(national.get("n_not_compared", 0)), "-", "national comparison: crops FAOSTAT carries only inside a pooled item"),
@@ -882,6 +891,51 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 quantities.append((f"AdaptiveGroupMedianQ{words[q]}", value, "-",
                                    f"fig09: median constituents per merged group, all crops, q={q}"))
 
+    # --- ICRISAT comparison macros (begin, 2026-12-09) --- why: the paper's \Icr... macros were pasted
+    # into Overleaf's stats.tex by hand on 11-22 (STAGE_A_REPORT.md section 6), so a copy of out/stats.tex
+    # would have removed them. Same names; values from analysis/icrisat_comparison.py's numbers.json,
+    # formatted from its "unrounded" key so nothing is rounded twice. Strings, so 88.0 and 0.10 keep
+    # their digits.
+    icr_path = out / "09_icrisat_comparison" / "numbers.json"
+    if icr_path.exists():
+        icr = json.loads(icr_path.read_text())
+        U = icr["unrounded"]
+        pct = lambda x, nd: f"{100 * x:.{nd}f}"
+        icr_q = [("IcrNcrops", str(len(icr["by_crop"]["area"])), "crops both records carry"),
+                 ("IcrMinChanges", str(icr["settings"]["min_changes"]), "changes a series needs to enter the change r"),
+                 ("IcrFloor", str(int(round(1000 * icr["settings"]["floor_1000_units"]))), "ha (area) or t (production) ICRISAT must report"),
+                 ("IcrChangeRSugarcaneYield", f"{U['sugarcane_yield']['change_r']:.2f}", "sugarcane yield change r (gur conversion)")]
+        for N, v in (("Area", "area"), ("Production", "production"), ("Yield", "yield")):
+            h = U["headline"][v]
+            icr_q += [(f"IcrWithinOne{N}", pct(h["within_1pct"], 1), f"% of scored cells within 1% of ICRISAT, {v}"),
+                      (f"IcrWithinTen{N}", pct(h["within_10pct"], 1), f"% of scored cells within 10% of ICRISAT, {v}"),
+                      (f"IcrChangeR{N}", f"{h['change_r']:.2f}", f"median per-series r of year-to-year log changes, {v}")]
+        for N, v in (("Area", "area"), ("Production", "production")):
+            h, x = U["headline"][v], U["headline_excluding_orissa"][v]
+            icr_q += [(f"IcrNcells{N}", str(icr["headline"][v]["n"]), f"scored district-crop-years, {v}"),
+                      (f"IcrBias{N}", pct(h["rel_bias"], 1), f"relative bias sum(ours-ICRISAT)/sum(ICRISAT), {v} (%)"),
+                      (f"IcrWithinOne{N}ExclOrissa", pct(x["within_1pct"], 1), f"within 1%, {v}, excluding Odisha"),
+                      (f"IcrWithinTen{N}ExclOrissa", pct(x["within_10pct"], 1), f"within 10%, {v}, excluding Odisha"),
+                      (f"IcrBias{N}ExclOrissa", pct(x["rel_bias"], 1), f"relative bias, {v}, excluding Odisha (%)"),
+                      (f"IcrChangeRLow{N}", pct(h["change_r_share_below_0_5"], 0), f"% of series with change r below 0.5, {v}"),
+                      (f"IcrFloorShareCells{N}", pct(U["floor"][v]["share_of_paired_cells"], 1), f"% of paired cells below the floor, {v}"),
+                      (f"IcrFloorShareTotal{N}", pct(U["floor"][v]["share_of_icrisat_total"], 2), f"% of ICRISAT's total those cells hold, {v}"),
+                      # paired cells dropped for suspected defects: paired - below the floor - scored
+                      (f"IcrDefectCells{N}", str(icr["reproduction"][v]["n"] - icr["floor"][v]["cells_below_floor"] - icr["headline"][v]["n"]),
+                       f"paired cells dropped for suspected defects, {v}"),
+                      (f"IcrOursOnlyCells{N}", str(icr["one_sided"][v]["ours_only"]["cells"]), f"cells only we report (above the floor), {v}"),
+                      (f"IcrOursOnlyShare{N}", pct(U["one_sided"][v]["ours_only"], 2), f"% of our total in them, {v}"),
+                      (f"IcrIcrisatOnlyCells{N}", str(icr["one_sided"][v]["icrisat_only"]["cells"]), f"cells only ICRISAT reports, {v}"),
+                      (f"IcrIcrisatOnlyShare{N}", pct(U["one_sided"][v]["icrisat_only"], 2), f"% of ICRISAT's total in them, {v}"),
+                      (f"IcrLeftOut{N}", pct(U["coverage"][v]["share_left_out"], 1), f"% of our {v} outside ICRISAT's districts")]
+        route = U["coverage"]["area"]["by_route"]
+        icr_q += [("IcrRouteNameShare", pct(route["icrisat_1966_name"], 1), "% of our area routed by 1966 name"),
+                  ("IcrRouteTableShare", pct(route["icrisat_table"], 1), "% of our area routed by Appendix 3 percentages"),
+                  ("IcrRouteGeometryShare", pct(route["geometry_whole"], 1), "% of our area routed whole, by geometry")]
+        quantities += [(m, val.replace("-0.0", "0.0") if val.startswith("-0.0") and float(val) == 0 else val, "-",
+                        f"ICRISAT comparison: {how}") for m, val, how in icr_q]
+    # --- ICRISAT comparison macros (end) ---
+
     reported = []
     for macro, value, claimed, how in quantities:
         # Strip the thousands separator before comparing: the paper writes
@@ -982,8 +1036,10 @@ def write_crop_table(root: Path, layout: str, out: Path, coded_stats: Path) -> i
     out.write_text(
         "% Generated by pipeline/07_paper_stats.py from the pinned CPCv2 crosswalk.\n"
         "% Do not edit by hand. \\input this between the longtable header and \\end{longtable}\n"
-        f"% {len(table_rows)} rows covering {len(crops_present)} crops; 'Other Pulses' carries a\n"
-        "% separate code per season, so rows exceed crops by one.\n"
+        # --- crop count (2026-12-09) --- Other Pulses of Kharif and Rabi counted as two crops (Overleaf wording)
+        f"% {len(table_rows)} rows covering {len(crops_present) + int(table_rows['Source crop'].eq('Other Pulses').sum()) - 1} crops; 'Other Pulses' carries a\n"
+        "% separate code per season and represents different crops in\n"
+        "% Kharif and Rabi\n"
         + "\n".join(body) + "\n")
     return len(table_rows)
 

@@ -940,6 +940,7 @@ def fao_row(r):
     cells = [name]
     for v, rv, letter_off, letter_r in (("area", "faostat_r_area", r["faostat_area_letter"], r["faostat_area_letter"]),
                                         ("prod", "faostat_r", r["faostat_prod_letter"], r["faostat_r_letter"])):
+        letter_off = letter_r = ""   # --- Overleaf edits (2026-12-09) --- no letters in the cells; they stay in the CSV
         cells += [M.offset(r[f"faostat_{v}_offset_pct"], letter_off), M.corr(r[rv], letter_r)]
         if SHOW_CORRECTED:
             cells.append(M.corr(r[f"{rv}_corrected"], letter_r))
@@ -969,6 +970,8 @@ lines = [
     r"\midrule",
 ]
 for v in FAO_VERDICTS:
+    if v == "untestable":   # --- Overleaf edits (2026-12-09) --- the "Not testable" group is left out of the table
+        continue
     part = table[table["faostat_verdict"] == v].sort_values("faostat_area_share_pct", ascending=False)
     if part.empty:
         continue
