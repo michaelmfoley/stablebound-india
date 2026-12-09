@@ -448,7 +448,7 @@ for key, dy in NUDGE_SUBTREE.items():
 # Reads: the layout (pos), OKABE, LABEL_SIZE, ARROW_*, FIG_* from the parameters
 # cell. No in-figure title: the caption carries it. Label boxes are sized in
 # points, so LABEL_SIZE is the one knob that changes how crowded the tree looks.
-FONT = LABEL_SIZE
+FONT = LABEL_SIZE*1.25
 
 fig, ax = plt.subplots(figsize=(FIG_WIDTH, FIG_HEIGHT))
 # The axes fill the canvas so the saved width equals FIG_WIDTH (the manuscript's
@@ -512,7 +512,7 @@ for (fc, ec, lw), nodes in groups.items():
 # --- time axis: year ticks on the bottom ---
 ax.set_xticks([xcol[y] for y in col_years])
 ax.set_xticklabels(col_years)
-ax.tick_params(axis="x", length=2.5, color="0.4")
+ax.tick_params(axis="x", length=2.5, color="0.4", labelsize=pc.TICK_SIZE*1.25)
 ax.set_xlabel("Boundary change year (axis compressed between distant events)", labelpad=6)
 
 #Added because networkx was not showing the x-axis ticks and labels in the notebook
@@ -538,9 +538,9 @@ legend = [
     Patch(facecolor=OKABE["founder"], edgecolor="#555", label="1991 Madhya Pradesh district"),
     Patch(facecolor=OKABE["new"],     edgecolor="#555", label="New-name child district"),
     Patch(facecolor=OKABE["kept"],    edgecolor="#555", label="Name-preserving child district"),
-    Patch(facecolor="white", edgecolor="black", linewidth=1.0,
-          label="Multi-parent district"),
-    Line2D([0], [0], color=OKABE["edge"], lw=ARROW_WIDTH, label="Split event"),   # networkx edges; not a Line
+    #Patch(facecolor="white", edgecolor="black", linewidth=1.0,
+    #      label="Multi-parent district"),
+    #Line2D([0], [0], color=OKABE["edge"], lw=ARROW_WIDTH, label="Split event"),   # networkx edges; not a Line
 ]
 if LINES['statehood'].show:
     legend.append(LINES['statehood'].handle())
@@ -551,6 +551,139 @@ ax.grid(False)
 
 pc.save_figure(fig, "chhattisgarh_network", lines=LINES)   # out/figures, the manuscript's name
 plt.show()
+
+# %% [markdown]
+# ## 6a. Example Plot
+
+# %%
+# --- Poster panel: Surguja and Durg only (begin) ---
+# The full figure is too dense for the poster. This panel redraws two founder
+# families with larger text. It reuses G, tree, wrap, OKABE and the column-warp
+# rule from section 4. Every name it creates starts with P_ or p_, so nothing
+# drawn above changes. Only years with an event in these two families get a
+# column, which drops 2007 and 2020.
+P_FOUNDERS = ["Surguja", "Durg"]       # EDIT: founder blocks, top to bottom
+P_FIG_W, P_FIG_H = 7.0, 5.0            # EDIT: plot area width and canvas height, inches
+P_LEGEND_SIDE = "right"                # EDIT: "right" or "left" of the plot
+P_LEGEND_W = 2.2                       # EDIT: inches added to the canvas for the legend column
+P_LABEL_SIZE = 13                      # EDIT: node label text, pt
+P_TEXT_SIZE = 12                       # EDIT: year ticks, state names, legend, pt
+P_ARROW_WIDTH, P_ARROW_SIZE = 1.0, 11  # EDIT: split arrows
+P_LEAF_GAP = 0.9                       # EDIT: space between leaf boxes, in label lines
+P_BLOCK_GAP = 0.9                      # EDIT: space between the two founder families
+P_STATE_SHADE = "#efefef"              # EDIT: background of the Madhya Pradesh years
+P_STATE_LINE_TOP = 1.1                 # EDIT: how far the statehood line rises past the state names, in text heights
+
+p_roots = [r for name in P_FOUNDERS for r in roots if G.nodes[r]["name"] == name]
+p_nodes = set(p_roots).union(*(nx.descendants(G, r) for r in p_roots))
+p_tree = tree.subgraph(p_nodes)
+
+# Columns: the same warp as section 4, applied to this panel's years only.
+p_years = sorted({G.nodes[n]["birth_year"] for n in p_nodes})
+p_xcol = {p_years[0]: 0.0}
+for y0, y1 in zip(p_years, p_years[1:]):
+    p_xcol[y1] = p_xcol[y0] + np.clip((y1 - y0) * PER_YEAR, MIN_COL_GAP, MAX_COL_GAP)
+p_x_state = float(np.interp(2000, p_years, [p_xcol[y] for y in p_years]))
+
+# Rows: post-order sweep. A leaf takes as many rows as its label has lines; a
+# parent sits at the mean height of its children.
+p_labels = {n: wrap(G.nodes[n]["name"]) for n in p_nodes}
+p_pos, p_row = {}, [0.0]
+def p_place(n):
+    kids = list(p_tree.successors(n))
+    if not kids:
+        n_lines = p_labels[n].count("\n") + 1
+        p_row[0] += 0.5 * n_lines
+        y = p_row[0]
+        p_row[0] += 0.5 * n_lines + P_LEAF_GAP
+    else:
+        for c in kids:
+            p_place(c)
+        y = np.mean([p_pos[c][1] for c in kids])
+    p_pos[n] = (p_xcol[G.nodes[n]["birth_year"]], y)
+for r in p_roots:
+    p_place(r)
+    p_row[0] += P_BLOCK_GAP
+p_top = max(y for _, y in p_pos.values())
+p_pos = {n: (x, p_top - y) for n, (x, y) in p_pos.items()}     # first founder on top
+
+p_fig, p_ax = plt.subplots(figsize=(P_FIG_W + P_LEGEND_W, P_FIG_H))
+p_side = P_LEGEND_W / (P_FIG_W + P_LEGEND_W)   # legend column, as a fraction of the canvas width
+if P_LEGEND_SIDE == "right":
+    p_fig.subplots_adjust(left=0.01, right=0.99 - p_side, top=0.90, bottom=0.12)
+else:
+    p_fig.subplots_adjust(left=0.01 + p_side, right=0.99, top=0.90, bottom=0.12)
+p_xs = [x for x, _ in p_pos.values()]
+p_ys = [y for _, y in p_pos.values()]
+p_xlo, p_xhi = min(p_xs) - 0.6 * MIN_COL_GAP, max(p_xs) + 0.75 * MIN_COL_GAP
+p_ylo, p_yhi = min(p_ys) - 1.0, max(p_ys) + 1.0
+
+# Statehood drawn on the time axis itself: the years before November 2000 are
+# shaded and named Madhya Pradesh, the years after are named Chhattisgarh.
+# This replaces the "Statehood (2000)" legend entry of the full figure.
+p_ax.axvspan(p_xlo, p_x_state, color=P_STATE_SHADE, zorder=0, lw=0)   # raw-draw: statehood shading, not data
+p_head = p_yhi + 0.15
+p_mp_text = p_ax.text(p_x_state - 0.6, p_head, "Madhya Pradesh", ha="right", va="bottom",
+          fontsize=P_TEXT_SIZE*1.25, color="0.25")
+p_ax.text(p_x_state + 0.6, p_head, "Chhattisgarh (from Nov 2000)", ha="left", va="bottom",
+          fontsize=P_TEXT_SIZE*1.25, color="0.25")
+# The dashed line runs up between the two state names. One line of their text
+# is get_fontsize() points tall, converted to data units through the axes height.
+p_text_h = (p_mp_text.get_fontsize() / 72) / (p_ax.get_position().height * P_FIG_H) * (p_yhi - p_ylo)
+# raw-draw: statehood divider, not data
+p_ax.plot([p_x_state, p_x_state], [p_ylo, p_head + P_STATE_LINE_TOP * p_text_h],
+          color="0.45", lw=0.8, ls=(0, (4, 3)), zorder=0.6, clip_on=False)
+
+for yr in p_years:
+    LINES['year_guides'].vline(p_ax, p_xcol[yr])
+
+def p_half_w(n):
+    "Approximate half-width of node n's label box, in points."
+    longest = max(len(s) for s in p_labels[n].split("\n"))
+    return 0.5 * longest * P_LABEL_SIZE * 0.55 + 5
+
+for u, v in p_tree.edges:
+    nx.draw_networkx_edges(
+        p_tree, p_pos, edgelist=[(u, v)], ax=p_ax, edge_color=OKABE["edge"],
+        width=P_ARROW_WIDTH, arrows=True, arrowsize=P_ARROW_SIZE, arrowstyle="-|>",
+        node_size=0, min_source_margin=p_half_w(u) + 2, min_target_margin=p_half_w(v) + 5)
+
+for n in p_nodes:
+    fill = (OKABE["founder"] if G.nodes[n]["is_founder"]
+            else OKABE["kept"] if G.nodes[n]["kept_name"] else OKABE["new"])
+    x, y = p_pos[n]
+    p_ax.text(x, y, p_labels[n], ha="center", va="center", fontsize=P_LABEL_SIZE,
+              linespacing=1.0, zorder=3,
+              bbox=dict(boxstyle="round,pad=0.25", fc=fill, ec="#555555", lw=0.5))
+
+p_ax.set_xticks([p_xcol[y] for y in p_years])
+p_ax.set_xticklabels(p_years, fontsize=P_TEXT_SIZE*1.25)
+p_ax.tick_params(axis="x", bottom=True, labelbottom=True, length=3, color="0.4")
+p_ax.set_xlabel("Boundary change year (axis not to scale)", fontsize=P_TEXT_SIZE*1.25, labelpad=4)
+p_ax.set_yticks([])
+for s in ("left", "right", "top"):
+    p_ax.spines[s].set_visible(False)
+p_ax.spines["bottom"].set_color("0.4")
+p_ax.set_xlim(p_xlo, p_xhi)
+p_ax.set_ylim(p_ylo, p_yhi)
+p_ax.grid(False)
+
+# The founder entry no longer names a state, because the shading does. The
+# legend is one column beside the plot, because the poster has spare width
+# but no spare height.
+p_legend = [
+    Patch(facecolor=OKABE["founder"], edgecolor="#555", label="Original\ndistrict"),
+    Patch(facecolor=OKABE["kept"],    edgecolor="#555", label="Kept parent's\nname"),
+    Patch(facecolor=OKABE["new"],     edgecolor="#555", label="New name"),
+]
+p_on_right = P_LEGEND_SIDE == "right"
+p_ax.legend(handles=p_legend, ncol=1, frameon=False, fontsize=P_TEXT_SIZE*1.25, handlelength=1.2,
+            loc="center left" if p_on_right else "center right",
+            bbox_to_anchor=(1.02, 0.5) if p_on_right else (-0.02, 0.5))
+
+pc.save_figure(p_fig, "chhattisgarh_network_poster")   # out/figures only; not a paper figure
+plt.show()
+# --- Poster panel: Surguja and Durg only (end) ---
 
 # %% [markdown]
 # ## 7. Export the graph

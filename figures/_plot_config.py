@@ -149,8 +149,13 @@ PAPER_FIGURES = {
     "fig_faostat_area":                  ("FAOSTAT_area", W_FULL),
     "fig_faostat_production":            ("FAOSTAT_production", W_FULL),
     "fig_faostat_yield":                 ("FAOSTAT_yield", W_FULL),
-    # The national comparison table drawn as a figure (figures/fig10_national_table.py)
-    "fig10_national_table":              ("NationalComparisonTable", W_FULL),
+    # --- comparison split (begin, 2026-11-22) --- the ICRISAT district comparison and the appendix
+    # grids that overlay ICRISAT and FAOSTAT (analysis/icrisat_comparison.py, analysis/national_comparison.py)
+    "ICRISAT_ECDF":                      ("ICRISAT_ECDF", W_SINGLE),
+    "fig_comparison_area":               ("Comparison_area", W_FULL),
+    "fig_comparison_production":         ("Comparison_production", W_FULL),
+    "fig_faostat_year_tiles":            ("FAOSTAT_year_tiles", W_FULL),
+    # --- comparison split (end) ---
     # The stable boundary product on the map (figures/fig11_stable_boundary_map.py)
     "fig11_stable_boundary_map":         ("StableBoundaryMap", W_MID),     # placed at 0.7 of the text width
     # Data points and polygons for every base year (figures/fig12_base_year_tradeoff.py)

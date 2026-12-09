@@ -374,17 +374,15 @@ to what remains; `save_figure` prints the hidden names. Change `color`, `lw`,
 `ls`, `marker`, `ms`, `alpha` or `zorder` in the same place to restyle. The
 analysis is untouched by any of this: only the drawing call reads `LINES`.
 
-**Order between three notebooks.** `figures/fig06_icrisat_comparison.py` writes
-`out/figures/fig06_icrisat/district_change_r_by_crop.csv` (the district-level
-agreement statistic of the table) and must run first; `analysis/national_comparison.py`
-reads it and writes `out/cross_validation/national_comparison.csv` (one row per
-crop: offsets, correlations, groups, letters and the FAOSTAT year-label result),
-the three LaTeX table bodies and the Supplement's FAOSTAT grids;
-`figures/fig10_national_table.py` draws the table figure from that CSV. Each
-stops with a message naming what to run if its input is missing. `make
-notebooks` runs them in that order; `make paper-stats` runs only the second and
-the macro script, so run the ICRISAT notebook (or `make notebooks`) before it
-after a change that touches the district statistic.
+**The two comparison notebooks.** `analysis/national_comparison.py` writes
+`out/cross_validation/national_comparison.csv` (one row per crop: offsets,
+correlations, groups, letters and the hand-set FAOSTAT year switch), its JSON, the
+FAOSTAT table body `out/faostat_table.tex` and the appendix grids; `make
+paper-stats` runs it and then the macro script. `analysis/icrisat_comparison.py`
+compares with ICRISAT district by district and writes `out/icrisat_table.tex`.
+Neither reads the other's output. (Until 2026-11-22 the national notebook read
+fig06's district statistic and `figures/fig10_national_table.py` drew the combined
+table; fig10 is in `archive/`.)
 
 ## 8. Checking that your run is correct
 

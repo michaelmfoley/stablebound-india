@@ -746,6 +746,32 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                     quantities += with_interval(f"{stem}{tag}{suffix}", ratios[key], "ratio",
                                                 f"event ratio, {subset.replace('_', ' ')}, {variable}: {who}, 1998-2017")
 
+            # --- matched event ratio (begin) --- why: the paper's sentence on name matching,
+            # StableBound-India and ICRISAT, scored on one matched sample (breakpoint_comparisons
+            # section 2b, 2026-11-22); and the interval of ICRISAT's rate over StableBound-India's.
+            quantities += [
+                (f"IcrisatOverFrameTopThreeLo{suffix}", round(top3["icrisat_over_icrisat_frame"]["ci"][0], 2), "-",
+                 f"breakpoint comparisons: ICRISAT's rate over StableBound-India's on the same districts, top-3 crops, {variable}: lower 95% bound"),
+                (f"IcrisatOverFrameTopThreeHi{suffix}", round(top3["icrisat_over_icrisat_frame"]["ci"][1], 2), "-",
+                 f"breakpoint comparisons: same, upper 95% bound"),
+            ]
+            matched = comparisons[variable].get("event_ratio_matched")
+            if matched:
+                for stem, key, who in (("MatchedEventRatioNameMatched", "name_matched", "name-matched series"),
+                                       ("MatchedEventRatioStable", "stable_boundary", "StableBound-India's stable groups"),
+                                       ("MatchedEventRatioIcrisat", "icrisat", "ICRISAT")):
+                    quantities += with_interval(f"{stem}{suffix}", matched[key], "ratio",
+                                                f"matched event ratio, {variable}: {who}, same events, crops and agricultural years 1998-2017")
+                quantities += with_interval(f"MatchedNameOverStable{suffix}", matched["name_matched_over_stable"], "ratio",
+                                            f"matched event ratio, {variable}: name-matched over stable groups, paired by stable group")
+                quantities += [
+                    (f"NmatchedEvents{suffix}", matched["n_events"], "-",
+                     f"matched event ratio, {variable}: name-preserving events in the matched sample"),
+                    (f"NmatchedPairs{suffix}", matched["n_event_crop_pairs"], "-",
+                     f"matched event ratio, {variable}: (event, crop) pairs in the matched sample"),
+                ]
+            # --- matched event ratio (end) ---
+
             # The extension seam, top-3 crops.
             seam = comparisons[variable]["seam"]["top3"]
             for stem, key in (("SeamEnrichmentExtension", "extension"), ("SeamEnrichmentControl", "control")):

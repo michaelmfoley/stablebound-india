@@ -109,13 +109,13 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 #   letter  the CSV column holding the cell's superscript letter, if any
 # ---------------------------------------------------------------------------
 COLUMNS = [
-    dict(key="icrisat_area_offset_pct", header="Area",                 kind="offset", ref="ICRISAT"),
-    dict(key="icrisat_prod_offset_pct", header="Prod.",                kind="offset", ref="ICRISAT", letter="icrisat_prod_letter"),
-    dict(key="icrisat_r",               header="Year-to-\nyear $r$",   kind="corr",   ref="ICRISAT", letter="icrisat_r_letter"),
-    dict(key="icrisat_district_r",      header="District $r$\n(yield)", kind="corr",  ref="ICRISAT"),
-    dict(key="faostat_area_offset_pct", header="Area",                 kind="offset", ref="FAOSTAT", letter="faostat_area_letter"),
-    dict(key="faostat_prod_offset_pct", header="Prod.",                kind="offset", ref="FAOSTAT", letter="faostat_prod_letter"),
-    dict(key="faostat_r",               header="Year-to-\nyear $r$",   kind="corr",   ref="FAOSTAT", letter="faostat_r_letter"),
+    dict(key="icrisat_area_offset_pct", header="Median\nArea Offset",                 kind="offset", ref="ICRISAT"),
+    dict(key="icrisat_prod_offset_pct", header="Median\nProd. Offset",                kind="offset", ref="ICRISAT", letter="icrisat_prod_letter"),
+    dict(key="icrisat_r",               header="National\nProd. $r$",   kind="corr",   ref="ICRISAT", letter="icrisat_r_letter"),
+    dict(key="icrisat_district_r",      header="District\nYield $r$", kind="corr",  ref="ICRISAT"),
+    dict(key="faostat_area_offset_pct", header="Median\nArea Offset",                 kind="offset", ref="FAOSTAT", letter="faostat_area_letter"),
+    dict(key="faostat_prod_offset_pct", header="Median\nProd. Offset",                kind="offset", ref="FAOSTAT", letter="faostat_prod_letter"),
+    dict(key="faostat_r",               header="National\nProd. $r$",   kind="corr",   ref="FAOSTAT", letter="faostat_r_letter"),
 ]
 # The title printed above each block of columns: the reference and the year axis it
 # publishes, on two lines so that each fits over its own columns.
@@ -232,8 +232,8 @@ def cell_text_and_colour(record, column, value, is_starred):
     text = number_text(value, column["kind"])
     letter = record.get(column.get("letter", ""), "")
     letter = "" if (letter is None or (isinstance(letter, float) and np.isnan(letter))) else str(letter)
-    if letter:
-        text += f"$^{{{letter}}}$"
+    # if letter:
+    #     text += f"$^{{{letter}}}$"
     if column["key"] == STAR_COLUMN and is_starred and not is_missing(value):
         text += "$^{*}$"
     coloured = not letter or letter in LETTERS_KEEP_COLOUR
@@ -360,3 +360,5 @@ for ref in dict.fromkeys(column["ref"] for column in COLUMNS):
 
 pc.save_figure(fig, "fig10_national_table", fig_dir=OUT_DIR, lines=LINES)   # + the manuscript copy
 plt.show()
+
+# %%

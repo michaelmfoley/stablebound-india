@@ -81,6 +81,7 @@ import geopandas as gpd                            # noqa: E402
 
 import _icrisat_rule as R                          # noqa: E402  ICRISAT's Appendix 3 rule (shared with extension_apportioning.py)
 import _plot_config as pc                          # noqa: E402  the shared figure style; importing it applies the style
+import _table_macros as M                          # noqa: E402  the LaTeX cell macros shared with the FAOSTAT table
 from _crops import display                         # noqa: E402  printed crop names
 
 ROOT, LAYOUT = resolve_root(os.environ.get("SBI_DATA_ROOT"))
@@ -96,7 +97,7 @@ WITHIN = {"within_0_5pct": 1.005, "within_1pct": 1.01, "within_10pct": 1.10}   #
 MIN_CHANGES = 8                    # a series enters the change r with at least this many year-to-year changes (as fig06, breakpoints)   # EDIT
 # The table's colour thresholds are NOT set here: the table body carries the values in macros
 # (\binOne, \binTen, \binBias) and the paper's preamble sets the thresholds and colours
-# (`PREAMBLE_BLOCK` below, printed into the table's header comment), so they can be changed on
+# (`analysis/_table_macros.py`, printed into the table's header comment), so they can be changed on
 # Overleaf without rerunning anything.
 EXTENSION_NUMBERS = REPO / "out" / "09_extension_apportioning" / "numbers.json"   # for the reproduction check only
 OUT_DIR = REPO / "out" / "09_icrisat_comparison"
@@ -347,50 +348,23 @@ print("coverage:", COVERAGE)
 #
 # Rows: crops by their share of our planted area in the scored cells; then all crops. Columns: for
 # area, then production, the share within 1%, the share within 10%, the relative bias and change r.
-# Cell colour is set by the paper's preamble (`PREAMBLE_BLOCK`).
+# Cell colour is set by the paper's preamble (`analysis/_table_macros.py`).
 
 # %%
-# The block the paper's preamble carries (once): colours, thresholds, and the cell macros. Edit the
-# thresholds there; this copy is only printed into the table's header comment for reference.
-PREAMBLE_BLOCK = r"""% --- comparison tables: cell colours and thresholds (edit the thresholds here) ---
-% needs \usepackage[table]{xcolor}
-\definecolor{cvAgree}{HTML}{DDEFD9}\definecolor{cvPartial}{HTML}{F7DFA4}\definecolor{cvDisagree}{HTML}{F2A99F}
-\newcommand{\ThrOneGood}{75}\newcommand{\ThrOneFair}{50}    % share of cells within 1% (%), higher is better
-\newcommand{\ThrTenGood}{90}\newcommand{\ThrTenFair}{75}    % share of cells within 10% (%), higher is better
-\newcommand{\ThrBiasGood}{1}\newcommand{\ThrBiasFair}{5}    % |relative bias| (%), lower is better
-\newcommand{\binHigh}[3]{\ifdim #1pt<#3pt\cellcolor{cvDisagree}\else\ifdim #1pt<#2pt\cellcolor{cvPartial}\else\cellcolor{cvAgree}\fi\fi}
-\newcommand{\binLow}[3]{\ifdim #1pt>#3pt\cellcolor{cvDisagree}\else\ifdim #1pt>#2pt\cellcolor{cvPartial}\else\cellcolor{cvAgree}\fi\fi}
-\newcommand{\binOne}[1]{\binHigh{#1}{\ThrOneGood}{\ThrOneFair}#1\%}
-\newcommand{\binTen}[1]{\binHigh{#1}{\ThrTenGood}{\ThrTenFair}#1\%}
-\newcommand{\binBias}[2]{\binLow{#2}{\ThrBiasGood}{\ThrBiasFair}#1\%}   % #1 signed (printed), #2 absolute (coloured)
-% --- end comparison tables ---"""
-
-
-def tex_escape(text):
-    return str(text).replace("&", r"\&").replace("%", r"\%").replace("_", r"\_")
-
-
-def is_missing(value):
-    return value is None or (isinstance(value, float) and np.isnan(value))
+# --- shared table macros (begin) --- the preamble block and the cell formatters moved to
+# analysis/_table_macros.py (2026-11-22) so the FAOSTAT table uses the same block.
+tex_escape = M.tex_escape
+CELL = {"within_1pct": M.share_one, "within_10pct": M.share_ten, "rel_bias": M.bias, "change_r": M.corr}
 
 
 def tex_cell(m, kind, mark=""):
     """One cell as a macro call: the value is printed and coloured by the preamble's thresholds."""
-    value = m.get(kind) if m else None
-    if is_missing(value):
-        return "--" + (f"$^{{{mark}}}$" if mark else "")
-    if kind == "within_1pct":
-        return f"\\binOne{{{100 * value:.0f}}}"
-    if kind == "within_10pct":
-        return f"\\binTen{{{100 * value:.0f}}}"
-    if kind == "rel_bias":
-        signed = "0.0" if round(100 * value, 1) == 0 else f"{100 * value:+.1f}"
-        return f"\\binBias{{{signed}}}{{{abs(100 * value):.1f}}}"
-    raise ValueError(f"no table macro for {kind}")
+    return CELL[kind](m.get(kind) if m else None, mark)
+# --- shared table macros (end) ---
 
 
-# change r is not a column (decision 2026-11-22): it is quoted once in the text, with yield.
-COLUMNS = ["within_1pct", "within_10pct", "rel_bias"]
+# change r is a column again (decision 2026-11-22, later): next to the level columns, as in the FAOSTAT table.
+COLUMNS = ["within_1pct", "within_10pct", "rel_bias", "change_r"]
 area_share = SCORED["area"].groupby("crop")["value"].sum()
 order = area_share.sort_values(ascending=False).index.tolist()
 lines = [
@@ -399,19 +373,28 @@ lines = [
     f"% agricultural years {OVERLAP[0]}-{OVERLAP[1]}. A cell is a district, crop and year; scored when ICRISAT's value",
     f"% is at least {FLOOR:g} thousand ha (area) or t (production), suspected-defect cells dropped.",
     "% Columns, for area then production: share of cells within 1% and within 10%; relative bias",
-    "% sum(ours - ICRISAT)/sum(ICRISAT). The change correlation is quoted in the text (numbers.json).",
+    "% sum(ours - ICRISAT)/sum(ICRISAT); r: median over district-crop series of the Pearson r of year-to-year",
+    f"% changes of log values (series with at least {MIN_CHANGES} changes; gaps not bridged).",
     "% a: ICRISAT publishes no production for potato and onion.",
-    "% Cell colours come from the paper's preamble; it must carry this block:",
-] + ["%   " + line for line in PREAMBLE_BLOCK.splitlines()]
+    "% The file is a complete tabular (2026-11-22): the paper wraps it in table/caption/label and \\input's it.",
+] + M.header_lines() + [
+    r"\begin{tabular}{lrrrrrrrr}",
+    r"\toprule",
+    r" & \multicolumn{4}{c}{Planted area} & \multicolumn{4}{c}{Production}\\",
+    r"\cmidrule(lr){2-5}\cmidrule(lr){6-9}",
+    r"Crop & $\le$1\,\% & $\le$10\,\% & Bias & $r$ & $\le$1\,\% & $\le$10\,\% & Bias & $r$\\",
+    r"\midrule",
+]
 for crop in order:
     mark = "a" if crop not in ICRISAT_CROPS["production"] else ""
     cells = [tex_cell(BY_CROP["area"].get(crop), k) for k in COLUMNS]
     cells += [tex_cell(BY_CROP["production"].get(crop), k, mark) for k in COLUMNS]
     lines.append(f"{tex_escape(display(crop))} & " + " & ".join(cells) + r" \\")
 lines.append(r"\midrule")
-for label, summary in (("All crops", HEADLINE), ("All crops, excluding Orissa", HEADLINE_EXCL_ORISSA)):
+for label, summary in (("All crops", HEADLINE), ("All crops, excluding Odisha", HEADLINE_EXCL_ORISSA)):
     lines.append(f"{label} & " + " & ".join([tex_cell(summary["area"], k) for k in COLUMNS]
                                            + [tex_cell(summary["production"], k) for k in COLUMNS]) + r" \\")
+lines += [r"\bottomrule", r"\end{tabular}"]
 TABLE_TEX.write_text("\n".join(lines) + "\n")
 print(f"wrote {TABLE_TEX}")
 print("\n".join(lines[-6:]))

@@ -20,9 +20,9 @@ the derived numbers into the variant folder. Both notebooks also write to fixed 
 (`out/09_breakpoint_attribution/`, `out/figures/fig08_breakpoint_enrichment/`, the paper
 figure copy), so after the variants a final run against the shipped cache restores every
 one of those files; their hashes are checked before and after, and the runner fails if
-any differs. `missing="native"` needs stablebound 0.2.0 or later. The package
-checkout's `src/` (--package-src) is still put on PYTHONPATH for the notebook
-subprocesses, which an install of 0.2.0 no longer needs.
+any differs. `missing="native"` needs stablebound 0.2.0 or later, installed in the
+environment that runs this script; the notebooks run with the same interpreter, so they use the
+same install. Nothing outside this repository is put on PYTHONPATH.
 
 PRODUCTION
 ----------
@@ -97,13 +97,14 @@ def fingerprints() -> dict:
     return {**{p: sha256(p) for p in SHIPPED}, **{p: sorted_sha256(p) for p in SORTED_COMPARE}}
 
 
-def package_supports_native(package_src: Path) -> bool:
-    """Whether the stablebound on `package_src` has the `missing` keyword."""
-    code = ("import inspect, stablebound.breakpoint as b; "
-            "print('missing' in inspect.signature(b.analyze_breakpoints).parameters)")
-    env = {**os.environ, "PYTHONPATH": str(package_src)}
-    out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
-    return out.stdout.strip() == "True"
+def package_supports_native() -> bool:
+    """Whether the installed stablebound's analyze_breakpoints takes the `missing` keyword.
+
+    The notebooks run with this script's interpreter (sys.executable) and environment, so the
+    stablebound this script imports is the one they import.
+    """
+    import stablebound.breakpoint as breakpoint_module
+    return "missing" in inspect.signature(breakpoint_module.analyze_breakpoints).parameters
 
 
 def execute(notebook: Path, env: dict, executed_dir: Path) -> None:
@@ -181,8 +182,6 @@ def main() -> int:
                         help="skip the production variant (production scored instead of planted area)")
     parser.add_argument("--native-seed", type=int, default=1, help="seed of the native variant (the shipped seed)")
     parser.add_argument("--out", default="out/09_breakpoint_sensitivity")
-    parser.add_argument("--package-src", default=str(REPO.parent / "stablebound" / "src"),
-                        help="stablebound checkout's src/, for the `missing` keyword")
     parser.add_argument("--manifest", default=str(MANIFEST))
     parser.add_argument("--summarise-only", action="store_true",
                         help="rebuild summary.csv/json from the variant folders already under --out, no BEAST")
@@ -192,13 +191,11 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     root, layout = resolve_root(os.environ.get("SBI_DATA_ROOT"))
     shipped_posteriors = Path(os.environ.get("SBI_POSTERIORS", path_for("beast_posteriors", root, layout)))
-    package_src = Path(args.package_src).resolve()
     env_base = dict(os.environ)
-    if not args.no_native:
-        if not package_supports_native(package_src):
-            raise SystemExit(f"stablebound on {package_src} has no `missing` keyword; pass --package-src "
-                             "pointing at a checkout with it, or --no-native")
-        env_base["PYTHONPATH"] = str(package_src) + os.pathsep + env_base.get("PYTHONPATH", "")
+    # The native variant needs the `missing` keyword, added in stablebound 0.2.0.
+    if not args.no_native and not package_supports_native():
+        raise SystemExit("the installed stablebound has no `missing` keyword: install stablebound 0.2.0 "
+                         "or later (environment.yml pins it), or pass --no-native")
 
     # The notebooks' code may have changed since the shipped outputs were written (they now
     # record the missing-value mode), so refresh them once from the shipped cache, no BEAST,

@@ -14,12 +14,17 @@
 # ---
 
 # %% [markdown]
-# # The national comparison: this record against ICRISAT and FAOSTAT
+# # The national comparison: this record against FAOSTAT, and the appendix grids
 #
-# One notebook computes every number of the paper's national comparison (the
-# table of the *National, ICRISAT and FAOSTAT comparison* section, the groups the
-# text names, the FAOSTAT year-label result) and draws the FAOSTAT grids of the
-# Supplement. Nothing about the comparison lives anywhere else: every window,
+# --- Stage B (2026-11-22): this notebook is now the FAOSTAT comparison. The paper's comparison
+# with ICRISAT is district by district, in analysis/icrisat_comparison.py; ICRISAT's national
+# totals stay here only for the appendix grids, which overlay both references, and for the
+# legacy columns pipeline/07_paper_stats.py reads until its national block is rewritten. ---
+#
+# One notebook computes every number of the paper's FAOSTAT comparison (the
+# FAOSTAT table, the groups the text names, the FAOSTAT year label) and draws the
+# appendix grids (this record, ICRISAT and FAOSTAT, one panel per crop) and the
+# year-tile figure. Nothing about the comparison lives anywhere else: every window,
 # floor, threshold, letter and label is in the "Parameters" cell below, and each
 # statistic is a short function defined right above the cell that uses it.
 #
@@ -55,18 +60,16 @@
 # potato, sesame) are joined as published, and a user should expect the
 # one-year difference for their Whole Year rows.
 #
-# **The label test.** After that join, one test asks, for every crop, whether
-# FAOSTAT's label is one year later than this record's, and from when. FAOSTAT
-# is composed as published before a change year and with its next value moved
-# one year earlier from that year on; the change year is the one that maximises
-# the correlation of the year-to-year changes of log production, tried from
-# "throughout" to the last year. The finding stands where that correlation reaches
-# `LABEL_MIN_R` and a paired bootstrap puts its gain over the published series
-# above zero. FAOSTAT's values are never changed; the composed series is drawn
-# in the grids as a dashed line in FAOSTAT's colour, from the change year, so a
-# reader sees where the two records differ only in the year. The finding is
-# reported, not corrected, because it is inferred from the alignment, not
-# documented.
+# **The FAOSTAT year label (hand-set, 2026-11-22; it replaced a fitted label test).**
+# After that join, FAOSTAT's label is still one year later than this record's for
+# some crops, throughout or from some year on, which no documentation predicts.
+# That is shown, not fitted: `FAOSTAT_SWITCH` is a hand-set table (crop -> the
+# first year FAOSTAT labels a year later, with the reason), chosen by eye from the
+# appendix grids and the year-tile figure (section 10). For those crops the
+# year-to-year r is reported twice, with FAOSTAT as published and with FAOSTAT's
+# next value moved one year earlier from the switch year; the grids draw both.
+# FAOSTAT's values are never changed, and the agree/disagree verdicts use the
+# series as published.
 #
 # ## The suspected defects
 #
@@ -82,8 +85,11 @@
 #   Year, for the crops it files seasonally) leaves the agricultural-year axis
 #   alone, because every row still lands in its own agricultural year, and on the
 #   harvest-year axis excludes the year and the year after (the displaced Rabi
-#   harvests leave it too low) for the crops where the flagged rows are at least
-#   `SEASON_LABEL_MATERIALITY` of the national total.
+#   harvests leave it too low) for the crops where the rows it actually moves are
+#   at least `SEASON_LABEL_MATERIALITY` of the national total. Only rows that should
+#   have been Rabi or Summer move; Kharif rows sit at the same harvest year under
+#   either label, so a crop the state files only as Kharif (soybean, maize, pigeon
+#   pea, cotton in Madhya Pradesh) keeps its years (2026-11-22).
 #
 # The excluded years are written to the JSON so the caption can list them.
 #
@@ -92,12 +98,12 @@
 # 2. Parameters
 # 3. Our record on both year axes
 # 4. The references, as published
-# 5. The three statistics
-# 6. The FAOSTAT label test
+# 5. The two statistics
+# 6. The FAOSTAT year label: the hand-set switch table
 # 7. One row per crop
-# 8. The groups the text names
-# 9. Outputs: CSV, JSON, the two LaTeX table bodies
-# 10. The FAOSTAT grids (Supplement figures)
+# 8. The verdicts and the groups the text names
+# 9. Outputs: CSV, JSON, the FAOSTAT table body
+# 10. The appendix grids and the year tiles
 # 11. What can and cannot be said
 
 # %% [markdown]
@@ -113,7 +119,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from matplotlib.ticker import MaxNLocator
+from matplotlib.ticker import MaxNLocator, MultipleLocator
 
 # Find the repo without depending on the working directory: `__file__` exists
 # when this runs as a script, a notebook cell has none, so fall back to the cwd
@@ -132,17 +138,16 @@ from _paths import record, require, resolve_root  # noqa: E402  where the refere
 from _window import ANALYSIS_START, ANALYSIS_END  # noqa: E402  the analysis window (1998-2022)
 import _plot_config as pc                       # noqa: E402  the shared figure style; importing it applies the style
 from _crops import SOURCE_TO_SLUG, comparison_grid_order, display  # noqa: E402  crop names and panel order
+import _table_macros as M                      # noqa: E402  the LaTeX cell macros shared with the ICRISAT table
 
 pd.set_option("display.width", 200)
 pd.set_option("display.max_rows", 200)
 
-# Inputs. The product is the released tidy file (it carries `suspected_defect`); the
-# district-level correlations come from the ICRISAT figure notebook; the list of
+# Inputs. The product is the released tidy file (it carries `suspected_defect`); the list of
 # crops no reference carries comes from the district-level cross-validation CLI.
 # The two reference files are found through pipeline/_paths.py like every other input.
 PRODUCT = REPO / "out" / "06_stabilized" / "crop_stats_stabilized.csv"
 DEFECT_LIST = REPO / "pipeline" / "suspected_defects.csv"
-DISTRICT_R = REPO / "out" / "figures" / "fig06_icrisat" / "district_change_r_by_crop.csv"
 UNVALIDATED_JSON = REPO / "out" / "cross_validation" / "summary.json"
 DATA_ROOT, LAYOUT = resolve_root(os.environ.get("SBI_DATA_ROOT"))
 ICRISAT_CSV = require("icrisat_stats", DATA_ROOT, LAYOUT, what="ICRISAT apportioned statistics")
@@ -154,9 +159,7 @@ OUT_XV = REPO / "out" / "cross_validation"
 OUT_FIG = REPO / "out" / "figures" / "national_comparison"
 TABLE_CSV = OUT_XV / "national_comparison.csv"          # one row per crop, every number and mark
 TABLE_JSON = OUT_XV / "national_comparison.json"        # the scalars the paper's macros quote
-TABLE_TEX = REPO / "out" / "national_table.tex"         # the main table's body
-SHIFT_TABLE_TEX = REPO / "out" / "year_offset_table.tex"   # the Supplement's year-label table body
-DISTRICT_TABLE_TEX = REPO / "out" / "district_agreement_table.tex"   # the Supplement's district-level table body
+TABLE_TEX = REPO / "out" / "faostat_table.tex"          # the FAOSTAT table's body (Stage B; was national_table.tex)
 MANIFEST = REPO / "out" / "manifest.json"
 for folder in (OUT_XV, OUT_FIG):
     folder.mkdir(parents=True, exist_ok=True)
@@ -190,21 +193,20 @@ FLOOR_AREA_HA = 50_000      # a year below this on either side is too small for 
 FLOOR_PROD_T = 10_000       # lower than the area floor: a 50 kha crop at 0.3 t/ha (black pepper) is 15 kt
 MIN_YEARS_OFFSET = 4        # fewer shared years than this: no offset, no shift test
 MIN_CHANGES_R = 4           # fewer year-to-year changes than this: no correlation
-SEASON_LABEL_MATERIALITY = 0.05   # a season-label defect excludes a crop's harvest year only where the flagged rows are this share of it
+SEASON_LABEL_MATERIALITY = 0.05   # a season-label defect excludes a crop's harvest year only where the rows it moves (Rabi/Summer) are this share of it
 
-# --- The FAOSTAT label test (section 6) ------------------------------------------
-BOOT_N = 4000               # bootstrap draws
-SEED = 20260831
-LABEL_MIN_R = 0.5           # the correlation with FAOSTAT moved must reach this for a finding: a gain between two bad fits says nothing
-LABEL_TIE = 0.10            # change years whose reduction is within this fraction of the best are reported as the finding's span
+# --- The FAOSTAT year label (section 6) -------------------------------------------
+# Hand-set (2026-11-22): crop -> {"from": first year FAOSTAT labels one year later than this record
+# (the first year of the window = throughout), "why": what the grids and tiles show}. Left empty
+# until the grids and the year tiles have been looked at; then filled by hand and rerun.   # EDIT
+FAOSTAT_SWITCH = {}
+TILE_EPS = 0.01             # year tiles: added to the two errors' sum, so tiny changes on both sides read as no evidence
 
 # --- Agreement --------------------------------------------------------------------
 AGREE_PCT = 5               # |median area offset| within this: the crop agrees with the reference (the groups)
-BINS = {                    # the table's cell colours: (agree, partial) edges; beyond the second is "disagree"
-    "offset": (5, 15),      # |median offset|, percent
-    "r": (0.8, 0.5),        # a correlation (year-to-year, or the district mean), higher is better
-}
-COLOUR_HEX = {"agree": "DDEFD9", "partial": "F7DFA4", "disagree": "F2A99F"}   # the LaTeX \definecolor tints
+HEADLINE_R = 0.8            # the headline counts the planted area of crops whose production r reaches this
+# The table's colour thresholds are not set here: they live in the paper's preamble
+# (analysis/_table_macros.py), so they are changed on Overleaf without a rerun.
 
 # --- Adjusted and convention cells -----------------------------------------------
 RICE_MILLING_RATE = 0.67        # FAO's paddy-to-milled rice extraction rate (about 66.6%); DES reports milled rice, FAOSTAT paddy
@@ -216,9 +218,18 @@ COCONUT_NUTS_PER_T_FAO = 1450   # the Ministry of Agriculture's nut-to-tonne fac
                                 #   2015-16 and 1,450 from 2016-17 (2017-18 checked against the Board's 23,798 million). FAOSTAT carries the
                                 #   Ministry's tonnage from 2018 (its 2018 value is the Ministry's 2017-18 to the tonne); its basis before
                                 #   2018 cannot be reproduced from either count with one factor, and its series steps up 47% in 2018.
+# --- cotton (begin, 2026-11-22) --- FAOSTAT reports seed cotton ("Seed cotton, unginned"); we report lint.
+# Area is the same crop's area and is compared as is. Production: our lint is divided by India's lint
+# extraction rate in FAO's Technical Conversion Factors for Agricultural Commodities (FAO, 1999/2000;
+# India, "Other crops": cotton lint 33% of seed cotton, 1992-96 averages). FAOSTAT's own India series
+# implies 0.32 in most years (inferred from the data, no documentary source), so 0.33 is the cited value.
+COTTON_FAO_ITEM = "Seed cotton, unginned"
+COTTON_LINT_RATE = 0.33
+# --- cotton (end) ---
 FAOSTAT_UNIT_FACTORS = {        # crop -> our production multiplied by this before it meets FAOSTAT (production only)
     "rice": 1 / RICE_MILLING_RATE,                         # milled rice -> paddy
     "coconut": COCONUT_NUTS_PER_T / COCONUT_NUTS_PER_T_FAO,   # tonnes at 5000 nuts/t -> tonnes at 1400 nuts/t
+    "cottonlint": 1 / COTTON_LINT_RATE,                    # lint -> seed cotton at FAO's 33% for India
 }
 MILLETS = ["bajra", "ragi", "small_millets"]   # FAOSTAT's single "Millet" item pools these; compared with their sum
 MILLET_ROW = "bajra"                            # the table row whose FAOSTAT cells carry the summed comparison
@@ -229,14 +240,8 @@ LETTERS = {                                     # (reference, crop, measure) -> 
     ("FAOSTAT", "bajra", "area"): "c",          # our three millets summed against FAOSTAT's millet item (adjustment: colour kept)
     ("FAOSTAT", "bajra", "prod"): "c",
     ("FAOSTAT", "bajra", "r"): "c",             # the year-to-year r of production is of the summed millets too
-    ("ICRISAT", "sugarcane", "prod"): "d",      # ICRISAT's gur multiplied by GUR_FACTOR (adjustment: colour kept)
-    ("ICRISAT", "sugarcane", "r"): "d",         # a constant factor cancels in r, but the cane-to-gur ratio is not constant
-    ("ICRISAT", "potato", "prod"): "e",         # ICRISAT publishes no production for these (a letter on the dash)
-    ("ICRISAT", "onion", "prod"): "e",
-    ("ICRISAT", "potato", "r"): "e",            # so the production correlation has nothing to meet either
-    ("ICRISAT", "onion", "r"): "e",
+    ("FAOSTAT", "cottonlint", "prod"): "d",     # lint converted to seed cotton at FAO's 33% (adjustment)
 }
-LETTERS_KEEP_COLOUR = {"a", "b", "c", "d"}      # documented adjustments keep their colour (e sits on a dash)
 LETTER_TEXT = {
     "a": f"DES reports milled rice, FAOSTAT paddy; our production is divided by FAO's milling rate of {RICE_MILLING_RATE}",
     "b": f"coconut is counted in nuts here (converted at {COCONUT_NUTS_PER_T} per tonne in the record) and reported by FAOSTAT as "
@@ -244,9 +249,8 @@ LETTER_TEXT = {
          "tonne, the factor its Horticultural Statistics tonnage implies against the Coconut Development Board's counts (1,453 to "
          "2015-16, 1,450 from 2016-17); FAOSTAT carries the Ministry's tonnage from 2018 and a basis we could not reproduce before it",
     "c": "FAOSTAT's single millet item pools pearl, finger and small millets; these cells compare our three summed",
-    "d": f"ICRISAT reports sugarcane as gur (jaggery); this cell compares its production multiplied by {GUR_FACTOR}; "
-         "the cane-to-gur ratio the two records imply varies by year, so the correlation carries that noise",
-    "e": "ICRISAT publishes no production for potato and onion",
+    "d": f"FAOSTAT reports seed cotton, we report lint; our lint is divided by {COTTON_LINT_RATE}, India's lint extraction "
+         "rate in FAO's Technical Conversion Factors for Agricultural Commodities",
 }
 
 # --- The groups the text names, in table order -----------------------------------
@@ -257,22 +261,26 @@ GROUP_LABEL = {"agree_both": "Agree with both", "icrisat_not_fao": "Agree with I
                "icrisat_only_agree": "ICRISAT only", "icrisat_only_disagree": "ICRISAT only",
                "fao_only_agree": "FAOSTAT only", "fao_only_disagree": "FAOSTAT only", "untestable": "Not testable"}
 
-# --- The FAOSTAT grids (section 10) ------------------------------------------------
-GRID_NCOL = 4                                   # panels per row                                   # EDIT
+# --- The appendix grids and the year tiles (section 10) ----------------------------
+GRID_NCOL = 5                                   # panels per row (4 -> 5, Michael 2026-11-23)      # EDIT
+GRID_HORTICULTURE = ["potato", "onion", "sweet_potato", "tapioca", "banana", "coconut", "arecanut",   # drawn last in the grids, # EDIT
+                     "cashewnut", "dry_chillies", "garlic", "ginger", "black_pepper"]                # in this order
 GRID_PANEL_H = 1.15                             # inches per row of panels                          # EDIT
 SCALE_BAR = dict(frac=0.10, loc="right strip")  # the grey bar: 10% of our national mean over ICRISAT_YEARS, in an empty strip right of the data
 STRIP_YEARS = 4                                 # the empty years added right of the data for the bar
 LEGEND_LOC = "outside upper center"             # one legend above the grid
-DAGGER = "†"                               # panel-title mark: FAOSTAT's label a year later than ours, from the year after the mark
-C_MOVED = "#E69F00"                        # amber (Okabe-Ito): FAOSTAT on this record's year; not a role colour of the other figures
+DAGGER = "†"                               # panel-title mark: a crop in FAOSTAT_SWITCH, from the year after the mark
+C_MOVED = "#E69F00"                        # amber (Okabe-Ito): FAOSTAT moved one year earlier from the switch year
 LINES = {                                       # one switch per drawn series: LINES['faostat_moved'].show = False hides it everywhere
     "ours":            pc.Line("this record", color=pc.C_OURS, lw=pc.LINE_OURS, zorder=5),
     "excluded":        pc.Line("left out (suspected defect)", color=pc.C_OURS, marker="o",
                                ms=pc.MARKER_REF, lw=0, zorder=6,
                                extra={"markerfacecolor": "white", "markeredgewidth": 0.8}),
-    "faostat":         pc.Line("FAOSTAT, year as published", color=pc.C_REF2, marker="s", ms=pc.MARKER_REF - 0.5,
+    "icrisat":         pc.Line("ICRISAT (agricultural year, at its larger season)", color=pc.C_REF, marker="o",
+                               ms=pc.MARKER_REF - 0.5, lw=pc.LINE_REF, zorder=4),
+    "faostat":         pc.Line("FAOSTAT, as compared", color=pc.C_REF2, marker="s", ms=pc.MARKER_REF - 0.5,
                                lw=pc.LINE_REF, zorder=3),
-    "faostat_moved":   pc.Line("FAOSTAT on this record's year († crops)", color=C_MOVED,
+    "faostat_moved":   pc.Line("FAOSTAT moved one year earlier († crops)", color=C_MOVED,
                                ls=(0, (2, 1.2)), lw=pc.LINE_REF + 0.4, zorder=7),   # above ours: where it fits, it shows on the black line
     "scale":           pc.Line(None, color=pc.C_SEAM),                                   # the 10% bar; frac/loc in SCALE_BAR
 }
@@ -290,7 +298,7 @@ pc.lines_table(LINES)
 
 # %%
 DEFECT_CLASS = pd.read_csv(DEFECT_LIST, dtype=str).set_index("code")["class"]
-product = pd.read_csv(PRODUCT, usecols=["year", "season", "variable", "value", "suspected_defect"], low_memory=False)
+product = pd.read_csv(PRODUCT, usecols=["stable_id", "year", "season", "variable", "value", "suspected_defect"], low_memory=False)
 parts = product["variable"].str.extract(r"^(?P<crop>.+)_(?P<measure>area_ha|production_mt)$")
 product["crop"] = parts["crop"]
 product["measure"] = parts["measure"].map({"area_ha": "area", "production_mt": "prod"})
@@ -301,6 +309,27 @@ product["agricultural_year"] = (product["harvest_year"]
 codes = product["suspected_defect"].fillna("").astype(str)
 product["value_defect"] = codes.map(lambda c: any(DEFECT_CLASS.get(k) == "value" for k in c.split(";") if k))
 product["label_defect"] = codes.map(lambda c: any(DEFECT_CLASS.get(k) == "season_label" for k in c.split(";") if k))
+
+# --- season-label materiality by what moves (begin) --- why: a season-label defect displaces only
+# the rows that should have been Rabi or Summer; Kharif rows sit at the same harvest year whether
+# labelled Kharif or Whole Year. Madhya Pradesh's 2009-10 filing therefore leaves soybean, maize,
+# pigeon pea and cotton totals intact (the state files them only as Kharif in the years around)
+# and moves its Rabi crops. The materiality test counts only the share that moves: the flagged
+# value times the Rabi+Summer share of the same stable groups, crop and measure in the
+# agricultural years either side (decision 2026-11-22). The release's flag itself is unchanged.
+_flagged = product[product["label_defect"]]
+MOVING_SHARE = {}
+for (crop, measure), g in _flagged.groupby(["crop", "measure"]):
+    around = {y + d for y in set(g["agricultural_year"]) for d in (-1, 1)}
+    nb = product[(product["crop"] == crop) & (product["measure"] == measure)
+                 & product["stable_id"].isin(set(g["stable_id"])) & product["agricultural_year"].isin(around)]
+    total = nb["value"].sum()
+    MOVING_SHARE[(crop, measure)] = float(nb.loc[nb["season"].isin(SECOND_YEAR_SEASONS), "value"].sum() / total) if total > 0 else 1.0
+_share = pd.Series([MOVING_SHARE.get(k, 1.0) for k in zip(product["crop"], product["measure"])], index=product.index)
+product["label_moving_value"] = product["value"].where(product["label_defect"], 0.0) * _share
+print("season-label rows: share that moves (Rabi+Summer share of the flagged groups in the years around):",
+      {f"{c} {m}": round(v, 2) for (c, m), v in sorted(MOVING_SHARE.items()) if m == "area"})
+# --- season-label materiality by what moves (end) ---
 print(f"suspected defects in the release: {product['suspected_defect'].dropna().value_counts().to_dict()}")
 
 
@@ -312,7 +341,7 @@ def totals_on(year_column, mask):
     keys = ["crop", year_column, "measure"]
     total = rows.groupby(keys)["value"].sum(min_count=1).unstack("measure")
     flagged = rows.groupby(keys)["value_defect"].any().unstack("measure").fillna(False)
-    labelled = (rows.assign(_lv=rows["value"].where(rows["label_defect"], 0.0))
+    labelled = (rows.assign(_lv=rows["label_moving_value"])   # only the share that moves (see above)
                     .groupby(keys)["_lv"].sum().unstack("measure"))
     label_share = (labelled / total).fillna(0.0)
     for frame in (total, flagged, label_share):
@@ -358,15 +387,16 @@ def our_series(crop, axis, measure):
     return totals.loc[crop][measure].dropna()
 
 
-def excluded_years(crop, axis, measure):
+def excluded_years(crop, axis, measure, pooled=True):
     """The years a crop's statistics leave out on one axis, from the suspected-defect
     flags: a value defect excludes the year it entered; a season-label defect, on the
     FAOSTAT axis only, excludes the year and the next where the flagged rows are
     SEASON_LABEL_MATERIALITY of the total. The millet row's FAOSTAT years pool the
-    three millets; a crop joined to the next label moves its years with it."""
+    three millets (pooled=False: the crop's own flags only, for a panel that draws bajra alone);
+    a crop joined to the next label moves its years with it."""
     if measure == "yield":                                          # a yield inherits its area's and production's
-        return excluded_years(crop, axis, "area") | excluded_years(crop, axis, "prod")
-    members = MILLETS if (axis == "faostat" and crop == MILLET_ROW) else [crop]
+        return excluded_years(crop, axis, "area", pooled) | excluded_years(crop, axis, "prod", pooled)
+    members = MILLETS if (axis == "faostat" and crop == MILLET_ROW and pooled) else [crop]
     flagged = flagged_agricultural if axis == "agricultural" else flagged_harvest
     years = set()
     for member in members:
@@ -436,11 +466,19 @@ icrisat.loc[("sugarcane", slice(None)), "prod"] *= GUR_FACTOR
 # --- FAOSTAT: the year as published, taken as the harvest year FAOSTAT says it is --
 faostat_raw = X.load_faostat(FAOSTAT_CSV)
 faostat_raw = faostat_raw.rename(columns={"ag": "year"})     # the loader names the column `ag`; it is FAOSTAT's published year
+# --- cotton (begin) --- the loader's crop key leaves seed cotton out; it is read here, area and production as published.
+_fao_all = pd.read_csv(FAOSTAT_CSV, encoding="utf-8-sig", low_memory=False)
+_cotton = _fao_all[(_fao_all["Item"] == COTTON_FAO_ITEM) & _fao_all["Element"].isin(["Area harvested", "Production"])]
+_cotton = (_cotton.assign(Value=pd.to_numeric(_cotton["Value"], errors="coerce"))
+                  .pivot_table(index="Year", columns="Element", values="Value", aggfunc="first").reset_index()
+                  .rename(columns={"Area harvested": "area", "Production": "prod", "Year": "year"}).assign(crop="Cotton(lint)"))
+faostat_raw = pd.concat([faostat_raw, _cotton[["crop", "year", "area", "prod"]]], ignore_index=True)
+# --- cotton (end) ---
 faostat_raw = faostat_raw.assign(crop=faostat_raw["crop"].map(SOURCE_TO_SLUG)).dropna(subset=["crop"])
 faostat = faostat_raw.set_index(["crop", "year"]).sort_index()[["area", "prod"]]
 print("\nFAOSTAT items used, FAOSTAT item -> our crop:")
 print(pd.Series({item: SOURCE_TO_SLUG.get(ours, ours) for item, ours in X.FAOSTAT_CROPKEY.items()}).to_string())
-print(f"\n(cotton: FAOSTAT reports unginned seed cotton, we report lint, so it is not compared)")
+print(f"\n(cotton: FAOSTAT's seed cotton is compared with our lint divided by {COTTON_LINT_RATE}, FAO's lint rate for India; area as is)")
 
 
 def reference_series(reference, crop, measure):
@@ -480,7 +518,7 @@ print(f"of the crops joined to FAOSTAT's next label, FAOSTAT carries: "
       f"{sorted(set(faostat_next_label_crops) & set(faostat_crops))}")
 
 # %% [markdown]
-# ## 5. The three statistics
+# ## 5. The two statistics
 #
 # * **median offset**: the median over the shared years of $100\,(\text{ours}/\text{reference} - 1)$,
 #   negative when our total is below the reference, of area and of production;
@@ -489,11 +527,10 @@ print(f"of the crops joined to FAOSTAT's next label, FAOSTAT carries: "
 #   which carries the weather-driven variation both records should share (area moves
 #   little from year to year for the large crops). Near 1 the two records rise and
 #   fall together whatever their levels; a constant offset or a shared trend does not
-#   affect it; a one-year misalignment destroys it;
-# * **district $r$**: the mean over ICRISAT's districts of the same correlation for
-#   log **yield** within each district over the overlap years, read from the ICRISAT
-#   figure notebook (`district_change_r_by_crop.csv`, which also carries area and
-#   production, the median and the quartiles).
+#   affect it; a one-year misalignment destroys it. It is computed for area too.
+#
+# (The district-level r against ICRISAT that used to be read from fig06 is gone:
+# the district comparison is analysis/icrisat_comparison.py.)
 #
 # Every statistic leaves out the years `excluded_years` names for the crop, axis and
 # measure (the suspected defects); the shared-years frame drops them first.
@@ -533,21 +570,6 @@ def year_to_year_r(ours, ref, years, floor, skip_years=()):
     return round(float(changes["ours"].corr(changes["ref"])), 2)
 
 
-# The district-level correlations, one row per (crop, variable) from the ICRISAT
-# figure notebook; `make paper-stats` does not run that notebook, so say so if
-# the file is missing rather than silently dropping the column.
-if not DISTRICT_R.exists():
-    raise SystemExit(f"{DISTRICT_R} is missing: run figures/fig06_icrisat_comparison.py "
-                     "(`make notebooks`) before this notebook")
-district_stats = pd.read_csv(DISTRICT_R)
-district_r = {(r["crop"], r["var_type"]): r for r in district_stats.to_dict("records")}
-
-
-def district_mean_r(crop, var_type="yield"):
-    row = district_r.get((crop, var_type))
-    return round(float(row["mean_r"]), 2) if row is not None and pd.notna(row["mean_r"]) else np.nan
-
-
 # A worked example: wheat against FAOSTAT, on the harvest year as published.
 wheat, wheat_fao = our_series_for("FAOSTAT", "wheat", "prod"), reference_series("FAOSTAT", "wheat", "prod")
 wheat_skip = excluded_years("wheat", "faostat", "prod")
@@ -558,27 +580,18 @@ print(f"wheat vs FAOSTAT, production, {FAOSTAT_YEARS[0]}-{FAOSTAT_YEARS[1]}: med
       f"leaving out {sorted(wheat_skip)} (the Madhya Pradesh season-label defect)")
 
 # %% [markdown]
-# ## 6. The FAOSTAT label test
+# ## 6. The FAOSTAT year label: the hand-set switch table
 #
-# For each crop, on the series as the table joins it: is FAOSTAT's label one year
-# later than this record's, and from when? FAOSTAT is *composed* as published for
-# the years before a change year $T$ and with its value for $Y+1$ placed at $Y$
-# from $T$ on; $T$ runs from the first year (the whole series moved) to the last.
-# The test works on the year-to-year changes of log production, which a level
-# offset leaves alone and a one-year misalignment destroys. The change year is
-# the $T$ whose composed series most reduces the sum of squared differences
-# between the two records' changes (a least-squares change point; the year
-# $T$ itself carries the seam change, from FAOSTAT's $T-1$ to its $T+1$). The
-# finding stands when at least `MIN_CHANGES_R` changes follow $T$, the composed
-# series' correlation with ours reaches `LABEL_MIN_R`, and a paired bootstrap
-# over the changes puts the reduction above zero at 95%. The correlation as
-# published and composed are both reported; the table's star and the grids'
-# dagger mark the same finding.
+# For a crop in `FAOSTAT_SWITCH`, FAOSTAT is *composed*: as published before the
+# switch year T, and with its value for Y+1 placed at Y from T on (T equal to the
+# first year of the window means throughout). The year-to-year r of production
+# and of area is then computed again against the composed series. The table and
+# the CSV carry both; the verdicts use the published series. The switch years are
+# chosen by eye from the grids and the year tiles (section 10), not fitted; each
+# carries its reason in the table above. (This replaced the fitted label test,
+# with its least-squares change year and bootstrap, on 2026-11-22.)
 
 # %%
-rng = np.random.default_rng(SEED)
-
-
 def one_year_earlier(ref):
     """FAOSTAT's value for Y+1 placed at Y: the series as it would read with its label moved one year earlier."""
     moved = ref.copy()
@@ -594,50 +607,13 @@ def composed(ref, change_year):
     return pd.concat([ref[ref.index < change_year], moved[moved.index >= change_year]]).sort_index()
 
 
-def label_test(ours, ref, years, floor, skip_years=()):
-    """The label test for one crop. Returns a dict: r_face (r as published), change_year
-    (int; None when no finding), change_year_span ('2013-2016': the change years whose
-    reduction is within LABEL_TIE of the best), r_moved (r with FAOSTAT composed at the
-    best change year), sse_reduction (the reduction of the summed squared difference of
-    changes), reduction_ci_lo (its lower 95% bound over a paired bootstrap of the changes),
-    n_changes_after (changes from the change year on), later (the finding) and label
-    ('' / 'throughout' / 'from 2016')."""
-    out = {"r_face": np.nan, "change_year": None, "change_year_span": "", "r_moved": np.nan, "sse_reduction": np.nan,
-           "reduction_ci_lo": np.nan, "n_changes_after": 0, "later": False, "label": ""}
-    out["r_face"] = year_to_year_r(ours, ref, years, floor, skip_years)
-    both = pd.DataFrame({"ours": ours, "ref": ref, "moved": one_year_earlier(ref)}).dropna()
-    keep = both.index.to_series().between(*years) & (both > floor).all(axis=1)
-    both = both[keep].sort_index()
-    changes = year_to_year_changes(both, skip_years)                  # indexed by the later year of each change
-    if len(changes) < MIN_CHANGES_R or np.isnan(out["r_face"]):
-        return out
-    seam = (np.log(both["moved"]) - np.log(both["ref"]).shift(1)).reindex(changes.index)   # FAOSTAT T-1 to T+1
-    err_pub = (changes["ours"] - changes["ref"]) ** 2
-    err_mov = (changes["ours"] - changes["moved"]) ** 2
-    err_seam = (changes["ours"] - seam) ** 2
-    def contributions(change_year):
-        """Per change, the squared error as published minus that of the series composed at `change_year`."""
-        composed_err = err_pub.where(changes.index < change_year, err_mov)
-        if change_year in composed_err.index:
-            composed_err[change_year] = err_seam[change_year]
-        return err_pub - composed_err
-    candidates = [years[0]] + [int(y) for y in changes.index]        # years[0]: the whole series moved
-    reduction = pd.Series({T: float(contributions(T).sum()) for T in candidates})
-    best = int(reduction.idxmax())
-    near = reduction[reduction >= (1 - LABEL_TIE) * reduction.max()].index if reduction.max() > 0 else [best]
-    out.update(change_year=best, change_year_span=f"{min(near)}-{max(near)}", sse_reduction=round(float(reduction.max()), 3),
-               n_changes_after=int((changes.index >= best).sum()),
-               r_moved=year_to_year_r(ours, composed(ref, best), years, floor, skip_years))
-    gains = contributions(best).values
-    draws = rng.integers(0, len(gains), size=(BOOT_N, len(gains)))
-    out["reduction_ci_lo"] = round(float(np.percentile(gains[draws].sum(axis=1), 2.5)), 3)
-    out["later"] = bool(out["n_changes_after"] >= MIN_CHANGES_R and out["r_moved"] >= LABEL_MIN_R
-                        and out["reduction_ci_lo"] > 0)
-    if out["later"]:
-        out["label"] = "throughout" if best == years[0] else f"from {best}"
-    else:
-        out["change_year"] = None
-    return out
+def switch_year(crop):
+    """The hand-set first year FAOSTAT labels one year later than this record, or None."""
+    entry = FAOSTAT_SWITCH.get(crop)
+    return None if entry is None else int(entry["from"])
+
+
+print("FAOSTAT_SWITCH:", FAOSTAT_SWITCH or "empty (the grids and tiles are drawn first; then the table is filled by hand)")
 
 
 # %% [markdown]
@@ -655,7 +631,9 @@ rows = []
 for crop in sorted(set(icrisat_crops) | set(faostat_crops)):
     row = {"crop": crop, "name": display(crop)}
 
-    # --- ICRISAT, on the agricultural year --------------------------------------
+    # --- ICRISAT's national totals, agricultural year. Kept for the appendix grids, the gur
+    # check and the legacy macros of pipeline/07_paper_stats.py; the paper's comparison with
+    # ICRISAT is district by district (analysis/icrisat_comparison.py). ---------------------
     ours_area, ref_area = our_series_for("ICRISAT", crop, "area"), reference_series("ICRISAT", crop, "area")
     ours_prod, ref_prod = our_series_for("ICRISAT", crop, "prod"), reference_series("ICRISAT", crop, "prod")
     skip_area, skip_prod = excluded_years(crop, "agricultural", "area"), excluded_years(crop, "agricultural", "prod")
@@ -665,11 +643,6 @@ for crop in sorted(set(icrisat_crops) | set(faostat_crops)):
     row["icrisat_prod_offset_pct"] = median_offset(ours_prod, ref_prod, ICRISAT_YEARS, FLOOR_PROD_T, skip_prod)
     row["icrisat_r"] = year_to_year_r(ours_prod, ref_prod, ICRISAT_YEARS, FLOOR_PROD_T, skip_prod)
     row["icrisat_r_area"] = year_to_year_r(ours_area, ref_area, ICRISAT_YEARS, FLOOR_AREA_HA, skip_area)
-    row["icrisat_district_r"] = district_mean_r(crop, "yield") if crop in icrisat_crops else np.nan
-    row["icrisat_district_r_area"] = district_mean_r(crop, "area") if crop in icrisat_crops else np.nan
-    row["icrisat_district_r_prod"] = district_mean_r(crop, "production") if crop in icrisat_crops else np.nan
-    row["icrisat_prod_letter"] = letter("ICRISAT", crop, "prod")
-    row["icrisat_r_letter"] = letter("ICRISAT", crop, "r")
 
     # --- FAOSTAT, on the year it documents ------------------------------------------
     ours_area, ref_area = our_series_for("FAOSTAT", crop, "area"), reference_series("FAOSTAT", crop, "area")
@@ -683,16 +656,24 @@ for crop in sorted(set(icrisat_crops) | set(faostat_crops)):
     row["faostat_prod_offset_pct"] = median_offset(ours_prod, ref_prod, FAOSTAT_YEARS, FLOOR_PROD_T, skip_prod)
     row["faostat_r"] = year_to_year_r(ours_prod, ref_prod, FAOSTAT_YEARS, FLOOR_PROD_T, skip_prod)
     row["faostat_r_area"] = year_to_year_r(ours_area, ref_area, FAOSTAT_YEARS, FLOOR_AREA_HA, skip_area)
-    test = label_test(ours_prod, ref_prod, FAOSTAT_YEARS, FLOOR_PROD_T, skip_prod)
-    row["faostat_r_shifted"] = test["r_moved"]                    # r with FAOSTAT composed at the change year
-    row["faostat_change_year"] = test["change_year"]
-    row["faostat_change_year_span"] = test["change_year_span"]
-    row["faostat_sse_reduction"] = test["sse_reduction"]
-    row["faostat_reduction_ci_lo"] = test["reduction_ci_lo"]
-    row["faostat_n_changes_after"] = test["n_changes_after"]
-    row["faostat_shift_helps"] = test["later"]                    # the table's star and the grids' dagger are one finding
-    row["faostat_dagger"] = test["later"]
-    row["faostat_label"] = test["label"]
+    T = switch_year(crop) if crop in faostat_crops else None
+    row["faostat_switch_year"] = T
+    row["faostat_r_corrected"] = (year_to_year_r(ours_prod, composed(ref_prod, T), FAOSTAT_YEARS, FLOOR_PROD_T, skip_prod)
+                                  if T is not None else np.nan)
+    row["faostat_r_area_corrected"] = (year_to_year_r(ours_area, composed(ref_area, T), FAOSTAT_YEARS, FLOOR_AREA_HA, skip_area)
+                                       if T is not None else np.nan)
+    # --- yield (begin, 2026-11-22) --- national production over national area on both sides, in the
+    # years where both area and production are compared (floors and flags as theirs), for the headline.
+    yield_years = sorted(set(shared_years(ours_area, ref_area, FAOSTAT_YEARS, FLOOR_AREA_HA, skip_area).index)
+                         & set(shared_years(ours_prod, ref_prod, FAOSTAT_YEARS, FLOOR_PROD_T, skip_prod).index))
+    def _yield(prod, area):
+        return (prod / area).reindex(yield_years).dropna()
+    ours_yield, ref_yield = _yield(ours_prod, ours_area), _yield(ref_prod, ref_area)
+    row["faostat_yield_offset_pct"] = median_offset(ours_yield, ref_yield, FAOSTAT_YEARS, 0)
+    row["faostat_r_yield"] = year_to_year_r(ours_yield, ref_yield, FAOSTAT_YEARS, 0)
+    row["faostat_r_yield_corrected"] = (year_to_year_r(ours_yield, _yield(composed(ref_prod, T), composed(ref_area, T)), FAOSTAT_YEARS, 0)
+                                        if T is not None else np.nan)
+    # --- yield (end) ---
     row["faostat_next_label_join"] = crop in faostat_next_label_crops
     row["faostat_area_letter"] = letter("FAOSTAT", crop, "area")
     row["faostat_prod_letter"] = letter("FAOSTAT", crop, "prod")
@@ -708,31 +689,25 @@ table = pd.DataFrame(rows)
 # Blank the FAOSTAT columns of crops FAOSTAT does not carry, and vice versa, so a
 # dash in the table means "no series" and never "no shared years".
 no_fao = ~table["crop"].isin(faostat_crops)
-table.loc[no_fao, ["faostat_label", "faostat_change_year_span"]] = ""
-table.loc[no_fao, ["faostat_dagger", "faostat_shift_helps", "faostat_next_label_join"]] = False
+table.loc[no_fao, "faostat_next_label_join"] = False
 table.loc[no_fao, ["faostat_n_years", "faostat_n_years_prod"]] = 0
 table.loc[~table["crop"].isin(icrisat_crops), ["icrisat_n_years", "icrisat_n_years_prod"]] = 0
-# The test runs on every crop on the series as joined, the joined crops included: a
-# finding there would mean FAOSTAT two labels later than our Whole Year rows, and is
-# printed so it is seen rather than suppressed by rule.
-joined = table["crop"].isin(faostat_next_label_crops)
-print("label test on the joined crops (a finding here would mean two labels later):")
-print(table.loc[joined, ["name", "faostat_r", "faostat_r_shifted", "faostat_change_year_span",
-                         "faostat_reduction_ci_lo", "faostat_label"]].to_string(index=False))
-
-print(table[["name", "icrisat_area_offset_pct", "icrisat_r", "icrisat_district_r", "faostat_area_offset_pct",
-             "faostat_r", "faostat_r_shifted", "faostat_change_year_span", "faostat_n_changes_after",
-             "faostat_reduction_ci_lo", "faostat_label", "faostat_next_label_join"]].to_string(index=False))
+print(table[["name", "faostat_area_offset_pct", "faostat_prod_offset_pct", "faostat_r_area", "faostat_r",
+             "faostat_switch_year", "faostat_r_corrected", "faostat_next_label_join"]].to_string(index=False))
 
 # %% [markdown]
-# ## 8. The groups the text names
+# ## 8. The verdicts and the groups the text names
 #
-# A crop *agrees* with a reference when the median offset of its national planted
-# area is within `AGREE_PCT` over the shared years. Area decides, not production,
-# because three production offsets are unit conventions (letters a, b, d). A crop
-# with a reference but too few shared years is "not testable" (gram: our tables
-# carry it only from 2021). Crops no reference carries are listed from the
-# district-level cross-validation's summary.
+# A crop *agrees* with FAOSTAT when the median offset of its national planted area
+# is within `AGREE_PCT` over the shared years, on the series as published. Area
+# decides, not production, because two production offsets are unit conventions
+# (letters a, b). A crop FAOSTAT carries but with too few shared years is "not
+# testable" (gram: our tables carry it only from 2021). Crops no reference carries
+# are listed from the district-level cross-validation's summary.
+#
+# The older groups that pair ICRISAT's national totals with FAOSTAT's (agree with
+# both, and so on) are kept, unchanged, for pipeline/07_paper_stats.py until its
+# national block is rewritten.
 
 # %%
 table["agrees_icrisat"] = table["icrisat_area_offset_pct"].abs().le(AGREE_PCT).where(table["icrisat_area_offset_pct"].notna())
@@ -763,31 +738,67 @@ table = (table.assign(_rank=table["group"].map(rank))
 
 unvalidated = (json.loads(UNVALIDATED_JSON.read_text()).get("crops_unvalidated_by_A", [])
                if UNVALIDATED_JSON.exists() else [])
+# The millets are compared with FAOSTAT as one pooled row, so none of them is "without a reference" (2026-11-22).
+unvalidated = [c for c in unvalidated if SOURCE_TO_SLUG.get(c, c) not in MILLETS]
 unvalidated_names = [display(SOURCE_TO_SLUG.get(c, c)) for c in unvalidated]
 # Crops in the product that neither list covers: FAOSTAT carries them only inside a pooled
 # item (dry beans, dry peas, other pulses), so no one-to-one comparison is possible.
 all_product_crops = set(ours_harvest.index.get_level_values("crop"))
-not_compared = sorted(all_product_crops - set(table["crop"]) - {SOURCE_TO_SLUG.get(c, c) for c in unvalidated})
+not_compared = sorted(all_product_crops - set(table["crop"]) - {SOURCE_TO_SLUG.get(c, c) for c in unvalidated} - set(MILLETS))
 not_compared_names = [display(c) for c in not_compared]
 groups = {g: table.loc[table["group"] == g, "name"].tolist() for g in GROUP_ORDER}
-groups["fao_label_later"] = table.loc[table["faostat_dagger"], "name"].tolist()
-groups["fao_label_later_throughout"] = table.loc[table["faostat_label"] == "throughout", "name"].tolist()
-groups["fao_label_later_recent"] = table.loc[table["faostat_label"].str.startswith("from", na=False), "name"].tolist()
+# The hand-set switch crops, under the old group names 07 reads (FaoLabelShifted ...).
+switched = table["faostat_switch_year"].notna()
+groups["fao_label_later"] = table.loc[switched, "name"].tolist()
+groups["fao_label_later_throughout"] = table.loc[switched & table["faostat_switch_year"].eq(FAOSTAT_YEARS[0]), "name"].tolist()
+groups["fao_label_later_recent"] = table.loc[switched & table["faostat_switch_year"].gt(FAOSTAT_YEARS[0]), "name"].tolist()
+
+
+# The FAOSTAT verdict, the one the paper's FAOSTAT section uses.
+def verdict(row):
+    if row["crop"] not in faostat_crops:
+        return "no_faostat"
+    if pd.isna(row["agrees_faostat"]):
+        return "untestable"
+    return "agree" if row["agrees_faostat"] else "disagree"
+
+
+table["faostat_verdict"] = table.apply(verdict, axis=1)
+
+# --- one millet row (begin) --- why: FAOSTAT has one millet item, so the FAOSTAT comparison reports our
+# three millets summed as a single row, named as such and weighted by their summed planted area; ragi
+# and small millets are not counted again (decision 2026-11-22). ICRISAT's columns keep bajra alone.
+MILLET_NAME = "Millets (pearl, finger, small; summed)"
+table["faostat_name"] = table["name"]
+table["faostat_area_share_pct"] = table["area_share_pct"]
+is_millet_row = table["crop"] == MILLET_ROW
+table.loc[is_millet_row, "faostat_name"] = MILLET_NAME
+table.loc[is_millet_row, "faostat_area_share_pct"] = round(float(100 * area_share.reindex(MILLETS).fillna(0).sum() / area_share.sum()), 1)
+table.loc[table["crop"].isin(set(MILLETS) - {MILLET_ROW}), "faostat_verdict"] = "pooled"
+print("millet row:", table.loc[is_millet_row, ["faostat_name", "area_share_pct", "faostat_area_share_pct"]].to_dict("records"))
+# --- one millet row (end) ---
+FAO_VERDICTS = ["agree", "disagree", "untestable"]
+for v in FAO_VERDICTS:
+    groups[f"faostat_{v}"] = (table[table["faostat_verdict"] == v]
+                              .sort_values("faostat_area_share_pct", ascending=False)["faostat_name"].tolist())
 group_area_share = {g: round(float(table.loc[table["name"].isin(names), "area_share_pct"].sum()), 1)
-                    for g, names in groups.items()}
+                    for g, names in groups.items() if not g.startswith("faostat_")}
+group_area_share |= {f"faostat_{v}": round(float(table.loc[table["faostat_verdict"] == v, "faostat_area_share_pct"].sum()), 1)
+                     for v in FAO_VERDICTS}
 for g, names in groups.items():
     print(f"{g:28s} ({len(names):2d}, {group_area_share[g]:5.1f}% of area): {', '.join(names)}")
 print(f"{'no reference':28s} ({len(unvalidated_names):2d}): {', '.join(unvalidated_names)}")
 print(f"{'not compared (pooled item)':28s} ({len(not_compared_names):2d}): {', '.join(not_compared_names)}")
 
 # %% [markdown]
-# ## 9. Outputs: CSV, JSON, the two LaTeX table bodies
+# ## 9. Outputs: CSV, JSON, the FAOSTAT table body
 #
-# `national_comparison.csv` is the one file the table figure
-# (`figures/fig10_national_table.py`) reads; `national_comparison.json` carries the
-# scalars the paper's macros quote (`pipeline/07_paper_stats.py`). The two LaTeX
-# bodies are the typeset versions of the main table and of the Supplement's
-# year-label table.
+# `national_comparison.csv` has one row per crop with every number;
+# `national_comparison.json` carries the scalars the paper's macros quote
+# (`pipeline/07_paper_stats.py`), with the FAOSTAT headline under `faostat_headline`.
+# `faostat_table.tex` is the FAOSTAT table's body; its cells carry the values in
+# macros whose colour thresholds live in the paper's preamble (analysis/_table_macros.py).
+# The year-label and district-level Supplement tables are retired (Stage B).
 
 # %%
 table.to_csv(TABLE_CSV, index=False)
@@ -806,26 +817,65 @@ _cc = reference_series("FAOSTAT", "coconut", "prod")
 coconut_step_2018 = round(float(100 * (_cc.get(2018, np.nan) / _cc.get(2017, np.nan) - 1)), 1) if len(_cc) else np.nan
 print(f"FAOSTAT coconut production 2017 -> 2018: {coconut_step_2018:+.1f}% (the Ministry's tonnage adopted)")
 
-shift_helps = {r["crop"]: {"name": r["name"], "r_face": r["faostat_r"], "r_shifted": r["faostat_r_shifted"],
-                           "reduction_ci_lo": r["faostat_reduction_ci_lo"], "change_year": r["faostat_change_year"],
-                           "change_year_span": r["faostat_change_year_span"], "label": r["faostat_label"]}
-               for _, r in table.iterrows() if r["faostat_shift_helps"]}
-change_years = sorted(int(v["change_year"]) for v in shift_helps.values() if v["label"].startswith("from"))
 excluded_by_crop = {}
 for crop in table["crop"]:
     per_axis = {f"{axis}_{measure}": sorted(ys) for axis in ("agricultural", "faostat") for measure in ("area", "prod")
                 if (ys := excluded_years(crop, axis, measure))}
     if per_axis:
         excluded_by_crop[crop] = per_axis
-district_summary = {
-    "median_over_crops": {vt: round(float(table[f"icrisat_district_r{suffix}"].median()), 2)
-                          for vt, suffix in (("yield", ""), ("area", "_area"), ("production", "_prod"))},
-    "n_crops_yield_r_at_least_agree_bin": int(table["icrisat_district_r"].ge(BINS["r"][0]).sum()),
-    "n_crops_with_yield_r": int(table["icrisat_district_r"].notna().sum()),
-    "by_crop": {r["crop"]: {"yield": r["icrisat_district_r"], "area": r["icrisat_district_r_area"],
-                            "production": r["icrisat_district_r_prod"]}
-                for _, r in table.iterrows() if pd.notna(r["icrisat_district_r"]) or pd.notna(r["icrisat_district_r_area"])},
+
+
+# The FAOSTAT headline: the few numbers the section leads with. Shares are of the record's planted
+# area over the window (faostat_area_share_pct: the millet row carries the three millets); "compared"
+# means a FAOSTAT verdict of agree or disagree.
+def weighted_median(values, weights):
+    frame = pd.DataFrame({"v": values, "w": weights}).dropna().sort_values("v")
+    if frame.empty:
+        return np.nan
+    cumulative = frame["w"].cumsum() / frame["w"].sum()
+    return round(float(frame.loc[cumulative >= 0.5, "v"].iloc[0]), 1)
+
+
+compared = table[table["faostat_verdict"].isin(["agree", "disagree"])]
+w = compared["faostat_area_share_pct"]
+r_corrected = compared["faostat_r_corrected"].fillna(compared["faostat_r"])
+faostat_headline = {
+    "n_crops_compared": int(len(compared)),
+    "compared_area_share_pct": round(float(w.sum()), 1),
+    "n_crops_untestable": int((table["faostat_verdict"] == "untestable").sum()),
+    "weighted_median_abs_area_offset_pct": weighted_median(compared["faostat_area_offset_pct"].abs(), w),
+    "weighted_median_abs_prod_offset_pct": weighted_median(compared["faostat_prod_offset_pct"].abs(), w),
+    "agree_area_share_pct_of_record": round(float(w[compared["faostat_verdict"] == "agree"].sum()), 1),
+    "agree_area_share_pct_of_compared": round(float(100 * w[compared["faostat_verdict"] == "agree"].sum() / w.sum()), 1),
+    "n_crops_agree": int((compared["faostat_verdict"] == "agree").sum()),
+    "prod_r_at_least_headline_share_pct_of_compared": round(float(100 * w[compared["faostat_r"] >= HEADLINE_R].sum() / w.sum()), 1),
+    "prod_r_at_least_headline_share_pct_of_compared_corrected": round(float(100 * w[r_corrected >= HEADLINE_R].sum() / w.sum()), 1),
+    "headline_r": HEADLINE_R,
+    "n_crops_switch": int(table["faostat_switch_year"].notna().sum()),
 }
+print("FAOSTAT headline:", faostat_headline)
+
+# The headline by variable (2026-11-22): the same three numbers for planted area, production and
+# yield, over the crops compared (verdict by area). Weights are each crop's share of planted area.
+HEADLINE_COLUMNS = {"area": ("faostat_area_offset_pct", "faostat_r_area", "faostat_r_area_corrected"),
+                    "production": ("faostat_prod_offset_pct", "faostat_r", "faostat_r_corrected"),
+                    "yield": ("faostat_yield_offset_pct", "faostat_r_yield", "faostat_r_yield_corrected")}
+faostat_headline_by_variable = {}
+for variable, (off, r_col, rc_col) in HEADLINE_COLUMNS.items():
+    c = compared[compared[off].notna()]
+    wv = c["faostat_area_share_pct"]
+    agree = c[off].abs() <= AGREE_PCT
+    r_corr = c[rc_col].fillna(c[r_col])
+    faostat_headline_by_variable[variable] = {
+        "n_crops": int(len(c)), "n_agree": int(agree.sum()),
+        "agree_area_share_pct_of_record": round(float(wv[agree].sum()), 1),
+        "agree_area_share_pct_of_compared": round(float(100 * wv[agree].sum() / wv.sum()), 1),
+        "weighted_median_abs_offset_pct": weighted_median(c[off].abs(), wv),
+        "r_good_area_share_pct_of_compared": round(float(100 * wv[c[r_col] >= HEADLINE_R].sum() / wv.sum()), 1),
+        "r_good_area_share_pct_of_compared_corrected": round(float(100 * wv[r_corr >= HEADLINE_R].sum() / wv.sum()), 1),
+    }
+print(pd.DataFrame(faostat_headline_by_variable).to_string())
+
 summary = {
     "conventions": {"ours": "harvest year: Kharif, Autumn, Winter, Whole Year at the first calendar year of the "
                             "agricultural year; Rabi and Summer at the second",
@@ -836,20 +886,18 @@ summary = {
     "faostat_next_label_crops": faostat_next_label_reason,
     "faostat_next_label_names": [display(c) for c in faostat_next_label_crops if c in faostat_crops],
     "whole_year_share_min": WHOLE_YEAR_SHARE_MIN,
-    "r_measure": "production",
-    "district_r_measure": "yield (year-to-year changes of log yield within each ICRISAT district, mean over districts)",
+    "r_measure": "production and area",
     "windows": {"analysis": YEARS, "icrisat": ICRISAT_YEARS, "faostat": FAOSTAT_YEARS, "early": EARLY, "late": LATE},
-    "label_test": {"min_r": LABEL_MIN_R, "tie": LABEL_TIE, "boot_n": BOOT_N, "min_changes_after": MIN_CHANGES_R,
-                   "change_years_first": change_years[0] if change_years else None,
-                   "change_years_last": change_years[-1] if change_years else None},
+    "faostat_switch": FAOSTAT_SWITCH,
+    "faostat_headline": faostat_headline,
+    "faostat_headline_by_variable": faostat_headline_by_variable,
     "floors": {"area_ha": FLOOR_AREA_HA, "prod_t": FLOOR_PROD_T, "min_years_offset": MIN_YEARS_OFFSET,
                "min_changes_r": MIN_CHANGES_R},
     "agree_pct": AGREE_PCT,
-    "bins": BINS,
-    "colour_hex": COLOUR_HEX,
     "letters": LETTER_TEXT,
-    "letters_keep_colour": sorted(LETTERS_KEEP_COLOUR),
-    "faostat_unit_factors": {"rice_milling_rate": RICE_MILLING_RATE, "coconut_nuts_per_t_record": COCONUT_NUTS_PER_T,
+    "faostat_unit_factors": {"rice_milling_rate": RICE_MILLING_RATE, "cotton_lint_rate": COTTON_LINT_RATE,
+                             "cotton_lint_rate_source": "FAO, Technical Conversion Factors for Agricultural Commodities (1999/2000), India: cotton lint 33",
+                             "coconut_nuts_per_t_record": COCONUT_NUTS_PER_T,
                              "coconut_nuts_per_t_faostat": COCONUT_NUTS_PER_T_FAO,
                              "coconut_sources": ["FAO (1994) Definition and Classification of Commodities, code 0249: husked-nut weight",
                                                  "Ministry of Agriculture (2018) Horticultural Statistics at a Glance, table 7.1.11",
@@ -858,12 +906,9 @@ summary = {
     "suspected_defects": DEFECT_CLASS.to_dict(),
     "season_label_materiality": SEASON_LABEL_MATERIALITY,
     "excluded_years": excluded_by_crop,
-    "district_r": district_summary,
     "millet_sum_vs_faostat_pct": millet_check,
     "sugarcane_gur": {"factor": GUR_FACTOR, "ratio_min": round(float(gur_ratio.min()), 1),
                       "ratio_max": round(float(gur_ratio.max()), 1), "ratio_median": round(float(gur_ratio.median()), 1)},
-    "fao_shift_helps": shift_helps,
-    "fao_label": {r["name"]: r["faostat_label"] for _, r in table.iterrows() if r["faostat_label"]},
     "groups": groups,
     "counts": {g: len(names) for g, names in groups.items()},
     "area_share_pct": group_area_share,
@@ -880,271 +925,275 @@ TABLE_JSON.write_text(json.dumps(summary, indent=2, default=float) + "\n")
 print(f"wrote {TABLE_CSV}\n      {TABLE_JSON}")
 
 
-# --- The main table body ------------------------------------------------------------
-def tex_escape(text):
-    return str(text).replace("&", r"\&").replace("%", r"\%").replace("_", r"\_")
+# --- The FAOSTAT table body ------------------------------------------------------------
+VERDICT_LABEL = {"agree": f"Agree with FAOSTAT (planted area within {AGREE_PCT}\\%)",
+                 "disagree": "Differ from FAOSTAT", "untestable": "Not testable"}
+SHOW_CORRECTED = bool(FAOSTAT_SWITCH)          # the corrected-r columns appear once the switch table is filled
+PER_VAR = 3 if SHOW_CORRECTED else 2             # columns per variable: median offset, r [, r with FAOSTAT moved]
+n_columns = 1 + 2 * PER_VAR
 
 
-def is_missing(value):
-    return value is None or value == "" or (isinstance(value, float) and np.isnan(value))
-
-
-def agreement(value, kind):
-    """'agree', 'partial' or 'disagree' for a value of the given kind ('offset' or 'r'); None if missing."""
-    if is_missing(value):
-        return None
-    agree_edge, partial_edge = BINS[kind]
-    if kind == "offset":
-        return "agree" if abs(value) <= agree_edge else ("partial" if abs(value) <= partial_edge else "disagree")
-    return "agree" if value >= agree_edge else ("partial" if value >= partial_edge else "disagree")
-
-
-def tex_cell(value, kind, mark="", starred=False):
-    """One cell: the number (whole percent for offsets, two decimals otherwise) with its
-    superscript letter and asterisk, coloured by its agreement bin unless the letter is a
-    unit convention. A missing value is a dash, carrying the letter if it has one."""
-    if is_missing(value):
-        return "--" + (f"$^{{{mark}}}$" if mark else "")
-    if kind == "offset":
-        whole = int(round(value))
-        text = "0\\%" if whole == 0 else f"{whole:+d}\\%"
-    else:
-        text = f"{value:.2f}"
-    text += f"$^{{{mark}}}$" if mark else ""
-    text += "$^{*}$" if starred else ""
-    coloured = not mark or mark in LETTERS_KEEP_COLOUR
-    bin_name = agreement(value, kind) if coloured else None
-    return f"\\cellcolor{{cv{bin_name.capitalize()}}}{text}" if bin_name else text
-
-
-def tex_row(name, r, starred):
-    """One table row: crop; ICRISAT area, production, r, district r; FAOSTAT area, production, r."""
-    cells = [tex_escape(name),
-             tex_cell(r["icrisat_area_offset_pct"], "offset"),
-             tex_cell(r["icrisat_prod_offset_pct"], "offset", r["icrisat_prod_letter"]),
-             tex_cell(r["icrisat_r"], "r", r["icrisat_r_letter"]),
-             tex_cell(r["icrisat_district_r"], "r"),
-             tex_cell(r["faostat_area_offset_pct"], "offset", r["faostat_area_letter"]),
-             tex_cell(r["faostat_prod_offset_pct"], "offset", r["faostat_prod_letter"]),
-             tex_cell(r["faostat_r"], "r", r["faostat_r_letter"], starred=starred)]
+def fao_row(r):
+    """Crop; for planted area, then production: median offset, year-to-year r [, r with FAOSTAT moved
+    from the switch year]. Grouped by variable, as the ICRISAT table is (2026-11-22)."""
+    name = M.tex_escape(r["faostat_name"]) + ("$^{\\ddagger}$" if r["faostat_next_label_join"] else "")
+    cells = [name]
+    for v, rv, letter_off, letter_r in (("area", "faostat_r_area", r["faostat_area_letter"], r["faostat_area_letter"]),
+                                        ("prod", "faostat_r", r["faostat_prod_letter"], r["faostat_r_letter"])):
+        cells += [M.offset(r[f"faostat_{v}_offset_pct"], letter_off), M.corr(r[rv], letter_r)]
+        if SHOW_CORRECTED:
+            cells.append(M.corr(r[f"{rv}_corrected"], letter_r))
     return " & ".join(cells) + r" \\"
 
 
-def excluded_note():
-    return "; ".join(f"{c}: " + ", ".join(f"{k} {v}" for k, v in per_axis.items()) for c, per_axis in excluded_by_crop.items())
-
-
+joined_names = [display(c) for c in faostat_next_label_crops if c in faostat_crops]
 lines = [
     "% Generated by analysis/national_comparison.py -- do not edit by hand.",
-    "% Columns: crop; ICRISAT median offset of our national area and production (%,",
-    f"% agricultural year, {ICRISAT_YEARS[0]}-{ICRISAT_YEARS[1]}), year-to-year r of log production, mean over ICRISAT",
-    "% districts of the year-to-year r of log yield; FAOSTAT median offset of area and production",
-    f"% (%, the year FAOSTAT publishes, {FAOSTAT_YEARS[0]}-{FAOSTAT_YEARS[1]}; the crops below joined to its next label)",
-    "% and the year-to-year r of log production, starred where the label test finds FAOSTAT's label one year",
-    "% later than ours (from the change year in the year_offset table; the raised values are the \\FaoShiftHelps macro).",
-    "% Joined to FAOSTAT's next label: " + ", ".join(display(c) for c in faostat_next_label_crops if c in faostat_crops) + ".",
-    f"% Cell colour = agreement bin: |offset| <= {BINS['offset'][0]} / {BINS['offset'][1]}%; r >= {BINS['r'][0]} / {BINS['r'][1]}.",
+    f"% StableBound-India's national totals against FAOSTAT, {FAOSTAT_YEARS[0]}-{FAOSTAT_YEARS[1]}, on the year FAOSTAT publishes.",
+    "% Columns, for planted area then production: median offset of ours from FAOSTAT (%, over the shared years);",
+    "% year-to-year r of log values" + ("; r with FAOSTAT moved one year earlier from the hand-set switch year." if SHOW_CORRECTED else "."),
+    f"% Column spec: l{'r' * (n_columns - 1)}. Rows grouped by the verdict (|median area offset| <= {AGREE_PCT}%), by planted area.",
+    "% Double dagger: joined to FAOSTAT's next label (Whole Year crops and sugarcane): " + ", ".join(joined_names) + ".",
     "% Letters: " + "; ".join(f"{k}: {v}" for k, v in LETTER_TEXT.items()),
-    "% Every statistic leaves out the years the suspected-defect flags name (suspected_defect column of the release):",
-    "% " + excluded_note() + ".",
-    "% '--' = no series, or too few shared years. Column spec: l rrrr|rrr. Preamble needs",
-    "% \\usepackage[table]{xcolor} and:",
-] + [f"%   \\definecolor{{cv{name.capitalize()}}}{{HTML}}{{{hexv}}}" for name, hexv in COLOUR_HEX.items()]
-last_label = None
-for _, r in table.iterrows():
-    label = GROUP_LABEL[r["group"]]
-    if label != last_label:
-        lines.append(f"\\addlinespace[2pt]\\multicolumn{{8}}{{@{{}}l}}{{\\textit{{{tex_escape(label)}}}}} \\\\")
-        last_label = label
-    lines.append(tex_row(r["name"], r, bool(r["faostat_shift_helps"])))
+    "% Every statistic leaves out the years the suspected-defect flags name: " + "; ".join(
+        f"{c}: " + ", ".join(f"{k} {v}" for k, v in pa.items() if k.startswith("faostat")) for c, pa in excluded_by_crop.items()
+        if any(k.startswith("faostat") for k in pa)) + ".",
+    "% '--' = no series, or too few shared years.",
+    "% The file is a complete tabular (2026-11-22): the paper wraps it in table/caption/label and \\input's it.",
+] + M.header_lines() + [
+    rf"\begin{{tabular}}{{l{'r' * (n_columns - 1)}}}",
+    r"\toprule",
+    rf" & \multicolumn{{{PER_VAR}}}{{c}}{{Planted area}} & \multicolumn{{{PER_VAR}}}{{c}}{{Production}}\\",
+    rf"\cmidrule(lr){{2-{1 + PER_VAR}}}\cmidrule(lr){{{2 + PER_VAR}-{1 + 2 * PER_VAR}}}",
+    "Crop" + (r" & Median offset & $r$" + (r" & $r$, moved$^{\dagger}$" if SHOW_CORRECTED else "")) * 2 + r"\\",
+    r"\midrule",
+]
+for v in FAO_VERDICTS:
+    part = table[table["faostat_verdict"] == v].sort_values("faostat_area_share_pct", ascending=False)
+    if part.empty:
+        continue
+    lines.append(f"\\addlinespace[2pt]\\multicolumn{{{n_columns}}}{{@{{}}l}}{{\\textit{{{VERDICT_LABEL[v]}}}}} \\\\")
+    lines += [fao_row(r) for _, r in part.iterrows()]
+lines += [r"\bottomrule", r"\end{tabular}"]
 TABLE_TEX.write_text("\n".join(lines) + "\n")
-print(f"wrote {TABLE_TEX} ({len(table)} crops)")
+print(f"wrote {TABLE_TEX} ({int(table['faostat_verdict'].isin(FAO_VERDICTS).sum())} crops)")
 
-# --- The Supplement's year-label table body -------------------------------------------
-lines = [
-    "% Generated by analysis/national_comparison.py -- do not edit by hand.",
-    "% Columns: crop; ICRISAT median area offset (%, agricultural year, "
-    f"{ICRISAT_YEARS[0]}-{ICRISAT_YEARS[1]}); FAOSTAT median area offset at the year as compared,",
-    f"% early ({EARLY[0]}-{EARLY[1]}) and late ({LATE[0]}-{LATE[1]}); FAOSTAT production offset ({FAOSTAT_YEARS[0]}-{FAOSTAT_YEARS[1]});",
-    "% year-to-year r of log production with FAOSTAT as published and composed at the change year;",
-    "% the finding ('throughout', 'from YYYY', or '--': FAOSTAT's label is not one year later than ours);",
-    "% whether the crop is joined to FAOSTAT's next label by convention ('joined'). '--' = no series",
-    "% or fewer than four shared years / changes. Column spec: l r rr r rr l l.",
-]
-
-
-def tex_signed(value):
-    return "--" if is_missing(value) else f"{value:+.1f}"
-
-
-for _, r in table.iterrows():
-    if r["faostat_n_years"] == 0:
-        continue                                       # the Supplement table is about FAOSTAT's label
-    lines.append(" & ".join([
-        tex_escape(r["name"]),
-        tex_signed(r["icrisat_area_offset_pct"]),
-        tex_signed(r["faostat_area_offset_pct_early"]),
-        tex_signed(r["faostat_area_offset_pct_late"]),
-        tex_signed(r["faostat_prod_offset_pct"]),
-        "--" if is_missing(r["faostat_r"]) else f"{r['faostat_r']:.2f}",
-        "--" if is_missing(r["faostat_r_shifted"]) else f"{r['faostat_r_shifted']:.2f}",
-        r["faostat_label"] or "--",
-        "joined" if r["faostat_next_label_join"] else "",
-    ]) + r" \\")
-SHIFT_TABLE_TEX.write_text("\n".join(lines) + "\n")
-print(f"wrote {SHIFT_TABLE_TEX}")
-
-# --- The Supplement's district-level agreement table body ------------------------------
-lines = [
-    "% Generated by analysis/national_comparison.py -- do not edit by hand.",
-    "% One row per crop ICRISAT carries. For each of area, production and yield: the mean over",
-    "% ICRISAT's 1966-frame districts of the Pearson r between the year-to-year changes of log",
-    f"% value in this record (area-weighted onto that frame) and in ICRISAT, {ICRISAT_YEARS[0]}-{ICRISAT_YEARS[1]},",
-    "% districts with at least eight changes and both records above the floors, suspected-defect",
-    "% cells left out; n = districts. The last two columns are the median and interquartile",
-    "% range of the yield r over districts. '--' = ICRISAT publishes no production (so no yield).",
-    "% Column spec: l rr rr rr r r.",
-]
-
-
-def tex_r(value):
-    return "--" if is_missing(value) else f"{value:.2f}"
-
-
-for _, r in table[table["crop"].isin(icrisat_crops)].iterrows():
-    if not any((r["crop"], vt) in district_r for vt in ("area", "production", "yield")):
-        continue                                       # ICRISAT carries the crop but no district scored (gram: one shared year)
-    cells = [tex_escape(r["name"])]
-    for var_type in ("area", "production", "yield"):
-        stat = district_r.get((r["crop"], var_type))
-        cells += [tex_r(stat["mean_r"] if stat else np.nan), str(int(stat["n_districts"])) if stat else "--"]
-    stat = district_r.get((r["crop"], "yield"))
-    cells += [tex_r(stat["median_r"] if stat else np.nan),
-              f"{stat['q25_r']:.2f}--{stat['q75_r']:.2f}" if stat and pd.notna(stat["q25_r"]) else "--"]
-    lines.append(" & ".join(cells) + r" \\")
-DISTRICT_TABLE_TEX.write_text("\n".join(lines) + "\n")
-print(f"wrote {DISTRICT_TABLE_TEX}")
-
-for path in (TABLE_CSV, TABLE_JSON, TABLE_TEX, SHIFT_TABLE_TEX, DISTRICT_TABLE_TEX):
+for path in (TABLE_CSV, TABLE_JSON, TABLE_TEX):
     record(path, MANIFEST, stage="national_comparison")
 
 # %% [markdown]
-# ## 10. The FAOSTAT grids (Supplement figures)
+# ## 10. The appendix grids and the year tiles
 #
-# One panel per FAOSTAT crop: this record (black) against FAOSTAT at the year it
-# publishes (green squares), joined as the table joins them (the crops in
-# `faostat_next_label_crops` one label later, marked ‡ in the title). On the
-# daggered crops, a dashed amber line draws FAOSTAT on this record's year from
-# the change year T the label test found (the year after the dagger; a dagger
-# alone means throughout): where it sits on the black line, the two records
-# differ only in the year. **How that line starts.** Its first point is
-# FAOSTAT's published value at T-1, the last year on which the two labellings
-# agree, and every point from T on is FAOSTAT's value for the following year
-# (FAOSTAT's Y+1 drawn at Y). The first segment, from FAOSTAT's T-1 to its T+1,
-# is therefore the seam between the two labellings: it spans two FAOSTAT years,
-# and it is the same seam change the label test scores at T. So the amber line
-# always begins on a green square, by construction, and is a moved series only
-# from its second point. A year the statistics leave out (a suspected
-# defect) is drawn as an open circle off the line; a yield leaves out the years
-# its area or its production leaves out. The pearl millet panel draws our three
-# millets summed, as the table does; the yield grid divides national production
-# by national area on both sides, so rice is paddy and coconut FAOSTAT's nut
-# weight there too. Panels are in the order of the
-# ICRISAT grids, so a crop sits in the same place in every comparison figure; the
-# axis fits the data with a small margin, and the grey bar in the empty strip
-# right of the data is 10% of our national mean over the ICRISAT years.
+# **The grids**, one per variable (planted area, production): one panel per crop,
+# this record (black) with ICRISAT (blue) and FAOSTAT (green), all on this
+# record's harvest year and in this record's units.
+# - **FAOSTAT** is drawn as compared: at the year it publishes, except that the
+#   crops joined to its next label (double dagger) show FAOSTAT's Y+1 at Y; rice
+#   and coconut production are converted back to this record's units (milled
+#   rice; tonnes at 5000 nuts). FAOSTAT's pooled millet item has its own panel,
+#   against our three millets summed; the pearl and finger millet panels carry
+#   ICRISAT only.
+# - **ICRISAT** publishes the agricultural year and has no seasons, so it cannot
+#   be placed exactly on a harvest-year axis for a crop grown in both seasons. It
+#   is drawn at the year of the crop's larger season: at Y + 1 when Rabi and
+#   Summer hold at least half the crop's planted area, else at Y. The numbers in
+#   analysis/icrisat_comparison.py are exact (agricultural years, district by
+#   district); these panels are for looking.
+# - **Crops in `FAOSTAT_SWITCH`** (dagger and year) also show FAOSTAT moved one
+#   year earlier from the switch year (dashed amber).
+# - A year the statistics leave out (a suspected defect) is an open circle off the
+#   line; the grey bar right of the data is 10% of our national mean over 1998-2017.
+#
+# **The year tiles** are the by-eye evidence for `FAOSTAT_SWITCH`. For each FAOSTAT
+# crop and year Y, on the series as joined: e_pub = |our change of log production
+# from Y-1 to Y minus FAOSTAT's|, and e_next = the same against FAOSTAT one label
+# later. The tile shows (e_pub - e_next) / (e_pub + e_next + TILE_EPS): orange where
+# FAOSTAT's next label fits our change better, green where its published label
+# does, pale where neither changes much. A run of orange from some year on is what
+# a switch looks like.
 
 # %%
 JOINED_MARK = "‡"                                # panel-title mark for the crops joined to FAOSTAT's next label
+MILLET_PANEL = "millets_pooled"                  # the pooled-millet panel's key
+
+_seasons = product[in_window & (product["measure"] == "area")]
+_second = _seasons[_seasons["season"].isin(SECOND_YEAR_SEASONS)].groupby("crop")["value"].sum()
+SECOND_SEASON_SHARE = (_second.reindex(_seasons["crop"].unique()).fillna(0.0)
+                       / _seasons.groupby("crop")["value"].sum()).to_dict()
+print("ICRISAT drawn at Y + 1 (Rabi and Summer at least half the planted area):",
+      sorted(c for c in icrisat_crops if SECOND_SEASON_SHARE.get(c, 0) >= 0.5))
+print("mixed crops (Rabi and Summer 20-80% of planted area), where the ICRISAT placement is approximate:",
+      {c: round(SECOND_SEASON_SHARE[c], 2) for c in icrisat_crops if 0.2 <= SECOND_SEASON_SHARE.get(c, 0) <= 0.8})
 
 
-def plot_faostat_grid(measure, name, ylabel, scale=1e6):
-    """One grid: `measure` is 'area', 'prod' or 'yield' (national production over national
-    area, t/ha, on both sides); `name` the file stem (PAPER_FIGURES maps it to the
-    manuscript's file name); values are divided by `scale` (1e6: ha -> Mha, t -> Mt)."""
-    change_year = {r["crop"]: int(r["faostat_change_year"])
-                   for _, r in table.iterrows() if r["faostat_dagger"] and pd.notna(r["faostat_change_year"])}
-    joined_crops = set(faostat_next_label_crops)
-    mark = LINES["faostat"].show and LINES["faostat_moved"].show   # the daggers belong to the dashed line
+def icrisat_on_harvest_axis(crop, measure):
+    ref = reference_series("ICRISAT", crop, measure)
+    if len(ref) and SECOND_SEASON_SHARE.get(crop, 0) >= 0.5:
+        ref = ref.copy()
+        ref.index = ref.index + 1
+    return ref
+
+
+def faostat_on_harvest_axis(crop, measure, T=None):
+    """FAOSTAT as compared (or composed from T), in this record's units, on this record's harvest year."""
+    ref = composed(reference_series("FAOSTAT", crop, measure), T)
+    if measure == "prod" and crop in FAOSTAT_UNIT_FACTORS:
+        ref = ref / FAOSTAT_UNIT_FACTORS[crop]
+    if crop in faostat_next_label_crops and len(ref):
+        ref = ref.copy()
+        ref.index = ref.index - 1                               # our Whole Year Y meets FAOSTAT's Y+1
+    return ref
+
+
+def ours_on_harvest_axis(crop, measure):
+    """Our harvest-year series and the years the flags leave out on it."""
+    if crop == MILLET_PANEL:
+        series = pd.concat([our_series(m, "harvest", measure) for m in MILLETS], axis=1).sum(axis=1, min_count=1)
+        left_out = excluded_years(MILLET_ROW, "faostat", measure)
+    else:
+        series = our_series(crop, "harvest", measure)
+        left_out = excluded_years(crop, "faostat", measure, pooled=False)   # bajra's panel draws bajra alone (2026-11-22)
+        if crop in faostat_next_label_crops:
+            left_out = {y - 1 for y in left_out}
+    return series, left_out
+
+
+def plot_overlay_grid(measure, name, ylabel, scale=1e6):
+    """One appendix grid: `measure` 'area' or 'prod'; values divided by `scale` (ha -> Mha, t -> Mt)."""
+    # --- one millet panel (2026-11-23, Michael) ---
+    # The millets are drawn only as FAOSTAT pools them: no separate pearl or finger millet panels.
+    # Ours sums pearl, finger and small millets; ICRISAT carries no small millets, so its line
+    # sums pearl and finger millet only (each on its own harvest axis, then added).
+    # Chickpea (gram) is dropped too: this record carries it only from 2021-22, so it is not compared.
+    crops = comparison_grid_order((set(icrisat_crops) | set(faostat_crops)) - set(MILLETS) - {"gram"})
+    # Panel order (2026-11-23, Michael): the millet panel sits with the cereals, after sorghum, and
+    # the horticultural crops come last. Done here, not in figures/_crops.py, which fig06 shares.
+    crops.insert(crops.index("jowar") + 1, MILLET_PANEL)
+    crops = [c for c in crops if c not in GRID_HORTICULTURE] + [c for c in GRID_HORTICULTURE if c in crops]
+    # --- end one millet panel ---
+    switch = {c: switch_year(c) for c in faostat_crops if switch_year(c) is not None}
 
     def title(crop):
-        text = display(crop) + (JOINED_MARK if crop in joined_crops else "")
-        if mark and crop in change_year:
-            text += f" {DAGGER}" + ("" if change_year[crop] == FAOSTAT_YEARS[0] else str(change_year[crop]))
+        if crop == MILLET_PANEL:
+            return "Millets (summed)"                         # short: the long title widened the figure
+        text = display(crop) + (JOINED_MARK if crop in faostat_next_label_crops and crop in faostat_crops else "")
+        if crop in switch:
+            text += f" {DAGGER}" + ("" if switch[crop] == FAOSTAT_YEARS[0] else str(switch[crop]))
         return text
 
-    crops = comparison_grid_order(faostat_crops)
     fig, axes = pc.crop_grid(crops, ncol=GRID_NCOL, width=pc.W_FULL, panel_h=GRID_PANEL_H, ylabel=ylabel,
                              title_fn=title)
     for crop, ax in axes.items():
-        drawn = []                                                  # what is on the axes, for the y-limit
-        ref = reference_series("FAOSTAT", crop, measure)
-        ref = ref[ref.index.to_series().between(*FAOSTAT_YEARS)]
-        if len(ref):
-            drawn.append(LINES["faostat"].plot(ax, ref.index, ref.values / scale))
-        if crop in change_year and len(ref):                        # only where the finding stands
-            # The composed series from T-1: its first point is FAOSTAT's published value
-            # at T-1 (a green square), the rest FAOSTAT's Y+1 at Y. The first segment is
-            # the seam between the labellings (see the markdown above): documented, deliberate.
-            moved = composed(reference_series("FAOSTAT", crop, measure), change_year[crop])
-            moved = moved[moved.index.to_series().between(change_year[crop] - 1, FAOSTAT_YEARS[1])]
-            LINES["faostat_moved"].plot(ax, moved.index, moved.values / scale)   # not in `drawn`: the axis fits the published series
-        ours = our_series_for("FAOSTAT", crop, measure)
-        ours = ours[ours.index.to_series().between(*FAOSTAT_YEARS)]
+        drawn = []
+        icr = None
+        if crop == MILLET_PANEL:                                  # --- one millet panel: ICRISAT pearl + finger ---
+            members = [m for m in MILLETS if m in icrisat_crops]
+            icr = pd.concat([icrisat_on_harvest_axis(m, measure) for m in members], axis=1).sum(axis=1, min_count=len(members))
+            icr = icr.dropna()
+        elif crop in icrisat_crops:
+            icr = icrisat_on_harvest_axis(crop, measure)
+        if icr is not None:
+            icr = icr[icr.index.to_series().between(*YEARS)]
+            if len(icr):
+                drawn.append(LINES["icrisat"].plot(ax, icr.index, icr.values / scale))
+        fao_crop = MILLET_ROW if crop == MILLET_PANEL else (crop if crop in faostat_crops and crop not in MILLETS else None)
+        if fao_crop is not None:
+            fao = faostat_on_harvest_axis(fao_crop, measure)
+            fao = fao[fao.index.to_series().between(*YEARS)]
+            if len(fao):
+                drawn.append(LINES["faostat"].plot(ax, fao.index, fao.values / scale))
+            if fao_crop in switch:
+                T = switch[fao_crop]
+                moved = faostat_on_harvest_axis(fao_crop, measure, T)
+                moved = moved[moved.index.to_series().between(T - 1, YEARS[1])]
+                LINES["faostat_moved"].plot(ax, moved.index, moved.values / scale)
+        ours, left_out = ours_on_harvest_axis(crop, measure)
+        ours = ours[ours.index.to_series().between(*YEARS)]
         if len(ours):
-            left_out = sorted(excluded_years(crop, "faostat", measure) & set(ours.index))
+            left_out = sorted(set(left_out) & set(ours.index))
             line = ours.copy()
-            line[left_out] = np.nan                                 # the line breaks at an excluded year
+            line[left_out] = np.nan
             drawn.append(LINES["ours"].plot(ax, line.index, line.values / scale))
             if left_out:
                 drawn.append(LINES["excluded"].plot(ax, left_out, ours[left_out].values / scale))
             reference_level = ours[ours.index.to_series().between(*ICRISAT_YEARS)]
             level = (reference_level.mean() if len(reference_level) else ours.mean()) / scale
         else:
-            level = ref.mean() / scale if len(ref) else 1.0
-        pc.comparison_ylim(ax, *drawn)                              # fits the data; hidden lines (None) are skipped
-        ax.set_xlim(FAOSTAT_YEARS[0] - 0.5, FAOSTAT_YEARS[1] + 0.5 + STRIP_YEARS)   # the strip holds the bar
+            level = 1.0
+        pc.comparison_ylim(ax, *drawn)
+        ax.set_xlim(YEARS[0] - 0.5, YEARS[1] + 0.5 + STRIP_YEARS)
         pc.discrepancy_scale_bar(ax, level, line=LINES["scale"], **SCALE_BAR)
-        ax.xaxis.set_major_locator(MaxNLocator(integer=True, nbins=4))
-    # The drawn series in one row above the grid. The panel-title marks (the dagger
-    # with its change year, the double dagger, the millet sum) are explained in the
-    # caption, not in the figure.
-    pc.figure_legend(fig, axes.values(), LINES, loc=LEGEND_LOC, ncol=4)
-    pc.save_figure(fig, name, fig_dir=OUT_FIG, lines=LINES)          # PDF + PNG, plus the manuscript copy
+        ax.xaxis.set_major_locator(MultipleLocator(10))   # 2000, 2010, 2020: four labels collide at 5 panels per row (2026-11-23)
+    pc.figure_legend(fig, axes.values(), LINES, loc=LEGEND_LOC, ncol=3)
+    pc.save_figure(fig, name, fig_dir=OUT_FIG, lines=LINES)
     plt.show()
 
 
-plot_faostat_grid("area", "fig_faostat_area", "Area (Mha)")
-plot_faostat_grid("prod", "fig_faostat_production", "Production (Mt)")
-plot_faostat_grid("yield", "fig_faostat_yield", "Yield (t/ha)", scale=1)
+plot_overlay_grid("area", "fig_comparison_area", "Planted area (Mha)")
+plot_overlay_grid("prod", "fig_comparison_production", "Production (Mt)")
+
+
+# --- The year tiles ----------------------------------------------------------------
+def tile_scores(crop):
+    """(e_pub - e_next) / (e_pub + e_next + TILE_EPS) by year, on the series as joined (production)."""
+    ours = our_series_for("FAOSTAT", crop, "prod")
+    ref = reference_series("FAOSTAT", crop, "prod")
+    both = pd.DataFrame({"ours": ours, "ref": ref, "next": one_year_earlier(ref)}).dropna()
+    keep = both.index.to_series().between(*FAOSTAT_YEARS) & (both > FLOOR_PROD_T).all(axis=1)
+    changes = year_to_year_changes(both[keep].sort_index(), excluded_years(crop, "faostat", "prod"))
+    e_pub = (changes["ours"] - changes["ref"]).abs()
+    e_next = (changes["ours"] - changes["next"]).abs()
+    return (e_pub - e_next) / (e_pub + e_next + TILE_EPS)
+
+
+from matplotlib.colors import LinearSegmentedColormap   # noqa: E402
+
+tile_crops = [c for c in comparison_grid_order(faostat_crops) if c not in set(MILLETS) - {MILLET_ROW}]
+tile_years = list(range(FAOSTAT_YEARS[0] + 1, FAOSTAT_YEARS[1] + 1))
+TILES = pd.DataFrame({c: tile_scores(c) for c in tile_crops}).T.reindex(index=tile_crops, columns=tile_years)
+tile_cmap = LinearSegmentedColormap.from_list("pub_next", [pc.C_REF2, "#f7f7f7", C_MOVED])
+tile_cmap.set_bad("#e0e0e0")
+fig, ax = plt.subplots(figsize=(pc.W_FULL, 0.16 * len(tile_crops) + 0.9), layout="constrained")
+image = ax.imshow(TILES.to_numpy(dtype=float), cmap=tile_cmap, vmin=-1, vmax=1, aspect="auto", interpolation="nearest")
+ax.set_yticks(range(len(tile_crops)))
+ax.set_yticklabels([("Millets, pooled" if c == MILLET_ROW else display(c))
+                    + (JOINED_MARK if c in faostat_next_label_crops else "") for c in tile_crops])
+ax.set_xticks(range(0, len(tile_years), 2))
+ax.set_xticklabels(tile_years[::2])
+ax.tick_params(length=0)
+bar = fig.colorbar(image, ax=ax, shrink=0.6, ticks=[-1, 0, 1], pad=0.01)
+bar.ax.set_yticklabels(["published\nlabel fits", "no\nevidence", "next label\nfits"])
+ax.set_xlabel("Year of the change (from the year before), on the year FAOSTAT publishes")
+pc.save_figure(fig, "fig_faostat_year_tiles", fig_dir=OUT_FIG)
+plt.show()
+TILES.round(2).to_csv(OUT_XV / "faostat_year_tiles.csv")
+print(f"wrote {OUT_XV / 'faostat_year_tiles.csv'}")
 
 # %% [markdown]
 # ## 11. What can and cannot be said
 #
 # **Can be said.**
 #
-# * On the year each reference documents, which crops agree with which reference,
-#   within 5% of planted area, and how closely the year-to-year changes of
-#   production track (section 8 and the table); and, district by district on
-#   ICRISAT's frame, how closely the year-to-year changes of yield track.
+# * On the year FAOSTAT documents, which crops agree with FAOSTAT within 5% of
+#   planted area, and how closely the year-to-year changes of area and production
+#   track (section 8 and the table).
 # * For the crops joined to FAOSTAT's next label, the join is a documented
 #   convention (FAOSTAT dates at harvest; this record dates Whole Year rows at
 #   sowing), not an inference from the fit. A user joining any Whole Year row of
 #   a mixed-season crop to FAOSTAT should expect the same one-year difference.
-# * For the daggered crops, FAOSTAT's label is one year later than the year this
-#   record dates, throughout or from the change year the test names. That is an
-#   observation about FAOSTAT's labels, which its documentation does not predict,
-#   and is reported, not corrected; the dashed line in the grids draws it.
+# * For the crops in `FAOSTAT_SWITCH`, FAOSTAT's label reads one year later than
+#   this record's from the switch year: an observation, drawn in the grids and the
+#   tiles and shown in the table as a second r. FAOSTAT's documentation does not
+#   predict it; the verdicts do not depend on it.
 # * The suspected defects are left out by rule, from the release's own flag
 #   column, so the statistics can be reproduced by anyone with the file.
 #
 # **Cannot be said, and is not claimed.**
 #
-# * A change year to better than its span: the change years whose reduction is
-#   within `LABEL_TIE` of the best are in the CSV, and for some crops they cover
-#   several years.
+# * A switch year to better than the eye can place it: the tiles are noisy year by
+#   year, and the switch years are judged, not estimated.
 # * Any mechanism. FAOSTAT's flags stay "official" across the record and its item
 #   codes are stable; we have not checked its reference-period metadata.
-# * Anything about the crops marked "cannot tell".
-# * That the three flagged cells are the only defects in the source tables: they
-#   are the ones large enough to show in a national series.
+# * That the flagged cells are the only defects in the source tables: they are the
+#   ones large enough to show in a national series or a district comparison.
+# * Anything about agreement with ICRISAT: that is analysis/icrisat_comparison.py.

@@ -20,21 +20,21 @@
 # twice, once for planted area and once for production.
 #
 # 1. **Breakpoint rate against ICRISAT.** How many breakpoints per data point does ICRISAT's
-#    District Level Database have, compared with StableBound-India? ICRISAT is itself a
-#    stable-boundary record: it sums every district created after 1966 back into its 1966
-#    parent, so its 311 districts are larger than StableBound-India's 1997 stable groups. The
-#    comparison runs in two steps, and each step changes one thing.
-#    - StableBound-India on its stable groups, against StableBound-India area-weighted onto
-#      ICRISAT's 1966 districts. The statistics are the same and only the size of the units changes.
-#    - StableBound-India on ICRISAT's districts, against ICRISAT. The districts, years and crops
-#      are the same and only the source of the statistics changes.
+#    District Level Database have compared with StableBound-India? ICRISAT is itself a
+#    sort of stable-boundary record. It sums every district created after 1966 back into its 1966
+#    parent, either through direct aggregation or by area weighting, so its 311 districts are larger than StableBound-India's 1997 stable groups. The
+#    comparison runs in two steps:
+#    1. StableBound-India statistics on its stable groups, against StableBound-India statistics area-weighted onto ICRISAT's 1966 districts. The crop production statistics are the same, so only the size of the units changes and area-weighting introduces some biases.
+#    2. StableBound-India statistics on ICRISAT's districts, against ICRISAT statistics on ICRISAT districts. The districts, years and crops are the same and only the source of the statistics changes.
 # 2. **ICRISAT's event-to-background ratio.** fig08 compares the breakpoint rate within one year
-#    of a boundary-change event with the rate in all other years of the same series. This
-#    notebook computes that ratio for ICRISAT, for StableBound-India on ICRISAT's districts, and
-#    for StableBound-India's stable groups, on the same events over the years both records cover.
+#    of a boundary-change event with the rate in all other years of the same series for StableBound-India and name-matched series. This notebook computes that ratio for ICRISAT, for StableBound-India on ICRISAT's districts, and for StableBound-India's stable groups on the same events from the relationship table that occuring during the years both records cover (1998 - 2017).
+#    Section 2b (added 2026-11-22) scores name-matched series, StableBound-India's stable groups
+#    and ICRISAT on one matched sample of events, crops and years.
 # 3. **The extension seam.** The ICRISAT extension appends StableBound-India's 2018-2021 values
-#    to ICRISAT's 1966-2017 record without adjustment. The same ratio, with the seam as the
-#    event, shows whether the splice adds breakpoints.
+#    to ICRISAT's 1966-2017 record without adjustment. The same breakpoint ratio measured across the point of splicing shows whether the splice adds breakpoints.
+#    Section 3b splits that ratio by how whole stable groups fill each ICRISAT district (identical,
+#    folding back exactly, same name with a changed shape, apportioned by area), by district and
+#    by state, and tests whether neighbouring districts have similar values.
 # 4. **Production for the adaptive coarsening figure (fig09).** fig09 counts breakpoints in
 #    planted area for polygons merged at each coarsening threshold q. This notebook counts them
 #    in production for the same polygons.
@@ -43,17 +43,23 @@
 # - `out/06_stabilized/`: the stable product (`stats_aggregated.csv`), `remap.json` and the 1997
 #   stable groups' geometry (`stable_1997.geojson`), from pipeline stage 06.
 # - `out/05_model_inputs/lineage.csv`: the boundary-change events, from stage 05.
+# - `out/05_model_inputs/crop_stats_long.csv`: the district statistics, for the name-matched
+#   series of section 2b (added 2026-11-22).
 # - ICRISAT's published district table and its 1966 district shapefile, found through
 #   `pipeline/_paths.py` (`icrisat_stats`, `icrisat_shapefile`).
 # - Three files written by `figures/fig06_icrisat_comparison.py` in `out/figures/fig06_icrisat/`:
 #   StableBound-India on ICRISAT's districts for 1998-2017 and for 2018-2021, and the extension.
 # - fig09's cache of adaptive polygons, `analysis/adaptive/breakpoint_counts_1997_2022.csv`,
 #   which lists every polygon's member stable groups at each q.
+# - For the district names of section 3b: `out/06_stabilized/name_history.csv`,
+#   `out/05_model_inputs/baseline.csv`, the modern shapefile (`modern_shapefile`), and fig06's
+#   `overlay_coverage_stable.csv`, which checks the overlay.
 #
 # **Output.** `out/09_breakpoint_comparisons/numbers.json`, read by
-# `figures/fig09_breakpoint_rate.py` (the ICRISAT reference lines) and
-# `pipeline/07_paper_stats.py` (the paper's macros). Nothing else is written, and nothing is
-# cached: the BEAST runs take several minutes.
+# `figures/fig09_breakpoint_rate.py` (the ICRISAT reference lines),
+# `pipeline/07_paper_stats.py` (the paper's macros) and `figures/icrisat_seam_maps.py` (the
+# district-type and seam maps). Nothing else is written, and nothing is cached: the BEAST runs
+# take about 20 minutes.
 #
 # **Steps.** Parameters; load inputs; build every series as one long table; overlay the stable
 # groups on ICRISAT's districts; choose the series each comparison uses; run BEAST; compute the
@@ -71,6 +77,7 @@
 # %%
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -122,6 +129,16 @@ COVERAGE_SHARE = 0.5                      # a stable group is inside ICRISAT's c
 GUR_FACTOR = 10                           # ICRISAT reports sugarcane production as gur, about a tenth of cane (fig06's ICR_SCALED)
 EQUAL_AREA_CRS = "ESRI:102028"            # India Lambert azimuthal equal-area, as in fig06
 N_BOOT, BOOT_SEED = 500, 0                # resamples of units for the 95% intervals, as in fig08
+# Section 3b, the seam by district type.
+SLIVER_SHARE = 0.02                       # a partial stable group supplying less than this share of a district's land is a digitizing sliver   # EDIT
+SLIVER_SENSITIVITY = [0.01, 0.02, 0.05]   # the sliver shares whose type counts are also reported
+IOU_SHARE = 0.9                           # an identical district and its stable group overlap at least this much (intersection over union)   # EDIT
+CORE_SHARE = 0.5                          # a same-name district gets at least this share of its land from its matching stable group   # EDIT
+PRIOR_POINTS = None                       # data points at the national rate added to each district's rate; None = the median district's   # EDIT
+MIN_PAIRS_MAP = 5                         # a district needs this many series for a value on the maps   # EDIT
+MIN_STATE_DISTRICTS = 3                   # a state needs this many districts for a pooled value
+TOUCH_TOLERANCE = 100                     # metres; districts this close count as neighbours for Moran's I
+N_PERMUTATIONS = 999                      # shuffles for the Moran's I p-value
 
 FIG06 = REPO / "out" / "figures" / "fig06_icrisat"
 STABLE_DIR = REPO / "out" / "06_stabilized"
@@ -440,6 +457,15 @@ def pairs_for(variable, crop_set, side):
     return STABLE_PAIRS[crop_set] & pairs_with_years(SERIES[variable]["stable"], min_years)
 
 
+def all_crop_pairs(variable):
+    """Every shared crop of every ICRISAT district, for the seam by district type (section 3b).
+
+    A pair is kept when it has MIN_YEARS_TOP years of area in both records over 1998-2017, as the
+    other crop sets are chosen on area, and as many years of `variable`.
+    """
+    return on_frame("area", MIN_YEARS_TOP) & on_frame(variable, MIN_YEARS_TOP)
+
+
 for variable in VARIABLES:
     print(variable, {f"{side}:{cs}": len(pairs_for(variable, cs, side))
                      for side, sets in (("frame", FRAME_PAIRS), ("stable", STABLE_PAIRS)) for cs in sets})
@@ -474,16 +500,19 @@ def run_beast(variable, record, pairs):
 POSTERIORS = {}
 for variable in VARIABLES:
     # Each record is run only on the pairs its comparisons use. The event ratio uses ICRISAT and
-    # StableBound-India on ICRISAT's districts; the full ICRISAT record, the extension and the
-    # control are used only with the fig09 and top-3 crop sets.
+    # StableBound-India on ICRISAT's districts; the full ICRISAT record is used only with the fig09
+    # and top-3 crop sets. The extension and the control also run on every shared crop, for the
+    # seam by district type (section 3b). BEAST runs each series on its own with a fixed seed, so
+    # adding series does not change the posteriors of the others.
     rate_pairs = pairs_for(variable, "fig09", "frame") | pairs_for(variable, "top3", "frame")
     event_pairs = pairs_for(variable, "events", "frame")
     stable_pairs = set().union(*(pairs_for(variable, cs, "stable") for cs in STABLE_PAIRS))
     POSTERIORS[variable] = {"stable": run_beast(variable, "stable", stable_pairs)}
     for record in ("icrisat_frame", "icrisat"):
         POSTERIORS[variable][record] = run_beast(variable, record, rate_pairs | event_pairs)
-    for record in ("icrisat_full", "extension", "control"):
-        POSTERIORS[variable][record] = run_beast(variable, record, rate_pairs)
+    POSTERIORS[variable]["icrisat_full"] = run_beast(variable, "icrisat_full", rate_pairs)
+    for record in ("extension", "control"):
+        POSTERIORS[variable][record] = run_beast(variable, record, rate_pairs | all_crop_pairs(variable))
 POSTERIORS["area"]["stable_harvest_year"] = run_beast("area", "stable_harvest_year", STABLE_HARVEST_PAIRS)
 print({v: {r: len(p) for r, p in posts.items()} for v, posts in POSTERIORS.items()})
 
@@ -669,6 +698,152 @@ for variable in VARIABLES:
         print(variable, subset, {k: (v["ratio"], v["ci"], v["n_units"]) for k, v in EVENT_RATIOS[variable][subset].items()})
 
 # %% [markdown]
+# --- matched event ratio (begin) --- why: the paper's sentence setting name matching beside
+# StableBound-India and ICRISAT needs the three records scored on one sample (2026-11-22).
+#
+# ## 2b. Name matching, StableBound-India and ICRISAT on the same events
+#
+# fig08 compares name-matched series with StableBound-India's stable groups over harvest years
+# 1997-2022, and section 2 compares ICRISAT with StableBound-India over agricultural years
+# 1998-2017. To set name matching beside ICRISAT, the three records are scored here on one sample,
+# so that only the handling of boundary change differs between them.
+# - Name-matched: the parent's and the same-named child's district statistics pooled into one
+#   series per event, as `analysis/breakpoint_attribution.py` builds them (section 4 there).
+# - StableBound-India: the stable group that absorbed the event.
+# - ICRISAT: the 1966 districts holding at least `EVENT_SHARE` of that stable group.
+#
+# The events are the name-preserving events whose stable group lies inside ICRISAT's coverage and
+# whose year falls in 1999-2017, so that each name-matched series has years before and after its
+# event inside 1998-2017. An (event, crop) pair enters when all three records have at least
+# `MIN_YEARS_TOP` years of it: the name-matched series, the stable group, and ICRISAT in at least one
+# of the event's 1966 districts. A unit's years at an event are those within `EVENT_WINDOW` of the
+# matched events assigned to it. Years are agricultural years, and the district statistics are
+# summed over seasons as `stable_series` sums the stable product, so the name-matched and stable
+# records differ only in their units. The sample is chosen on area; production keeps the same
+# pairs where production has enough years.
+#
+# The threshold, window and intervals are those of section 2. A paired interval for the
+# name-matched ratio over the stable groups' ratio comes from resampling stable groups, each taking
+# the name-matched series of its events with it. A 1966 district is larger than the territory an
+# event moves, so ICRISAT's ratio reflects unit size as well as ICRISAT's apportioning.
+
+# %%
+district_stats = pd.read_csv(REPO / "out" / "05_model_inputs" / "crop_stats_long.csv", low_memory=False)
+
+
+def district_series(variable):
+    """StableBound-India by district (unit_id), crop and agricultural year, in 1000 units.
+
+    The same rule as `stable_series` on the districts themselves: Rabi and Summer move back one
+    year and every season is summed.
+    """
+    df = district_stats[district_stats["variable"].str.endswith(VARIABLE_SUFFIX[variable])].copy()
+    df["year"] -= df["season"].isin(["Rabi", "Summer"]).astype(int)
+    df["crop"] = df["variable"].str.removesuffix(VARIABLE_SUFFIX[variable])
+    df = df[df["crop"].isin(SHARED_CROPS)]
+    annual = df.groupby(["unit_id", "crop", "year"], as_index=False)["value"].sum(min_count=1)
+    annual["value"] /= 1000
+    return annual.dropna(subset=["value"])
+
+
+# The matched events, one name-matched series id per event as in breakpoint_attribution.
+MATCHED_EVENTS = events[events["stable_id"].isin(INSIDE_COVERAGE)
+                        & events["event_year"].between(OVERLAP[0] + 1, OVERLAP[1])].copy()
+MATCHED_EVENTS["event_year"] = MATCHED_EVENTS["event_year"].astype(int)
+MATCHED_EVENTS["event_id"] = (MATCHED_EVENTS["parent_id"] + "__" + MATCHED_EVENTS["child_id"] + "__"
+                              + MATCHED_EVENTS["event_year"].astype(str))
+assert MATCHED_EVENTS["event_id"].is_unique, "two lineage rows give the same name-matched series"
+
+
+def name_matched_series(variable):
+    """For each matched event, the parent's and the same-named child's rows pooled into one series
+    (summed where a crop-year appears under both), unit = event id, agricultural years 1998-2017."""
+    by_unit = dict(tuple(district_series(variable).groupby("unit_id")))
+    pooled = []
+    for e in MATCHED_EVENTS.itertuples(index=False):
+        parts = [by_unit[u] for u in dict.fromkeys((e.parent_id, e.child_id)) if u in by_unit]
+        if parts:
+            combined = pd.concat(parts).groupby(["crop", "year"], as_index=False)["value"].sum(min_count=1)
+            pooled.append(combined.assign(unit=e.event_id))
+    return within(pd.concat(pooled, ignore_index=True)[["unit", "crop", "year", "value"]].dropna(), *OVERLAP)
+
+
+for variable in VARIABLES:
+    SERIES[variable]["name_matched"] = name_matched_series(variable)
+
+
+def matched_sample(variable):
+    """(event id, stable group, crop, event year, ICRISAT districts) for every pair all three
+    records carry with at least MIN_YEARS_TOP years; the name-matched series must also have years
+    on both sides of its event."""
+    s = SERIES[variable]
+    span = s["name_matched"].groupby(["unit", "crop"])["year"].agg(["nunique", "min", "max"])
+    stable_ok = pairs_with_years(s["stable"], MIN_YEARS_TOP)
+    icrisat_ok = pairs_with_years(s["icrisat"], MIN_YEARS_TOP)
+    by_id = MATCHED_EVENTS.set_index("event_id")
+    rows = []
+    for (event_id, crop), (n, first, last) in span.iterrows():
+        e = by_id.loc[event_id]
+        if n < MIN_YEARS_TOP or first >= e.event_year or last < e.event_year or (e.stable_id, crop) not in stable_ok:
+            continue
+        districts = {d for d in DISTRICTS_OF_GROUP.get(e.stable_id, ()) if (d, crop) in icrisat_ok}
+        if districts:
+            rows.append((event_id, e.stable_id, crop, int(e.event_year), districts))
+    return rows
+
+
+area_sample = matched_sample("area")
+area_keys = {(event_id, crop) for event_id, _, crop, _, _ in area_sample}
+EVENT_RATIO_MATCHED = {}
+for variable in VARIABLES:
+    sample = [r for r in (area_sample if variable == "area" else matched_sample(variable)) if (r[0], r[2]) in area_keys]
+    used = {r[0] for r in sample}
+    events_used = MATCHED_EVENTS[MATCHED_EVENTS["event_id"].isin(used)]
+    pairs = {"name_matched": {(r[0], r[2]) for r in sample},
+             "stable": {(r[1], r[2]) for r in sample},
+             "icrisat": {(d, r[2]) for r in sample for d in r[4]}}
+    group_years = events_used.groupby("stable_id")["event_year"].apply(set).to_dict()
+    district_years = {}
+    for sid, years in group_years.items():
+        for d in DISTRICTS_OF_GROUP.get(sid, ()):
+            district_years.setdefault(d, set()).update(years)
+    event_years = {"name_matched": dict(zip(events_used["event_id"], events_used["event_year"].map(lambda y: {y}))),
+                   "stable": group_years, "icrisat": district_years}
+
+    # BEAST on the matched pairs of each record. The name-matched series are new; the stable and
+    # ICRISAT pairs are run again under new record names, and wherever section 2 ran the same
+    # series the posteriors must agree exactly (BEAST runs each series alone with a fixed seed).
+    for record, source in (("name_matched", "name_matched"), ("stable", "stable"), ("icrisat", "icrisat")):
+        posteriors = run_beast(variable, source, pairs[record])
+        if source in POSTERIORS[variable]:
+            both = posteriors.merge(POSTERIORS[variable][source], on=["unit", "crop", "year"])
+            assert len(both) and np.array_equal(both["posterior_x"].to_numpy(), both["posterior_y"].to_numpy()), \
+                f"{variable} {record}: posteriors differ from section 2's for the same series"
+        POSTERIORS[variable][f"matched_{record}"] = posteriors
+
+    result = {name: ratio_summary(variable, f"matched_{record}", pairs[record], event_years[record])
+              for name, record in (("name_matched", "name_matched"), ("stable_boundary", "stable"), ("icrisat", "icrisat"))}
+
+    # Paired interval: resample stable groups; each drawn group brings its events' name-matched series.
+    nm_counts = unit_counts(variable, "matched_name_matched", pairs["name_matched"], event_years["name_matched"])
+    st_counts = unit_counts(variable, "matched_stable", pairs["stable"], event_years["stable"])
+    events_of_group = events_used[events_used["event_id"].isin(nm_counts.index)].groupby("stable_id")["event_id"].apply(list).to_dict()
+
+    def over_stable(groups):
+        """Name-matched ratio over the stable groups' ratio for a resample of stable groups."""
+        nm = [event_id for g in groups for event_id in events_of_group.get(g, [])]
+        return event_ratio(nm_counts, nm) / event_ratio(st_counts, groups)
+
+    result["name_matched_over_stable"] = {"ratio": round(float(event_ratio(nm_counts) / event_ratio(st_counts)), 3),
+                                          "ci": bootstrap_interval(st_counts.index, lambda s: over_stable(list(s)))}
+    result["n_events"] = int(len(events_used))
+    result["n_crossing_events"] = int(events_used["stable_id"].isin(CROSSING_GROUPS).sum())
+    result["n_event_crop_pairs"] = len(sample)
+    EVENT_RATIO_MATCHED[variable] = result
+    print(variable, {k: (v["ratio"], v["ci"], v.get("n_units")) if isinstance(v, dict) else v for k, v in result.items()})
+# --- matched event ratio (end) ---
+
+# %% [markdown]
 # ## 3. The extension seam
 #
 # Two measures. The first is the event ratio with the seam as the event: the rate in 2017-2019
@@ -717,6 +892,332 @@ for variable in VARIABLES:
             **seam_step(variable, pairs),
         }
 print(json.dumps(SEAMS, indent=1))
+
+# %% [markdown]
+# ## 3b. The seam by district type
+#
+# Section 3 shows that the extension has more breakpoints at the seam than the control. This
+# section asks where. The extension fills each ICRISAT district from the 1997 stable groups through
+# fig06's area weights: a stable group sends the share of its values that matches the share of its
+# land lying in the district. Where whole stable groups fill a district, nothing is split, and a step
+# at the seam can only come from a difference between the two sources. Where a stable group is
+# split across districts by area, the split itself can make a step. Crop masks could fix the second
+# cause but not the first.
+#
+# **Types.** A stable group's contribution to a district is whole when at least `NEST_SHARE` of the
+# group lies in the district, and partial otherwise. A partial contribution that supplies less than
+# `SLIVER_SHARE` of the district's land is a sliver, from the two shapefiles not lining up exactly,
+# and does not count towards the type. Each district takes the first type that fits.
+# 1. Identical: one whole group, no partial groups, and the two polygons overlap by at least
+#    `IOU_SHARE` (intersection over union).
+# 2. Folds back exactly: two or more whole groups and no partial groups. The extension adds them up.
+# 3. Same name, changed shape: the whole group supplying most of the district carries the
+#    district's name and at least `CORE_SHARE` of its land, but partial groups supply the rest, or
+#    the polygons overlap by less than `IOU_SHARE`. Territory has moved between districts since 1966.
+# 4. Apportioned: every other district. At least one stable group is split into it by area.
+#
+# The type is decided by geometry. Names are checked too: in type 1 a name that differs from
+# ICRISAT's is listed so a renamed district can be read, and in type 3 the name is what separates a
+# district that kept its identity from one built out of pieces. Names are compared after lowercasing
+# and removing the word "district" and everything that is not a letter. A stable group's names are
+# the names of every district in it, from `name_history.csv` (1997), `baseline.csv` (1991) and the
+# modern shapefile. ICRISAT's names are the shapefile's name columns and alternates and the
+# statistics' `Dist Name`, split where they list two names.
+#
+# A second, continuous measure is the apportioned share: the share of a district's 2018-2021 crop
+# area, over every shared crop, that arrives through partial contributions (slivers included).
+#
+# **Measures.** For each type, the extension's and the control's enhancement factors at the seam
+# (the event ratio of section 3, with the seam as every district's event), their intervals from
+# resampling the type's districts, and the size of the step (`seam_step`). Then the same per
+# district for the maps, per state, and a test of whether neighbouring districts have similar
+# enhancement factors (Moran's I).
+#
+# **Per-district values are noisy.** A district has a median of about 17 series, so about 50 data
+# points in the three seam years and a handful of breakpoints. Each district's two rates are
+# therefore pulled towards the record's national rate: `PRIOR_POINTS` data points at the national
+# rate are added to the district's own, and with the default (the median district's data points) a
+# typical district moves halfway. The raw counts are kept in the output as well.
+
+# %%
+def finite(value, digits=3):
+    """A number rounded for the JSON, or None when it is NaN or infinite."""
+    value = float(value)
+    return round(value, digits) if np.isfinite(value) else None
+
+
+def name_key(name):
+    """A district name reduced for comparison: lowercase, no 'district', letters only."""
+    return re.sub(r"[^a-z]", "", str(name).lower().replace("district", ""))
+
+
+# Each district's land area in the equal-area projection, and the share of that land each stable
+# group supplies. `shares` (overlay section) holds the share of each stable group lying in each
+# district; `district_share` is the same pieces divided by the district's area instead.
+icrisat_eq = icrisat_geometry.to_crs(EQUAL_AREA_CRS).dissolve("unit")
+district_area = icrisat_eq.area
+group_area = stable_eq.groupby("stable_id")["group_area"].sum()
+piece_area = pieces.groupby(["stable_id", "unit"])["piece_area"].sum()
+contributions = pd.DataFrame({"group_share": shares, "piece_area": piece_area}).reset_index()
+contributions["district_share"] = contributions["piece_area"] / contributions["unit"].map(district_area)
+contributions["group_area"] = contributions["stable_id"].map(group_area)
+
+# Check against fig06: the share of each stable group inside ICRISAT's coverage must equal the
+# coverage fig06 computed for the extension (fig06 leaves it empty for groups outside coverage).
+fig06_coverage = pd.read_csv(FIG06 / "overlay_coverage_stable.csv", index_col=0)["coverage"].dropna()
+assert np.allclose(coverage.reindex(fig06_coverage.index), fig06_coverage, atol=1e-6), \
+    "the overlay differs from fig06's"
+
+# Every stable group's 2018-2021 area over the shared crops: the weights for the apportioned share.
+group_crop_area = within(stable_series("area", True), SEAM_YEAR, EXTENSION_END)
+group_crop_area = group_crop_area[group_crop_area["crop"].isin(SHARED_CROPS)].groupby("unit")["value"].sum()
+
+# Names. ICRISAT's from its shapefile and its statistics; StableBound-India's from the three tables
+# that name the unit whose id is the stable group's id.
+icrisat_attributes = gpd.read_file(require("icrisat_shapefile", ROOT, LAYOUT), ignore_geometry=True)
+ICRISAT_NAMES = {}
+for row in icrisat_attributes.itertuples(index=False):
+    names = {row.NAME_2, row.Dist_Name, row.JNAME_2, row.Name_12, row.VARNAME_2}
+    ICRISAT_NAMES.setdefault(int(row.Code), set()).update(names)
+district_meta = icrisat_wide[["Dist Code", "Dist Name", "State Name"]].drop_duplicates("Dist Code")
+for unit, name in district_meta[["Dist Code", "Dist Name"]].itertuples(index=False):
+    ICRISAT_NAMES.setdefault(int(unit), set()).add(name)
+# Alternates and paired names ("Khargone / West Nimar") are separated by |, comma or slash.
+ICRISAT_NAMES = {unit: {name_key(part) for n in names if isinstance(n, str) for part in re.split(r"[|,/]", n)} - {""}
+                 for unit, names in ICRISAT_NAMES.items()}
+STATE_OF = dict(zip(district_meta["Dist Code"].astype(int), district_meta["State Name"]))
+DISTRICT_NAME = dict(zip(district_meta["Dist Code"].astype(int), district_meta["Dist Name"]))
+
+name_history = pd.read_csv(STABLE_DIR / "name_history.csv")
+baseline = pd.read_csv(REPO / "out" / "05_model_inputs" / "baseline.csv")
+modern = gpd.read_file(require("modern_shapefile", ROOT, LAYOUT), ignore_geometry=True)
+# A stable group carries the names of every district in it: each district's names are added to
+# the group that `remap` assigns it to (a group's own id maps to itself).
+GROUP_NAMES = {}
+for unit_id, name in pd.concat([
+        name_history.loc[name_history["year"] == 1997, ["unit_id", "name"]],
+        baseline[["unit_id", "name"]], baseline[["unit_id", "Alias"]].rename(columns={"Alias": "name"}),
+        modern[["unit_id", "name"]]]).dropna().itertuples(index=False):
+    GROUP_NAMES.setdefault(remap.get(unit_id, unit_id), set()).add(name_key(name))
+
+
+def type_districts(sliver_share):
+    """One row per ICRISAT district with its type and the facts behind it.
+
+    sliver_share is the share of a district's land below which a partial contribution is a sliver.
+    """
+    c = contributions.assign(kind=np.select(
+        [contributions["group_share"] >= NEST_SHARE, contributions["district_share"] >= sliver_share],
+        ["whole", "partial"], "sliver"))
+    rows = []
+    for unit, g in c.groupby("unit"):
+        whole, partial = g[g["kind"] == "whole"], g[g["kind"] == "partial"]
+        # The core group is the whole group supplying the largest share of the district.
+        core = whole.loc[whole["district_share"].idxmax()] if len(whole) else None
+        iou = (core["piece_area"] / (district_area[unit] + core["group_area"] - core["piece_area"])
+               if core is not None else np.nan)
+        name_match = core is not None and bool(GROUP_NAMES.get(core["stable_id"], set()) & ICRISAT_NAMES.get(unit, set()))
+        if len(whole) == 1 and len(partial) == 0 and iou >= IOU_SHARE:
+            district_type = "identical"
+        elif len(whole) >= 2 and len(partial) == 0:
+            district_type = "folds_back"
+        elif name_match and core["district_share"] >= CORE_SHARE:
+            district_type = "same_name_changed_shape"
+        else:
+            district_type = "apportioned"
+        # The share of the district's 2018-2021 crop area that arrives through partial contributions.
+        value = g["stable_id"].map(group_crop_area).fillna(0) * g["group_share"]
+        total = value.sum()
+        rows.append({"unit": int(unit), "district": DISTRICT_NAME.get(unit), "state": STATE_OF.get(unit),
+                     "type": district_type, "n_whole": len(whole), "n_partial": len(partial),
+                     "n_sliver": int((g["kind"] == "sliver").sum()), "iou": finite(iou),
+                     "name_match": bool(name_match), "core_group": None if core is None else core["stable_id"],
+                     "apportioned_share": finite(value[g["kind"] != "whole"].sum() / total) if total else None})
+    return pd.DataFrame(rows)
+
+
+TYPES = ["identical", "folds_back", "same_name_changed_shape", "apportioned"]
+district_types = type_districts(SLIVER_SHARE)
+TYPE_OF = dict(zip(district_types["unit"], district_types["type"]))
+assert len(district_types) == district_area.size, "every ICRISAT district with a polygon must have a type"
+
+# The count table: districts, stable groups and crop area by type. The crop area is ICRISAT's own
+# area over every shared crop and 1998-2017.
+icrisat_crop_area = SERIES["area"]["icrisat"].groupby("unit")["value"].sum()
+whole_groups = contributions[contributions["group_share"] >= NEST_SHARE].groupby("unit")["stable_id"].apply(set)
+area_pairs = all_crop_pairs("area")
+TYPE_COUNTS = {}
+for district_type in TYPES:
+    units = set(district_types.loc[district_types["type"] == district_type, "unit"])
+    TYPE_COUNTS[district_type] = {
+        "n_districts": len(units),
+        "n_whole_stable_groups": len(set().union(*(whole_groups.get(u, set()) for u in units))),
+        "n_series_all_crops": sum(1 for u, _ in area_pairs if u in units),
+        "share_of_crop_area": finite(icrisat_crop_area.reindex(sorted(units)).sum() / icrisat_crop_area.sum())}
+SLIVER_COUNTS = {str(s): type_districts(s)["type"].value_counts().reindex(TYPES, fill_value=0).to_dict()
+                 for s in SLIVER_SENSITIVITY}
+identical = district_types[district_types["type"] == "identical"]
+NAME_CHECK = {"n_identical": len(identical), "n_name_match": int(identical["name_match"].sum()),
+              "mismatches": identical.loc[~identical["name_match"], ["unit", "district", "state", "core_group"]]
+                                     .to_dict("records")}
+print(pd.DataFrame(TYPE_COUNTS).T.to_string())
+print("type counts at other sliver shares:", SLIVER_COUNTS)
+print(f"identical districts whose names agree: {NAME_CHECK['n_name_match']} of {NAME_CHECK['n_identical']}")
+for row in NAME_CHECK["mismatches"]:
+    print(f"  {row['unit']:4d} {row['district']} ({row['state']}): stable group {row['core_group']}, "
+          f"names {sorted(GROUP_NAMES.get(row['core_group'], set()))}")
+n_odd = int(((district_types["type"] == "apportioned") & (district_types["n_partial"] == 0)).sum())
+print(f"apportioned districts with no partial group (whole groups that cover the district poorly): {n_odd}")
+
+# Bins of apportioned share. Slivers count as partial, so almost no district has a share of zero;
+# under 2% is the level of slivers alone.
+APPORTIONED_BINS = {"under_2pct": (0, 0.02), "2_to_10pct": (0.02, 0.1), "10_to_50pct": (0.1, 0.5),
+                    "50pct_and_up": (0.5, 1.01)}
+SHARE_OF = dict(zip(district_types["unit"], district_types["apportioned_share"]))
+
+
+def bin_of(share):
+    """The apportioned-share bin a district falls in."""
+    share = share or 0
+    return next(name for name, (lo, hi) in APPORTIONED_BINS.items() if lo <= share <= hi)
+
+
+# %%
+def seam_summary(variable, pairs):
+    """Enhancement factors at the seam for the extension and the control on the given pairs.
+
+    Mirrors section 3: the seam is every district's one event, intervals come from resampling the
+    districts, and the step size comes from `seam_step`. Returns None when there are no pairs.
+    """
+    if not pairs:
+        return None
+    seam_years = {unit: {SEAM_YEAR} for unit, _ in pairs}
+    extension = unit_counts(variable, "extension", pairs, seam_years)
+    control = unit_counts(variable, "control", pairs, seam_years)
+    units = extension.index.union(control.index)
+    return {"n_districts": len(units),
+            "extension": {"ratio": finite(event_ratio(extension)),
+                          "ci": bootstrap_interval(units, lambda s: event_ratio(extension, s))},
+            "control": {"ratio": finite(event_ratio(control)),
+                        "ci": bootstrap_interval(units, lambda s: event_ratio(control, s))},
+            "difference_ci": bootstrap_interval(units, lambda s: event_ratio(extension, s) - event_ratio(control, s)),
+            **seam_step(variable, pairs)}
+
+
+def district_seam(variable, pairs):
+    """Per-district seam counts and enhancement factors, raw and pulled towards the national value.
+
+    For each record, a district's rate in the seam window and its rate in the other years each get
+    PRIOR_POINTS extra data points at the record's national rate (the median district's data points
+    when PRIOR_POINTS is None). The enhancement factor is the ratio of the two. Districts with fewer
+    than MIN_PAIRS_MAP series get counts but no factor.
+    """
+    seam_years = {unit: {SEAM_YEAR} for unit, _ in pairs}
+    n_series = pd.Series([u for u, _ in pairs]).value_counts()
+    records = {}
+    for record in ("extension", "control"):
+        c = unit_counts(variable, record, pairs, seam_years)
+        national_event = c["flagged_event"].sum() / c["n_event"].sum()
+        national_background = c["flagged_background"].sum() / c["n_background"].sum()
+        prior_event = PRIOR_POINTS or float(c["n_event"].median())
+        prior_background = PRIOR_POINTS or float(c["n_background"].median())
+        c["ratio_raw"] = (c["flagged_event"] / c["n_event"]) / (c["flagged_background"] / c["n_background"])
+        c["ratio_shrunk"] = (((c["flagged_event"] + prior_event * national_event) / (c["n_event"] + prior_event))
+                             / ((c["flagged_background"] + prior_background * national_background)
+                                / (c["n_background"] + prior_background)))
+        records[record] = c
+    rows = []
+    # Districts with posteriors in both records (every pair has at least MIN_YEARS_TOP years).
+    for unit in sorted(set(n_series.index) & set(records["extension"].index) & set(records["control"].index)):
+        row = {"unit": int(unit), "type": TYPE_OF.get(unit), "state": STATE_OF.get(unit),
+               "apportioned_share": SHARE_OF.get(unit), "n_series": int(n_series[unit])}
+        for record, c in records.items():
+            r = c.loc[unit]
+            mapped = n_series[unit] >= MIN_PAIRS_MAP
+            row[record] = {"flagged_event": int(r["flagged_event"]), "n_event": int(r["n_event"]),
+                           "flagged_background": int(r["flagged_background"]),
+                           "n_background": int(r["n_background"]),
+                           "ratio_raw": finite(r["ratio_raw"]) if mapped else None,
+                           "ratio_shrunk": finite(r["ratio_shrunk"]) if mapped else None}
+        rows.append(row)
+    return rows
+
+
+# Neighbours for Moran's I: districts whose polygons, grown by TOUCH_TOLERANCE, intersect.
+grown = icrisat_eq.reset_index()[["unit", "geometry"]]
+touching = gpd.sjoin(grown.assign(geometry=grown.buffer(TOUCH_TOLERANCE)), grown, predicate="intersects")
+NEIGHBOURS = (touching[touching["unit_left"] != touching["unit_right"]]
+              .groupby("unit_left")["unit_right"].apply(set).to_dict())
+
+
+def morans_i(values):
+    """Moran's I of a district value with row-standardised neighbour weights, and its p-value.
+
+    values maps district code to a finite number. Districts with no neighbour that has a value are
+    left out. The p-value is the share of N_PERMUTATIONS random reassignments of the values to
+    districts whose I is at least the observed one (one-sided: clustering of similar values).
+    """
+    values = pd.Series(values).dropna()
+    units = [u for u in values.index if NEIGHBOURS.get(u, set()) & set(values.index)]
+    index = {u: i for i, u in enumerate(units)}
+    weights = np.zeros((len(units), len(units)))
+    for u in units:
+        for v in NEIGHBOURS[u]:
+            if v in index:
+                weights[index[u], index[v]] = 1.0
+    weights /= weights.sum(axis=1, keepdims=True)
+    z = values.loc[units].to_numpy() - values.loc[units].mean()
+    statistic = lambda x: (x @ weights @ x) / (x @ x)     # with row-standardised weights, n / S0 = 1
+    # macOS's Accelerate BLAS raises spurious divide and overflow warnings in matmul; its result
+    # was checked against an explicit loop (equal to 1e-15), so the warnings are silenced here.
+    with np.errstate(all="ignore"):
+        observed = statistic(z)
+        rng = np.random.default_rng(BOOT_SEED)
+        shuffled = np.array([statistic(rng.permutation(z)) for _ in range(N_PERMUTATIONS)])
+    return {"morans_i": finite(observed), "p_value": finite((np.sum(shuffled >= observed) + 1) / (N_PERMUTATIONS + 1), 4),
+            "expected_without_clustering": finite(-1 / (len(units) - 1), 4), "n_districts": len(units)}
+
+
+SEAM_BY_TYPE, SEAM_BY_SHARE, SEAM_BY_DISTRICT, SEAM_BY_STATE, SEAM_CLUSTERING = {}, {}, {}, {}, {}
+for variable in VARIABLES:
+    crop_sets = {"top3": pairs_for(variable, "top3", "frame"), "all_crops": all_crop_pairs(variable)}
+    SEAM_BY_TYPE[variable] = {
+        name: {"all_types": seam_summary(variable, pairs),
+               **{t: seam_summary(variable, {p for p in pairs if TYPE_OF.get(p[0]) == t}) for t in TYPES}}
+        for name, pairs in crop_sets.items()}
+    all_pairs = crop_sets["all_crops"]
+    SEAM_BY_SHARE[variable] = {b: seam_summary(variable, {p for p in all_pairs if bin_of(SHARE_OF.get(p[0])) == b})
+                               for b in APPORTIONED_BINS}
+    SEAM_BY_DISTRICT[variable] = district_seam(variable, all_pairs)
+    districts_per_state = pd.Series({u: STATE_OF.get(u) for u, _ in all_pairs}).value_counts()
+    SEAM_BY_STATE[variable] = {
+        state: seam_summary(variable, {p for p in all_pairs if STATE_OF.get(p[0]) == state})
+        for state, n in sorted(districts_per_state.items()) if n >= MIN_STATE_DISTRICTS}
+    log_factor = {record: {d["unit"]: np.log(d[record]["ratio_shrunk"]) for d in SEAM_BY_DISTRICT[variable]
+                           if d[record]["ratio_shrunk"]} for record in ("extension", "control")}
+    SEAM_CLUSTERING[variable] = {
+        "extension": morans_i(log_factor["extension"]), "control": morans_i(log_factor["control"]),
+        "extension_over_control": morans_i({u: log_factor["extension"][u] - log_factor["control"][u]
+                                            for u in log_factor["extension"] if u in log_factor["control"]})}
+
+    print(f"\n{variable}: enhancement factor at the seam by district type")
+    for name in crop_sets:
+        table = {t: {"districts": s["n_districts"], "extension": s["extension"]["ratio"],
+                     "control": s["control"]["ratio"], "difference_ci": s["difference_ci"],
+                     "median_step_pct": s["median_step_pct"], "steps_over_10pct": s["share_steps_over_10pct"]}
+                 for t, s in SEAM_BY_TYPE[variable][name].items() if s}
+        print(f"  {name}\n" + pd.DataFrame(table).T.to_string())
+    print("  by apportioned share (all crops)\n" + pd.DataFrame(
+        {b: {"districts": s["n_districts"], "extension": s["extension"]["ratio"], "control": s["control"]["ratio"]}
+         for b, s in SEAM_BY_SHARE[variable].items() if s}).T.to_string())
+    print("  Moran's I of log enhancement factor:", SEAM_CLUSTERING[variable])
+
+DISTRICT_TYPES = {"settings": {"sliver_share": SLIVER_SHARE, "iou_share": IOU_SHARE, "core_share": CORE_SHARE,
+                               "nest_share": NEST_SHARE, "prior_points": PRIOR_POINTS,
+                               "min_pairs_map": MIN_PAIRS_MAP, "touch_tolerance_m": TOUCH_TOLERANCE,
+                               "n_permutations": N_PERMUTATIONS, "apportioned_bins": APPORTIONED_BINS},
+                  "counts": TYPE_COUNTS, "counts_by_sliver_share": SLIVER_COUNTS, "name_check": NAME_CHECK,
+                  "districts": district_types.to_dict("records")}
 
 # %% [markdown]
 # ## 4. Production for fig09's adaptive polygons
@@ -827,7 +1328,13 @@ numbers = {
                 "n_crossing_groups": len(CROSSING_GROUPS)},
     "overlay_check": OVERLAY_CHECK,
     "adaptive": ADAPTIVE,
-    **{variable: {"rates": RATES[variable], "event_ratio": EVENT_RATIOS[variable], "seam": SEAMS[variable]}
+    "district_types": DISTRICT_TYPES,
+    **{variable: {"rates": RATES[variable], "event_ratio": EVENT_RATIOS[variable],
+                  "event_ratio_matched": EVENT_RATIO_MATCHED[variable],   # section 2b, 2026-11-22
+                  "seam": SEAMS[variable],
+                  "seam_by_type": SEAM_BY_TYPE[variable], "seam_by_apportioned_share": SEAM_BY_SHARE[variable],
+                  "seam_by_district": SEAM_BY_DISTRICT[variable], "seam_by_state": SEAM_BY_STATE[variable],
+                  "seam_clustering": SEAM_CLUSTERING[variable]}
        for variable in VARIABLES},
 }
 OUT_DIR.mkdir(parents=True, exist_ok=True)

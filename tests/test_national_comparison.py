@@ -3,7 +3,7 @@
 The notebook is linear and loads the two reference files, so these tests check
 two things: the two year sums on a toy long form, written here the way the
 notebook writes them (a change to the convention must change this file too), and
-the OUTPUTS the table figure and the paper-stats script read, when they exist
+the OUTPUTS the paper-stats script reads, when they exist
 (`make paper-stats` writes them; the tests skip otherwise).
 """
 
@@ -17,20 +17,27 @@ REPO = Path(__file__).resolve().parents[1]
 XV = REPO / "out" / "cross_validation"
 TABLE_CSV, TABLE_JSON = XV / "national_comparison.csv", XV / "national_comparison.json"
 
-#: The columns figures/fig10_national_table.py reads (its COLUMNS, letters and row logic).
-FIG10_COLUMNS = [
+#: The columns the tests below read: every number, mark and group of a crop's row.
+#: (Stage B, 2026-11-22: the fitted label test's faostat_dagger/faostat_shift_helps, the
+#: district r read from fig06 and the ICRISAT letters d/e left the notebook; the hand-set
+#: FAOSTAT_SWITCH gives faostat_switch_year and faostat_r_corrected. fig10, which drew the
+#: combined table, is retired to archive/.)
+TABLE_COLUMNS = [
     "crop", "name", "group", "area_share_pct",
-    "icrisat_area_offset_pct", "icrisat_prod_offset_pct", "icrisat_r", "icrisat_r_area", "icrisat_r_letter",
-    "icrisat_district_r", "icrisat_district_r_area", "icrisat_district_r_prod", "icrisat_prod_letter",
-    "faostat_area_offset_pct", "faostat_prod_offset_pct", "faostat_r", "faostat_r_area", "faostat_r_letter",
-    "faostat_shift_helps", "faostat_area_letter", "faostat_prod_letter", "faostat_next_label_join",
+    "icrisat_area_offset_pct", "icrisat_prod_offset_pct", "icrisat_r", "icrisat_r_area",
+    "faostat_n_years", "faostat_area_offset_pct", "faostat_prod_offset_pct", "faostat_r", "faostat_r_area",
+    "faostat_switch_year", "faostat_r_corrected", "faostat_r_area_corrected",
+    "faostat_area_letter", "faostat_prod_letter", "faostat_r_letter", "faostat_next_label_join",
     "excluded_years",
 ]
-#: The columns pipeline/07_paper_stats.py reads.
-STATS_COLUMNS = ["faostat_area_offset_pct_late", "icrisat_prod_offset_pct", "icrisat_district_r"]
-STATS_KEYS = ["label_test", "fao_shift_helps", "millet_sum_vs_faostat_pct", "sugarcane_gur", "groups",
+#: The columns pipeline/07_paper_stats.py reads (its reads of icrisat_district_r sit behind
+#: `if district:`, which the Stage B JSON no longer triggers).
+STATS_COLUMNS = ["name", "faostat_n_years", "faostat_area_offset_pct_late", "icrisat_prod_offset_pct", "icrisat_r"]
+#: The JSON keys 07_paper_stats.py reads (label_test, fao_shift_helps and district_r are
+#: read with .get and a default, and are no longer written).
+STATS_KEYS = ["millet_sum_vs_faostat_pct", "sugarcane_gur", "groups",
               "area_share_pct", "agree_pct", "validated_area_share_pct", "n_unvalidated", "unvalidated",
-              "faostat_next_label_names", "district_r", "excluded_years", "suspected_defects"]
+              "faostat_next_label_names", "excluded_years", "suspected_defects", "faostat_switch"]
 
 
 # --- the year sums --------------------------------------------------------------------
@@ -100,8 +107,8 @@ def summary():
     return json.loads(TABLE_JSON.read_text())
 
 
-def test_csv_has_the_columns_the_table_figure_and_paper_stats_read(table, summary):
-    missing = [c for c in FIG10_COLUMNS + STATS_COLUMNS if c not in table.columns]
+def test_csv_has_the_columns_the_tests_and_paper_stats_read(table, summary):
+    missing = [c for c in TABLE_COLUMNS + STATS_COLUMNS if c not in table.columns]
     assert not missing, f"national_comparison.csv lacks {missing}"
     assert not [k for k in STATS_KEYS if k not in summary], "national_comparison.json lacks keys paper-stats reads"
 
@@ -132,14 +139,16 @@ def test_rows_are_in_group_order_then_by_area(table, summary):
         assert block["area_share_pct"].is_monotonic_decreasing, "a group is not sorted by area share"
 
 
-def test_dagger_and_star_are_the_one_label_test_finding(table):
-    with_fao = table[table["faostat_n_years"] > 0]
-    assert (with_fao["faostat_dagger"] == with_fao["faostat_shift_helps"]).all()
-    found = with_fao[with_fao["faostat_dagger"]]
-    assert found["faostat_label"].str.match(r"^(throughout|from \d{4})$").all()
-    assert found["faostat_change_year"].notna().all()
-    rest = with_fao[~with_fao["faostat_dagger"]]
-    assert rest["faostat_change_year"].isna().all() and rest["faostat_label"].fillna("").eq("").all()
+def test_switch_year_is_the_hand_set_table(table, summary):
+    # faostat_switch_year is filled exactly for the crops in FAOSTAT_SWITCH (the JSON's copy), with
+    # its "from" year; the corrected r exists only there. Vacuous while the table is empty.
+    switch = {crop: int(entry["from"]) for crop, entry in summary["faostat_switch"].items()}
+    rows = table.set_index("crop")
+    assert set(rows.index[rows["faostat_switch_year"].notna()]) == set(switch)
+    for crop, year in switch.items():
+        assert int(rows.loc[crop, "faostat_switch_year"]) == year
+    rest = rows[rows["faostat_switch_year"].isna()]
+    assert rest["faostat_r_corrected"].isna().all() and rest["faostat_r_area_corrected"].isna().all()
 
 
 def test_excluded_years_follow_the_suspected_defect_flags(table, summary):
@@ -168,20 +177,11 @@ def test_letters_sit_where_the_caption_says(table):
     assert letters.loc["coconut", "faostat_prod_letter"] == "b"
     assert letters.loc["bajra", "faostat_area_letter"] == "c" and letters.loc["bajra", "faostat_prod_letter"] == "c"
     assert letters.loc["bajra", "faostat_r_letter"] == "c"
-    assert letters.loc["sugarcane", "icrisat_prod_letter"] == "d" and letters.loc["sugarcane", "icrisat_r_letter"] == "d"
-    for crop in ("potato", "onion"):                  # ICRISAT publishes no production: a dash with letter e
-        assert letters.loc[crop, "icrisat_prod_letter"] == "e" and pd.isna(letters.loc[crop, "icrisat_prod_offset_pct"])
-        assert letters.loc[crop, "icrisat_r_letter"] == "e" and pd.isna(letters.loc[crop, "icrisat_r"])
-        assert pd.isna(letters.loc[crop, "icrisat_district_r"]) and pd.notna(letters.loc[crop, "icrisat_district_r_area"])
+    assert letters.loc["cottonlint", "faostat_prod_letter"] == "d"   # lint to seed cotton at FAO's 33% (Stage B)
+    # Every other FAOSTAT cell carries no letter (the table has no ICRISAT letters since Stage B).
+    marked = {("rice", "prod"), ("coconut", "prod"), ("bajra", "area"), ("bajra", "prod"), ("bajra", "r"), ("cottonlint", "prod")}
+    for crop, r in letters.iterrows():
+        for measure in ("area", "prod", "r"):
+            if (crop, measure) not in marked:
+                assert pd.isna(r[f"faostat_{measure}_letter"]) or r[f"faostat_{measure}_letter"] == "", (crop, measure)
 
-
-def test_shift_helps_means_the_composed_series_fits_better(table):
-    starred = table[table["faostat_shift_helps"]]
-    assert (starred["faostat_r_shifted"] > starred["faostat_r"]).all()
-    assert (starred["faostat_r_shifted"] >= 0.5).all()
-    assert (starred["faostat_reduction_ci_lo"] > 0).all()
-    assert (starred["faostat_n_changes_after"] >= 4).all()
-    # The finding the author checked by eye: pigeon pea throughout, maize and pearl millet from the early 2010s.
-    labels = starred.set_index("crop")["faostat_label"]
-    assert labels.get("arhartur") == "throughout"
-    assert labels.get("maize", "").startswith("from 20") and labels.get("bajra", "").startswith("from 20")

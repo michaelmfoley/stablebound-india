@@ -98,16 +98,13 @@ read ICRISAT, FAOSTAT or the BEAST posteriors (`fig06`, `fig08`,
 `breakpoint_attribution`, and the three cross-validation notebooks). They fail
 with an error naming the environment variable to set, not a stack trace.
 
-The national comparison (this record's national totals against ICRISAT and
-FAOSTAT) is one notebook, `analysis/national_comparison.py`. It writes
-`out/cross_validation/national_comparison.{csv,json}`, the three LaTeX table
-bodies and the Supplement's FAOSTAT grids; `figures/fig10_national_table.py`
-draws the table from that CSV, so run `make paper-stats` (or `make notebooks`,
-which runs the analysis notebooks first) before it. The table's district-level
-column (the mean over ICRISAT's districts of the year-to-year correlation of
-yield) is computed by `figures/fig06_icrisat_comparison.py`, so that notebook
-must have run first; the comparison notebook stops with a message if its
-`district_change_r_by_crop.csv` is missing.
+The comparison with the two references is two notebooks (since 2026-11-22).
+`analysis/national_comparison.py` compares this record's national totals with
+FAOSTAT: it writes `out/cross_validation/national_comparison.{csv,json}`, the
+FAOSTAT table body `out/faostat_table.tex` and the appendix grids, which overlay
+ICRISAT and FAOSTAT; `make paper-stats` runs it. `analysis/icrisat_comparison.py`
+compares with ICRISAT district by district, on ICRISAT's 1966 districts, and
+writes `out/icrisat_table.tex`.
 
 **Turning lines on and off.** Every notebook declares its drawn series once, in
 its "Parameters you may want to change" cell, as a `LINES` dict of
@@ -371,12 +368,6 @@ make figures-check   # widths/dpi test + out/figures/_contact_sheet.png at print
 
 Without the font step the figures render in Helvetica or DejaVu Sans and
 `save_figure` says so; the layout is otherwise identical.
-
-The national comparison table is also a figure: `figures/fig10_national_table.py`
-draws `NationalComparisonTable.{png,pdf}` from the output of `make paper-stats`
-(`analysis/national_comparison.py`), one row per crop
-coloured by agreement with ICRISAT and FAOSTAT. Labels, colours and columns are
-its parameters; the numbers are never typed.
 
 The stable boundary itself is drawn by `figures/fig11_stable_boundary_map.py`
 (`StableBoundaryMap.{png,pdf}`): one map of the present-day districts at the reference
