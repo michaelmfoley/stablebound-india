@@ -311,8 +311,32 @@ def plot_case_study(case, naive_ts, stable_ts):
         pc.panel_label(ax, chr(97 + i))
     return fig
 
+# --- ported from the Jupyter twin (2026-12-10) --- Michael's section, written in the .ipynb on
+# 2026-11-18 and never saved back to this file; it prints the shifts the manuscript types by hand
+# (Sect. 2.1: area -48%, production -46% at the 2006 split; yield drift 9% by 2022). The twin's
+# scratch cell `test = np.array([1,2,3,4,5]); test[:-1]` was not ported. Section numbers 5-7 follow the twin.
 # %% [markdown]
-# ## 5. Detrended variance
+# ## 5. How much do the area, production, and yield for Amritsar shift?
+# Calculates the drop in production and area, as well as the final yield drift between name-matched Amritsar and StableBound-India Amritsar.
+
+# %%
+def calculate_diffs(case, naive_ts, stable_ts):
+    """Year-on-year % change in the name-matched series and the yield gap
+    between the two series, keyed by year."""
+    merged = pd.merge(naive_ts, stable_ts, on='year', suffixes=('_naive', '_stable'))
+    return pd.DataFrame({
+        'year': merged['year'],
+        # pct_change = change into this year from the previous one,
+        'naive_area_change': merged['area_naive'].pct_change(fill_method=None) * 100,
+        'naive_production_change': merged['production_naive'].pct_change(fill_method=None) * 100,
+
+        #look at the yield difference between the two series, expressed as a percentage of the naive yield
+        'final_yield_diff': (merged['yield_naive'] - merged['yield_stable']) / merged['yield_naive'] * 100,
+    })
+# --- end ported section ---
+
+# %% [markdown]
+# ## 6. Detrended variance
 #
 # The quantity behind the manuscript's inflation percentages.
 
@@ -343,7 +367,7 @@ def detrended_variance(series, col, log=True):
     return np.var(residuals, ddof=1), np.std(residuals, ddof=1)
 
 # %% [markdown]
-# ## 6. Run
+# ## 7. Run
 
 # %%
 def main():
@@ -401,6 +425,12 @@ def main():
             'split_years': case['data_drop_years'],
             'metrics': case_numbers,
         }
+        # --- ported from the Jupyter twin (2026-12-10) --- the shifts the manuscript quotes
+        diffs = calculate_diffs(case, naive_ts, stable_ts)
+        split_year = case['data_drop_years'][0]          # 2006, from the case definition
+        picked = diffs[diffs['year'].isin([split_year, diffs['year'].max()])]
+        print(picked.to_string(index=False, float_format="{:,.2f}".format))
+        # --- end ported section ---
 
         fig = plot_case_study(case, naive_ts, stable_ts)
         fname = f"part1_case_study_{case['name'].lower()}"
