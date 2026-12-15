@@ -235,7 +235,8 @@ ICRISAT = {v: within(R.icrisat_series(icrisat_wide, v, PREFIX_TO_CROP), *OVERLAP
 # (R.IcrisatRule, built here once); the names bound below are the ones this notebook used before the move.
 icrisat_attributes = gpd.read_file(icrisat_shp_path, ignore_geometry=True)
 RULE = R.IcrisatRule(icrisat_wide, icrisat_attributes, icrisat_doc_path, icrisat_geo, modern_geo, lineage,
-                     snapshots, unit_stats["unit_id"].unique())
+                     snapshots, unit_stats["unit_id"].unique(),
+                     own_weighting=True)   # this notebook's results were built with the land-share step (off by default since 2026-12-15)
 parent_table, BASE_CODES, MULTI_PARENT, to_base = RULE.parent_table, RULE.base_codes, RULE.multi_parent, RULE.to_base
 ICRISAT_TABLE = RULE.table_summary
 # --- shared ICRISAT rule (end) ---

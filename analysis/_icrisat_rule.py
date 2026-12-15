@@ -19,8 +19,13 @@ the same procedure, in this order:
 2. Otherwise, a district whose name is in Appendix 3 goes back by ICRISAT's percentages.
 3. Otherwise, a district lying at least `NEST_SHARE` inside one 1966 district goes to it whole
    (ICRISAT's single-parent case, placed by geometry).
-4. Otherwise our own weighting: land share, slivers under `SLIVER_SHARE` dropped and the rest
-   renormalized.
+4. Otherwise the district is left out (route "outside"). ICRISAT's documentation has no step
+   for it. Until 2026-12-15 such a district was apportioned by our own weighting (land share,
+   slivers under `SLIVER_SHARE` dropped, the rest renormalized); that is now opt-in
+   (`own_weighting=True`, used only by extension_apportioning.py). In the 1998-2017 comparison
+   window it reached only Puducherry and Daman, which ICRISAT's 20 states do not include, so
+   it added their crops to ICRISAT's South Arcot / Cuddalore and Valsad. The other eight
+   districts it reached were formed in 2020-22 and have no data before 2022.
 A name counts only when the ICRISAT district it names overlaps the district's polygon, which
 settles names used in two states (Bilaspur, Hamirpur). A district with less than
 `COVERAGE_SHARE` of its polygon in ICRISAT's districts is outside ICRISAT's 20 states.
@@ -165,10 +170,13 @@ class IcrisatRule:
     Attributes (the former notebook globals): `parent_table`, `base_codes`, `multi_parent`,
     `table_summary`; `units_geo`, `icrisat_eq`, `unit_land_share`; `unit_names`, `base_by_name`,
     `new_by_name`; `route`, `weights` (as applied), `own_weighted`; `published_weights`, `held_out`.
+
+    `own_weighting` (default False): apportion a district that no step of ICRISAT's procedure
+    places by its land shares (step 4 of the module docstring) instead of leaving it out.
     """
 
     def __init__(self, icrisat_wide, icrisat_attributes, doc_path, icrisat_geo, modern_geo, lineage,
-                 snapshots, unit_ids):
+                 snapshots, unit_ids, own_weighting=False):
         # --- 1. ICRISAT's parent table ---------------------------------------------------------
         # Checks: every district's percentages add up to 100, every parent code is a 1966 district
         # or a district in the table, and two rows read as printed (Prakasam 46/38/16, Baksa
@@ -253,9 +261,11 @@ class IcrisatRule:
                 self.weights[unit], self.route[unit] = self.to_base(new_hits.pop()), "icrisat_table"
             elif shares.max() >= NEST_SHARE:                      # no name: placed whole by geometry (single parent)
                 self.weights[unit], self.route[unit] = {int(shares.idxmax()): 1.0}, "geometry_whole"
-            else:                                                 # no name and no clear parent: our own weighting
+            elif own_weighting:                                   # no name and no clear parent: our own weighting (opt-in)
                 self.weights[unit], self.route[unit] = land_weights(shares), "own_weighting"
                 self.own_weighted.add(unit)
+            else:                                                 # no name and no clear parent: no ICRISAT step applies
+                self.route[unit] = "outside"
 
         # --- 3b. The rule as published: the printed rows only ----------------------------------
         # Check: with AS_APPLIED, every district routed by the table reaches exactly one row, and
@@ -275,8 +285,10 @@ class IcrisatRule:
                 self.published_weights[unit] = self.to_base(next(iter(hits)))
             elif shares.max() >= NEST_SHARE:
                 self.published_weights[unit] = {int(shares.idxmax()): 1.0}
-            else:
+            elif own_weighting:
                 self.published_weights[unit] = land_weights(shares)
+            else:                                                 # no ICRISAT step applies: left out
+                self.published_weights.pop(unit, None)
             self.held_out[unit] = {"as_applied": self.weights[unit], "as_published": self.published_weights[unit]}
         assert self.held_out, "no district reached an AS_APPLIED row"
 

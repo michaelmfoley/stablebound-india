@@ -99,7 +99,6 @@ MIN_CHANGES = 8                    # a series enters the change r with at least 
 # (\binOne, \binTen, \binBias) and the paper's preamble sets the thresholds and colours
 # (`analysis/_table_macros.py`, printed into the table's header comment), so they can be changed on
 # Overleaf without rerunning anything.
-EXTENSION_NUMBERS = REPO / "out" / "09_extension_apportioning" / "numbers.json"   # for the reproduction check only
 OUT_DIR = REPO / "out" / "09_icrisat_comparison"
 TABLE_TEX = REPO / "out" / "icrisat_table.tex"
 OUT_FIG = REPO / "out" / "figures" / "icrisat_comparison"
@@ -129,7 +128,8 @@ print(f"{len(R.SHARED_CROPS)} shared crops; {len(icrisat_geo)} ICRISAT districts
 # ## ICRISAT's rule, as published
 #
 # `published_weights` sends each of our districts to the 1966 districts: by 1966 name, by
-# Appendix 3 percentages as printed, whole by geometry, or (0.03% of crop area) by land share.
+# Appendix 3 percentages as printed, or whole by geometry. A district none of these places is left
+# out (land-share weighting is off; see `_icrisat_rule.py`, step 4).
 
 # %%
 RULE = R.IcrisatRule(icrisat_wide, icrisat_attributes, icrisat_doc_path, icrisat_geo, modern_geo, lineage,
@@ -150,10 +150,13 @@ for v in VARIABLES:
     print(f"{v}: ours {len(OURS[v]):,} cells, ICRISAT {len(ICRISAT[v]):,} cells; ICRISAT crops {len(ICRISAT_CROPS[v])}")
 
 # %% [markdown]
-# ## Reproduction check
+# ## Paired cells
 #
-# With no floor and no defect drop, the paired cells and the share within 0.5% must equal section
-# 3b of `analysis/extension_apportioning.py` (`comparison_published`), which used the same rule.
+# Every (district, crop, year) both records report, before the floor and the defect drop.
+# Until 2026-12-15 this section also asserted that these cells equal section 3b of
+# `analysis/extension_apportioning.py`, which proved the rule moved to `_icrisat_rule.py`
+# unchanged. That check ended when the land-share step became opt-in (off here, on there),
+# because the two notebooks no longer apply the same rule.
 
 # %%
 def share_within(gap, ratio):
@@ -161,20 +164,8 @@ def share_within(gap, ratio):
 
 
 PAIRED_ALL = {v: R.paired(OURS[v], ICRISAT[v], OVERLAP) for v in VARIABLES}
-REPRODUCTION = {}
-if EXTENSION_NUMBERS.exists():
-    published = json.loads(EXTENSION_NUMBERS.read_text())["comparison_published"]
-    for v in VARIABLES:
-        ref, both = published[v], PAIRED_ALL[v]
-        assert ref["all"]["n"] == len(both), f"{v}: {len(both)} paired cells, section 3b {ref['all']['n']}"
-        assert round(share_within(both["gap"], 1.005), 3) == ref["all"]["within_0_5pct"], f"{v}: within 0.5% differs"
-        for crop, g in both.groupby("crop"):
-            assert ref["by_crop"][crop]["n"] == len(g), f"{v} {crop}: n differs"
-            assert round(share_within(g["gap"], 1.005), 3) == ref["by_crop"][crop]["within_0_5pct"], f"{v} {crop}: within 0.5% differs"
-        REPRODUCTION[v] = {"n": len(both), "within_0_5pct": ref["all"]["within_0_5pct"], "matches_section_3b": True}
-    print("reproduces extension_apportioning section 3b:", REPRODUCTION)
-else:
-    print(f"{EXTENSION_NUMBERS} not found: reproduction check skipped")
+PAIRED_COUNTS = {v: {"n": len(PAIRED_ALL[v])} for v in VARIABLES}
+print("paired cells before the floor and the defect drop:", PAIRED_COUNTS)
 
 # %% [markdown]
 # ## Suspected defects
@@ -480,7 +471,7 @@ numbers = {
     "rule": {"icrisat_table": RULE.table_summary, "districts_by_route": pd.Series(RULE.route).value_counts().to_dict(),
              "held_out_districts": {u: {k: {str(c): round(s, 4) for c, s in ws.items()} for k, ws in w.items()}
                                     for u, w in RULE.held_out.items()}},
-    "reproduction": REPRODUCTION,
+    "paired_all": PAIRED_COUNTS,
     "defects_dropped_cells": DEFECTS,
     "floor": FLOOR_COUNTS,
     "coverage": COVERAGE,

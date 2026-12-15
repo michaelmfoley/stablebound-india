@@ -921,7 +921,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                       (f"IcrFloorShareCells{N}", pct(U["floor"][v]["share_of_paired_cells"], 1), f"% of paired cells below the floor, {v}"),
                       (f"IcrFloorShareTotal{N}", pct(U["floor"][v]["share_of_icrisat_total"], 2), f"% of ICRISAT's total those cells hold, {v}"),
                       # paired cells dropped for suspected defects: paired - below the floor - scored
-                      (f"IcrDefectCells{N}", str(icr["reproduction"][v]["n"] - icr["floor"][v]["cells_below_floor"] - icr["headline"][v]["n"]),
+                      (f"IcrDefectCells{N}", str(icr["paired_all"][v]["n"] - icr["floor"][v]["cells_below_floor"] - icr["headline"][v]["n"]),
                        f"paired cells dropped for suspected defects, {v}"),
                       (f"IcrOursOnlyCells{N}", str(icr["one_sided"][v]["ours_only"]["cells"]), f"cells only we report (above the floor), {v}"),
                       (f"IcrOursOnlyShare{N}", pct(U["one_sided"][v]["ours_only"], 2), f"% of our total in them, {v}"),
