@@ -486,7 +486,7 @@ def renaming(final_df):
     final_df['Data Source Organization'] = 'MoA & FW, India'
     final_df['Alternate Data Source Organization'] = ''
     final_df['Data Source Document'] = 'Official agricultural statistics, India, crop'
-    final_df['Publication Name'] = 'https://data.desagri.gov.in/website/crops-apy-report-web, extracted Feburary 2025, India'
+    final_df['Publication Name'] = 'https://data.desagri.gov.in/website/crops-apy-report-web, extracted February 2025, India'
     final_df['FNID'] = ''
     final_df['Dominant Production System'] = 'All (PS)'
     final_df['Area Harvested: ha'] = 'NA'
