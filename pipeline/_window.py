@@ -40,8 +40,8 @@ Why the current values:
 
 * ``RELEASE_END = 2022`` -- the 2023 and 2024 harvest years are excluded, not appended 
   as a partial extension. They carry three season labels instead of six, 42 and 11 
-  crops against 50, no Kharif at all in 2024, and the Ministry's 2023 season reclassification (Autumn
-  and Winter folded into Kharif) would put a jump in every Kharif series without
+  crops against 50, no Kharif at all in 2024, and the Ministry's 2023 season reclassification (most states'
+  Autumn and Winter crops reported as Kharif; Tamil Nadu's and Kerala's Winter rice as Rabi) would put a jump in every Kharif series without
   proper correction.Publishing them introduces the need for a shift in the paper and a
   flag column in the product.
 """

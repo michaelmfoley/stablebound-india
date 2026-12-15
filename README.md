@@ -237,7 +237,8 @@ These are deliberately different:
 The source publishes harvest years 2023 and 2024 as well, and stage 05 keeps them in its
 internal long form because two fingerprint guards depend on them. They are **not** in
 anything that ships. Under the Ministry's post-2023 season taxonomy those years carry only
-Kharif, Rabi and Summer (Autumn and Winter are folded into Kharif), 2024 has no Kharif at
+Kharif, Rabi and Summer (most states report their Autumn and Winter crops as Kharif;
+Tamil Nadu and Kerala report Winter rice as Rabi), 2024 has no Kharif at
 all, and the values were still marked preliminary when this was built, so appending them
 would put a definitional step at the end of every seasonal series. Stage 06 trims the
 statistics to 1997–2022 before aggregation and `package_deposit.py` cuts the deposited
@@ -333,9 +334,10 @@ here rather than left to a log line. Note also that **20% of the record is annua
 Three more worth knowing before you plot anything:
 
 - **The record stops at harvest year 2022 on purpose.** The Ministry reclassified its
-  seasons at agricultural year 2023-24, folding Autumn and Winter into Kharif; in the
-  internal long form Kharif rice jumps from 28.56 to 40.73 million hectares between 2022 and
-  2023 while total rice stays flat. Rather than ship that step, the release ends at 2022.
+  seasons at agricultural year 2023-24: most states now report their Autumn and Winter crops
+  as Kharif, while Tamil Nadu and Kerala report Winter rice as Rabi. In the internal long form
+  Kharif rice jumps from 28.56 to 40.73 million hectares between 2022 and 2023, a change of
+  labels rather than of planting. Rather than ship that step, the release ends at 2022.
   Anyone extending it must re-express either side in the other's taxonomy.
 - **Gram (chickpea) is present only from 2021.** The twelve DES crop families the historical
   record was built from do not include Gram; it enters with the 2021-24 workbook, so the

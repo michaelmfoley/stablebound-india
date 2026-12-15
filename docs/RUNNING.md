@@ -240,15 +240,22 @@ These are properties of the source data, not of this pipeline. Each one is a pla
 reasonable reading of the numbers gives the wrong answer.
 
 **The record ends at 2022, and the reason is the Ministry's 2023 season change.** At
-agricultural year 2023-24 the Ministry reclassified its seasons, folding Autumn and Winter
-into Kharif, so from 2023 only three season labels exist: Kharif, Rabi and Summer. In the
-internal long form national Kharif rice area rises from 28.56 million hectares in 2022 to
-40.73 in 2023 while rice summed over all seasons barely moves (48.73 to 47.99). Nothing
-happened in the fields. Year 2024 also has no Kharif at all, and both years were still
-marked preliminary. Rather than publish a definitional step, the release stops at harvest
-year 2022; the 2023-24 rows stay in stage 05's internal file only. If you extend the record
-yourself, a Kharif series that means the same thing throughout is `Kharif + Autumn +
-Winter` through 2022 and `Kharif` from 2023.
+agricultural year 2023-24 the Ministry reclassified its seasons, so from 2023 only three
+season labels exist: Kharif, Rabi and Summer. The old Autumn and Winter crops did not all go
+to the same place. For rice area (checked state by state, 2026-12-15): in West Bengal, Odisha,
+Bihar, Assam, Tripura and Meghalaya, which reported no Kharif rice in 2022, the 2023 Kharif
+equals the old Autumn plus Winter within a few percent; in Tamil Nadu and Kerala Kharif takes
+the old Autumn while Winter rice reappears as Rabi; Manipur files its 2023-24 rice as Summer.
+In the internal long form national Kharif rice area rises from 28.56 million hectares in 2022
+to 40.73 in 2023, a change of labels rather than of planting; rice summed over all seasons
+goes from 48.73 to 47.99 by harvest year (50.48 to 47.82 by agricultural year, a fall we have
+not explained). Year 2024 also has no Kharif at all, and both years were still marked
+preliminary. Rather than publish a definitional step, the release stops at harvest year 2022;
+the 2023-24 rows stay in stage 05's internal file only. If you extend the record yourself, no
+single season sum is continuous everywhere: `Kharif + Autumn + Winter` through 2022 against
+`Kharif` from 2023 holds in the eastern states but drops Tamil Nadu's and Kerala's Winter rice
+(their 2023-24 Rabi), so compare state by state, or use all seasons summed by agricultural
+year.
 
 **Gram (chickpea) is present only from 2021.** The twelve historical DES crop families do
 not include Gram; it arrives with the 2021-24 workbook. India's largest pulse is therefore

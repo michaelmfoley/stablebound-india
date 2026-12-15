@@ -5,9 +5,16 @@ The paper's appendix on adaptive coarsening (BreakpointRate figure; macros
 whether the drop in breakpoints the stable boundary brings could come from
 aggregation alone. This script answers it the way the original experiment did, but
 reproducibly: it replaces `analysis/adaptive/_build_adaptive_notebook.py`, a notebook
-generator that pointed at folders that no longer exist and ran BEAST without a seed,
-and whose stored output (`analysis/adaptive/breakpoint_counts_1997_2022.csv`) also
-carried harvest year 2023.
+generator that pointed at folders that no longer exist and ran BEAST without a seed.
+Its stored output (`analysis/adaptive/breakpoint_counts_1997_2022.csv`) cannot be
+rebuilt from the released product. Traced 2026-12-15: its mesh is reproduced exactly
+(every polygon's members and year count) by this module's mesh code run on a product
+snapshot of 5 June 2026, taken before the matcher fixes of the June release review,
+with harvest years 1997-2023 -- despite the file name, 2023 was in. Built on today's
+product, about 200 of its ~1,730 polygon memberships differ. Because the merge is
+greedy, a small change to any polygon's production total can change later merges, so
+a mesh is reproducible only together with the exact inputs it was built from; the
+provenance file therefore records the sha256 of all three.
 
 WHAT IT DOES, per crop (rice, wheat, sugarcane) and threshold q (0, 0.1, 0.3, 0.5, 0.7)
 1. Polygons. q = 0 is the 1997 stable boundary itself, no merging. For q > 0,
@@ -33,8 +40,9 @@ Output, in out/adaptive_coarsening/:
   breakpoint_counts.csv  one row per (crop, q, polygon), the stored table's seven
                          columns, sorted: crop, q, adaptive_id, members_key,
                          n_members, n_breakpoints, n_years
-  provenance.json        seed, threshold, window, crops, q values, the sha256 of the
-                         statistics it read, and the run time
+  provenance.json        seed, threshold, window, crops, q values, the sha256 of each
+                         input (statistics, 1997 geometry, late-reporting remap), and
+                         the run time
 
     python analysis/adaptive_coarsening.py
     python analysis/adaptive_coarsening.py --seed 2 --out-dir /tmp/seed2   # sampling-noise check
@@ -166,6 +174,8 @@ def main() -> int:
         "scale": SCALE, "window": list(WINDOW), "crops": CROPS, "q_values": Q_VALUES,
         "members_from": str(Path(args.members_from).name) if args.members_from else None,
         "stats_aggregated_sha256": hashlib.sha256(stats_file.read_bytes()).hexdigest(),
+        "stable_1997_geojson_sha256": hashlib.sha256((stable_dir / "stable_1997.geojson").read_bytes()).hexdigest(),
+        "remap_json_sha256": hashlib.sha256((stable_dir / "remap.json").read_bytes()).hexdigest(),
         "n_rows": int(len(result)),
         "n_series_run": int(result.drop_duplicates(["crop", "members_key"])["n_years"].ge(MIN_YEARS).sum()),
         "runtime_s": round(time.time() - started, 1),

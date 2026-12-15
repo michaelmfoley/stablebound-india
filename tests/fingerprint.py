@@ -271,8 +271,9 @@ def compute_invariants() -> dict[str, dict]:
                      "data, which the no-imputation policy forbids",
         },
         # The 2023 definitional break: DES adopts UPAG's taxonomy at ag 2023-24
-        # and folds Autumn and Winter into Kharif, so Kharif rice jumps ~43%
-        # for reasons that have nothing to do with agriculture.
+        # and most states report their Autumn and Winter crops as Kharif (Tamil Nadu
+        # and Kerala report Winter rice as Rabi), so Kharif rice jumps ~43% for
+        # reasons that have nothing to do with agriculture.
         "national_kharif_rice_2022_Mha": {
             "value": float(rice_kharif.get(2022, float("nan"))),
             "means": "the pre-break Kharif rice level; paired with the 2023 value "
