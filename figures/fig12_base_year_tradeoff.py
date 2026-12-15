@@ -78,6 +78,14 @@ LINES = {
     'polygons':  pc.Line('Stable polygons with statistics', color=pc.C_OURS, marker='o', ms=pc.MARKER_REF, lw=pc.LINE_OURS),
     'ceiling':   pc.Line('Present-day districts', color=pc.C_SEAM, ls=':', lw=pc.LINE_GUIDE),
 }
+# --- paper wording (2026-12-11) --- the manuscript's figure (Overleaf, 2026-09-16) carries Michael's
+# legend labels, which existed only in the Jupyter twin and were lost; restored here so the paper
+# figure is reproducible.
+LINES['product'].label = 'Base year $t_0$'
+LINES['base_mesh'].label = f'Base year {BASE_YEAR}'
+LINES['polygons'].label = 'Stable polygons\nwith statistics'
+LINES['ceiling'].label = 'Modern districts'
+# --- end paper wording ---
 pc.lines_table(LINES)
 
 # %% [markdown]

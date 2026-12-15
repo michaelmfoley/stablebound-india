@@ -434,24 +434,36 @@ X_MIN = 0.01                       # % ; gaps below this are drawn at the left e
 X_MAX = 1000                       # % ; gaps above this are beyond the right edge (their share is printed)   # EDIT
 STYLE = {"area": dict(color=pc.C_OURS, ls="-", label="Area"),
          "production": dict(color=pc.C_OURS, ls="--", label="Production")}
-fig, ax = plt.subplots(figsize=(pc.W_SINGLE, 0.75 * pc.W_SINGLE))
+fig, ax = plt.subplots(figsize=(pc.W_SINGLE, 0.85 * pc.W_SINGLE))   # --- paper wording (2026-12-11) --- 0.85, as the paper's figure (was 0.75)
 identical, beyond = {}, {}
 for v in VARIABLES:
     pct = np.sort(np.clip(100 * np.expm1(SCORED[v]["gap"].to_numpy()), X_MIN, None))
     ecdf = np.arange(1, len(pct) + 1) / len(pct)
     identical[v], beyond[v] = float((pct <= X_MIN).mean()), float((pct > X_MAX).mean())
     ax.step(np.r_[X_MIN, pct], np.r_[identical[v], ecdf], where="post", lw=1.0, **STYLE[v])
-for guide in (1, 10):
-    ax.axvline(guide, color=pc.C_SEAM, lw=0.6, ls=":", zorder=0)
+# --- paper wording (2026-12-11) --- the manuscript's figure (Overleaf, 2026-11-22) carries Michael's
+# labels, which existed only in the Jupyter twin and were lost; restored here so the paper figure is
+# reproducible. The guides carry one legend entry and the two edge notes are not drawn (PAPER_WORDING
+# = False gives the previous labels and notes back).
+PAPER_WORDING = True               # EDIT
+for i, guide in enumerate((1, 10)):
+    ax.axvline(guide, color=pc.C_SEAM, lw=0.6, ls=":", zorder=0,
+               label="Quoted\nNumbers" if PAPER_WORDING and i == 0 else None)
 ax.set_xscale("log")
 ax.set_xlim(X_MIN, X_MAX)
 ax.set_ylim(0, 1)
-ax.set_xlabel("Gap between StableBound-India and ICRISAT (%)")
-ax.set_ylabel("Share of district-crop-years")
+if PAPER_WORDING:
+    ax.set_xlabel("Difference between\nStableBound-India and ICRISAT (%)")
+    ax.set_ylabel("Share of All Records\n(District-crop-year combinations)")
+else:
+    ax.set_xlabel("Gap between StableBound-India and ICRISAT (%)")
+    ax.set_ylabel("Share of district-crop-years")
 ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:g}"))
 labels = lambda shares: ", ".join(f"{STYLE[v]['label'].lower()} {100 * shares[v]:.0f}%" for v in VARIABLES)
-ax.text(X_MIN * 1.3, 0.22, f"at left edge (< {X_MIN:g}%):\n{labels(identical)}", fontsize=6, color="0.3")
-ax.text(X_MAX / 1.3, 0.03, f"beyond {X_MAX:g}%:\n{labels(beyond)}", fontsize=6, color="0.3", ha="right")
+if not PAPER_WORDING:
+    ax.text(X_MIN * 1.3, 0.22, f"at left edge (< {X_MIN:g}%):\n{labels(identical)}", fontsize=6, color="0.3")
+    ax.text(X_MAX / 1.3, 0.03, f"beyond {X_MAX:g}%:\n{labels(beyond)}", fontsize=6, color="0.3", ha="right")
+# --- end paper wording ---
 ax.legend(loc="center right", frameon=False)
 pc.save_figure(fig, "ICRISAT_ECDF", fig_dir=OUT_FIG)
 plt.show()
