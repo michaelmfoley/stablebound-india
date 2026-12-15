@@ -78,7 +78,9 @@
 # totals those cells enter, by rule rather than by name:
 #
 # * a **value** defect (Odisha's Summer rice area of 2012-13, about 32 times its
-#   true size; Maharashtra's 2010-11 Rabi small-millets total row) excludes that
+#   true size; Maharashtra's 2010-11 Rabi small-millets total row; and, added
+#   2026-12-15, the cotton production of Gujarat 2021-22, Haryana 2020-21 and Madhya
+#   Pradesh 2021-22 and Madhya Pradesh's 2022-23 Kharif rice production) excludes that
 #   crop's total for the measure and year it touches, on both axes, and the
 #   millet sum that meets FAOSTAT's pooled millet item inherits the exclusion;
 # * a **season-label** defect (Madhya Pradesh's 2009-10 tables filed as Whole
@@ -210,8 +212,9 @@ HEADLINE_R = 0.8            # the headline counts the planted area of crops whos
 
 # --- Adjusted and convention cells -----------------------------------------------
 RICE_MILLING_RATE = 0.67        # FAO's paddy-to-milled rice extraction rate (about 66.6%); DES reports milled rice, FAOSTAT paddy
-COCONUT_NUTS_PER_T = 5000       # the record's own conversion of nut counts to tonnes (pipeline/_standardize.py)
-COCONUT_NUTS_PER_T_FAO = 1450   # the Ministry of Agriculture's nut-to-tonne factor. FAO defines the coconut item as the weight of the
+from _standardize import COCONUT_NUTS_PER_TONNE  # noqa: E402  the record's own nut-to-tonne factor (stage 01)
+COCONUT_NUTS_PER_T = COCONUT_NUTS_PER_TONNE    # 1,563 (Coconut Development Board) since 2026-12-15; 5,000 before
+COCONUT_NUTS_PER_T_FAO = 1450   # the factor the Ministry of Agriculture's tonnage implies (derived here, not stated by any source). FAO defines the coconut item as the weight of the
                                 #   husked nut (FAO 1994, Definition and Classification of Commodities, code 0249). The Ministry's tonnage
                                 #   (Horticultural Statistics at a Glance 2018, table 7.1.11, '000 MT) against the Coconut Development Board's
                                 #   counts (NHB Detailed Project Report: Coconut, section 5.2.3, million nuts) is 1,453 nuts/t for 2012-13 to
@@ -228,7 +231,7 @@ COTTON_LINT_RATE = 0.33
 # --- cotton (end) ---
 FAOSTAT_UNIT_FACTORS = {        # crop -> our production multiplied by this before it meets FAOSTAT (production only)
     "rice": 1 / RICE_MILLING_RATE,                         # milled rice -> paddy
-    "coconut": COCONUT_NUTS_PER_T / COCONUT_NUTS_PER_T_FAO,   # tonnes at 5000 nuts/t -> tonnes at 1400 nuts/t
+    "coconut": COCONUT_NUTS_PER_T / COCONUT_NUTS_PER_T_FAO,   # tonnes at the record's 1,563 nuts/t -> tonnes at 1,450 nuts/t
     "cottonlint": 1 / COTTON_LINT_RATE,                    # lint -> seed cotton at FAO's 33% for India
 }
 MILLETS = ["bajra", "ragi", "small_millets"]   # FAOSTAT's single "Millet" item pools these; compared with their sum
@@ -244,9 +247,9 @@ LETTERS = {                                     # (reference, crop, measure) -> 
 }
 LETTER_TEXT = {
     "a": f"DES reports milled rice, FAOSTAT paddy; our production is divided by FAO's milling rate of {RICE_MILLING_RATE}",
-    "b": f"coconut is counted in nuts here (converted at {COCONUT_NUTS_PER_T} per tonne in the record) and reported by FAOSTAT as "
-         f"husked-nut weight; this cell reconverts our count at the Ministry of Agriculture's {COCONUT_NUTS_PER_T_FAO:,} nuts per "
-         "tonne, the factor its Horticultural Statistics tonnage implies against the Coconut Development Board's counts (1,453 to "
+    "b": f"coconut is counted in nuts in the source (converted at {COCONUT_NUTS_PER_T:,} per tonne in the record, the Coconut Development Board's factor) and reported by FAOSTAT as "
+         f"husked-nut weight; this cell reconverts our count at {COCONUT_NUTS_PER_T_FAO:,} nuts per tonne, the factor the "
+         "Ministry of Agriculture's Horticultural Statistics tonnage implies against the Coconut Development Board's counts (1,453 to "
          "2015-16, 1,450 from 2016-17); FAOSTAT carries the Ministry's tonnage from 2018 and a basis we could not reproduce before it",
     "c": "FAOSTAT's single millet item pools pearl, finger and small millets; these cells compare our three summed",
     "d": f"FAOSTAT reports seed cotton, we report lint; our lint is divided by {COTTON_LINT_RATE}, India's lint extraction "
@@ -993,7 +996,7 @@ for path in (TABLE_CSV, TABLE_JSON, TABLE_TEX):
 # - **FAOSTAT** is drawn as compared: at the year it publishes, except that the
 #   crops joined to its next label (double dagger) show FAOSTAT's Y+1 at Y; rice
 #   and coconut production are converted back to this record's units (milled
-#   rice; tonnes at 5000 nuts). FAOSTAT's pooled millet item has its own panel,
+#   rice; tonnes at the record's 1,563 nuts per tonne). FAOSTAT's pooled millet item has its own panel,
 #   against our three millets summed; the pearl and finger millet panels carry
 #   ICRISAT only.
 # - **ICRISAT** publishes the agricultural year and has no seasons, so it cannot

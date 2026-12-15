@@ -43,16 +43,16 @@ is 1997-2022 from the historical source, and mixing vintages mid-series would
 itself look like a breakpoint. Recording the revisions leaves the choice open to
 revisit.
 
-KNOWN OPEN DEFECT, NOT FIXED HERE
----------------------------------
-The collision key below does NOT catch the workbook's two-vocabulary duplicates —
-220.3 kha over 80 cells, where the same observation is filed under a different
-crop name AND a different season (Angul ag2021: `Moong(Green Gram)` Autumn 1067 /
-Winter 854 against `Moong` Kharif 1067 / Rabi 854). Because the seasons differ,
-`dup_key` sees two distinct cells. This function's `survivors()` already knows
-which names are aliases, so this is the natural home for the fix; it is not
-applied because it drops rows and needs the loud treatment the `Whole Year` drop
-got.
+TWO-VOCABULARY DUPLICATES (fixed upstream 2026-12-15)
+-----------------------------------------------------
+The collision key below cannot catch a workbook row that repeats a historical row
+under a different crop name AND a different season (Angul ag2021: `Moong(Green Gram)`
+Autumn 1067 / Winter 854 against `Moong` Kharif 1067 / Rabi 854), because the seasons
+differ. Until 2026-12-15 both copies reached the release: 72 cells, 218.7 kha, all
+Odisha moong 2021-22 (this docstring said "220.3 kha over 80 cells"). Stage 02 now drops
+the workbook copy (`_combine.find_rename_and_season_duplicates`, which requires area
+and production to agree) and lists every drop in
+out/02_diagnostics/issues_rename_and_season_duplicates_removed.csv.
 
 This stage does not modify any input. It reads stage 02's output and writes its own.
 

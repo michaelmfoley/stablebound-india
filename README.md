@@ -230,9 +230,9 @@ These are deliberately different:
 
 |                                    | years      | district-level records |
 | ---------------------------------- | ---------- | ---------------------- |
-| **released dataset**         | 1997–2022 | 713,437                |
-| **analysis window**          | 1998–2022 | 701,753                |
-| stage 05's long form (not shipped) | 1997–2024 | 746,866                |
+| **released dataset**         | 1997–2022 | 713,337                |
+| **analysis window**          | 1998–2022 | 701,653                |
+| stage 05's long form (not shipped) | 1997–2024 | 746,718                |
 
 The source publishes harvest years 2023 and 2024 as well, and stage 05 keeps them in its
 internal long form because two fingerprint guards depend on them. They are **not** in
@@ -245,7 +245,7 @@ intermediates at 2022. The analysis window is narrower still because 1997 has no
 Summer (they belong to agricultural year 1996-97, which the source does not cover). All
 three windows come from `pipeline/_window.py`.
 
-The stabilized product carries **yield** as well as area and production: 265,743 yield
+The stabilized product carries **yield** as well as area and production: 265,693 yield
 rows, one per (crop, season, year, stable group) in which at least one district reported
 both production and area. A yield is computed only from the districts that reported both,
 so its `constituent_ids` can be a subset of the area row's; this is stablebound's
@@ -262,11 +262,45 @@ column (1997 for the release): the statistics belong to that year's boundary set
 `stable_<base_year>.geojson` on `stable_id`; a join to another year's set silently drops the
 identifiers that set lacks, which the column makes checkable. Both also carry
 `suspected_defect`: empty for every row except the cells that contain a source value this
-project has identified as a suspected defect in the Ministry's tables (three, listed in
+project has identified as a suspected defect in the Ministry's tables (eight, listed in
 `pipeline/suspected_defects.csv` and under Known issues below), named by a short code. The
 values are published as reported; the column lets a user leave those cells out, which is what
 the paper's national comparison does. A yield row carries the flag of the area or production
 row it was computed from.
+
+## Changes to the data since the first release (2026-12-15)
+
+Every change below is made in code, with the reason at the place it is made, and the
+fingerprint (`tests/fingerprint.py`) pins the new values.
+
+- **Two districts were counted twice in 2022.** The historical DES tables and the 2021-24
+  workbook both carry agricultural year 2022-23 for Konaseema (Andhra Pradesh) and
+  Manendragarh (Chhattisgarh), under different spellings and with identical figures. Both
+  copies reached the same district id and were summed: 12 crop-season cells of 2022 in the
+  two 1997 stable groups that contain them (`IN.ADM2.00007`, `IN.ADM2.00245`), each with its
+  area, production and yield row (36 released rows), 99,210 ha of area in all. National Kharif rice for 2022
+  reads 28.56 Mha, not 28.65. Fixed in `pipeline/_combine.py` (the workbook's names are mapped
+  to the historical ones, so the existing de-duplication sees one district), and stage 05 now
+  refuses to build if any district carries a row from both sources for the same year, season
+  and crop. The same mapping also removed Manendragarh's workbook "Other Pulses" for 2022-23,
+  a total of pulses the historical tables already report crop by crop.
+- **Odisha moong was counted twice in 2021-22 and 2022-23.** The workbook repeats the
+  historical tables' Autumn and Winter moong as Kharif and Rabi, under its own crop name
+  ("Moong" for "Moong(Green Gram)"): 72 district rows, 218,748 ha. The copies are now dropped in stage 02
+  (`_combine.find_rename_and_season_duplicates`, which requires area and production both to
+  agree) and listed in `out/02_diagnostics/issues_rename_and_season_duplicates_removed.csv`.
+  150 released rows no longer exist: 147 Odisha moong rows (Kharif 2021 and 2022 and Rabi 2022
+  in the release's harvest years) and Manendragarh's three "Other Pulses" rows of 2022.
+- **Coconut production is converted at 1,563 nuts per tonne**, the Coconut Development
+  Board's factor, instead of 5,000. Released coconut production
+  and yield are 3.2 times their earlier values; area is unchanged
+  (`pipeline/_standardize.py`, `COCONUT_NUTS_PER_TONNE`).
+- **Four production figures are now flagged as suspected source defects** (Gujarat and
+  Haryana cotton, Madhya Pradesh cotton and Kharif rice; see Known issues). Their values are
+  unchanged.
+
+The released dataset therefore has 713,337 district-level records (was 713,437) and the
+stabilized long file 800,180 rows (was 800,330).
 
 ## Verification
 
@@ -300,7 +334,7 @@ Three more worth knowing before you plot anything:
 
 - **The record stops at harvest year 2022 on purpose.** The Ministry reclassified its
   seasons at agricultural year 2023-24, folding Autumn and Winter into Kharif; in the
-  internal long form Kharif rice jumps from 28.65 to 40.73 million hectares between 2022 and
+  internal long form Kharif rice jumps from 28.56 to 40.73 million hectares between 2022 and
   2023 while total rice stays flat. Rather than ship that step, the release ends at 2022.
   Anyone extending it must re-express either side in the other's taxonomy.
 - **Gram (chickpea) is present only from 2021.** The twelve DES crop families the historical
@@ -313,22 +347,29 @@ Three more worth knowing before you plot anything:
   is absent for 13 of the 26 released years (1997–2007 and 2021–2022); J&K's rice series has
   four missing years. None of these are introduced by this pipeline. A blank unit on a map
   is not necessarily a boundary artifact.
-- **Three source cells are suspected to be wrong; they are flagged, not corrected.** Odisha's
-  Summer rice area for 2012-13 is inflated about 32 times while its production is not
+- **Eight source cells or tables are suspected to be wrong; they are flagged, not corrected.**
+  Odisha's Summer rice area for 2012-13 is inflated about 32 times while its production is not
   (`odisha_2013_summer_rice_area`); Maharashtra's 2010-11 Rabi table carries, under the crop
   name "Small millets", a row in every district equal to 95--99% of that district's total
   Rabi area and production (4.48 Mha and 4.75 Mt for the state against about 0.01 Mha and
   10 kt in the years around): a total row filed as a crop
-  (`mh_2011_rabi_small_millets_total_row`); and Madhya Pradesh's 2009-10 record is filed
+  (`mh_2011_rabi_small_millets_total_row`); Madhya Pradesh's 2009-10 record is filed
   under `Whole Year` rather than split across seasons, so a harvest-year series carries its
   2010 Rabi harvests at 2009 (`mp_2009_whole_year_filing`, flagged for the 18 crops the state
-  files seasonally in the neighbouring years; its values are right, their season is not). All
-  three are reproduced as published; the `suspected_defect` column of both statistics files
-  names them, so a user can leave them out with one filter, and the paper's comparison
-  does. The list is closed and short by design (`pipeline/suspected_defects.csv`): it is
-  not a quality audit of the record, only the defects large enough to show in a national
-  series. The broader table of suspicious cells that `analysis/national_cross_validation.py`
-  writes under `out/cross_validation/` remains a diagnostic outside the deposit.
+  files seasonally in the neighbouring years; its values are right, their season is not);
+  Rajgarh's 1999-00 Kharif soybean reads 3 ha (`mp_rajgarh_1999_kharif_soybean`); and four
+  production figures added on 2026-12-15: Gujarat's 2021-22 cotton at about 1/100 of its usual
+  crop (`gj_2021_kharif_cotton_production`), Haryana's 2020-21 cotton in thousand tonnes filed
+  as tonnes (`hr_2020_kharif_cotton_production`), Madhya Pradesh's 2021-22 cotton at about six
+  times its usual lint yield (`mp_2021_kharif_cotton_production`), and Madhya Pradesh's 2022-23
+  Kharif rice, where the state's paddy figure appears to be filed as rice
+  (`mp_2022_kharif_rice_production`). All are reproduced as published; the `suspected_defect`
+  column of both statistics files names them, so a user can leave them out with one filter, and
+  the paper's comparison does. The list is closed and short by design
+  (`pipeline/suspected_defects.csv`, one row per defect with its evidence): it is not a quality
+  audit of the record, only the defects large enough to show in a national series. The broader
+  table of suspicious cells that `analysis/national_cross_validation.py` writes under
+  `out/cross_validation/` remains a diagnostic outside the deposit.
 - **The ICRISAT-frame extension ends at agricultural year 2021-22.** The deposit's
   `products/icrisat_extension/` re-expresses this record on ICRISAT's 1966 district
   frame and splices it onto the published ICRISAT series; its last agricultural year is

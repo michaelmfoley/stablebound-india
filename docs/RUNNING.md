@@ -140,8 +140,8 @@ out/06_stabilized/crop_stats_stabilized.csv
 
 That is the stabilized product: crop statistics aggregated onto boundaries that do not move.
 It is tidy — one row per stable group, year, season, crop and indicator (area, production or
-yield) — and has 800,330 rows covering 1997–2022. It is the authoritative file. A wide
-companion, `crop_stats_stabilized_wide.csv` (268,844 rows), puts area, production and yield for one
+yield) — and has 800,180 rows covering 1997–2022. It is the authoritative file. A wide
+companion, `crop_stats_stabilized_wide.csv` (268,794 rows), puts area, production and yield for one
 (stable group, year, season, crop) on a single row. Both are written by stage 06b from
 stage 06's `stats_aggregated.csv`, which is the same data keyed by the raw variable name.
 
@@ -242,8 +242,8 @@ reasonable reading of the numbers gives the wrong answer.
 **The record ends at 2022, and the reason is the Ministry's 2023 season change.** At
 agricultural year 2023-24 the Ministry reclassified its seasons, folding Autumn and Winter
 into Kharif, so from 2023 only three season labels exist: Kharif, Rabi and Summer. In the
-internal long form national Kharif rice area rises from 28.65 million hectares in 2022 to
-40.73 in 2023 while rice summed over all seasons barely moves (48.82 to 48.06). Nothing
+internal long form national Kharif rice area rises from 28.56 million hectares in 2022 to
+40.73 in 2023 while rice summed over all seasons barely moves (48.73 to 47.99). Nothing
 happened in the fields. Year 2024 also has no Kharif at all, and both years were still
 marked preliminary. Rather than publish a definitional step, the release stops at harvest
 year 2022; the 2023-24 rows stay in stage 05's internal file only. If you extend the record
@@ -256,7 +256,7 @@ absent from 1997–2020 in this release. The workbook's Tur, Moong and Lentil ar
 the historical Arhar/Tur, Moong (Green Gram) and Masoor series by CPCv2 code and have no
 such gap.
 
-**Three source cells are suspected to be wrong, and are published here unchanged but
+**Eight source cells or tables are suspected to be wrong, and are published here unchanged but
 flagged.** Odisha's Summer rice area for 2012-13 is inflated roughly 32 times while its
 production is not, which puts national rice area about 19% above its neighbouring years.
 Maharashtra's 2010-11 Rabi table carries, under the crop name "Small millets", a row in
@@ -266,15 +266,25 @@ filed as a crop, which multiplies national small-millets area by seven for that 
 Madhya Pradesh's 2009-10 record — 16.23 million hectares across 38 crops — is filed under
 `Whole Year` instead of being split by season, so any season-filtered analysis loses that
 state for that year and a harvest-year series carries its 2010 Rabi harvests at 2009; the
-values are right, their season label is not. All three are reproduced as published. The
-`suspected_defect` column names the cells they reach, by code (`odisha_2013_summer_rice_area`,
-`mh_2011_rabi_small_millets_total_row`, `mp_2009_whole_year_filing`; the last covers only the
-18 crops the state files seasonally in the neighbouring years, not the ones it always files
-as `Whole Year`), and a yield row carries the flag of the area or production it was computed
+values are right, their season label is not. Rajgarh's 1999-00 Kharif soybean reads 3 ha and
+3 t against more than 200,000 ha in the years around. Four production figures were added on
+2026-12-15: Gujarat's 2021-22 cotton (12,560 t, about 1/100 of its usual crop), Haryana's
+2020-21 cotton (310 t against a state figure of 308 kt), Madhya Pradesh's 2021-22 cotton
+(lint yield 1.43 t/ha against 0.22-0.33) and Madhya Pradesh's 2022-23 Kharif rice (13.13 Mt,
+district yields a median 1.52 times the year before, as if paddy were filed as rice). All are
+reproduced as published. The `suspected_defect` column names the cells they reach, by code
+(`odisha_2013_summer_rice_area`, `mh_2011_rabi_small_millets_total_row`,
+`mp_2009_whole_year_filing`, `mp_rajgarh_1999_kharif_soybean`,
+`gj_2021_kharif_cotton_production`, `hr_2020_kharif_cotton_production`,
+`mp_2021_kharif_cotton_production`, `mp_2022_kharif_rice_production`; the third covers only
+the 18 crops the state files seasonally in the neighbouring years, not the ones it always
+files as `Whole Year`), and a yield row carries the flag of the area or production it was computed
 from. Filter on it the way you filter on `late_reporting` if you want those cells out; the
 paper's national comparison does. The list is closed and short by design
-(`pipeline/suspected_defects.csv`): it names the defects large enough to show in a national
-series, and is not a quality audit of the record.
+(`pipeline/suspected_defects.csv`, one row per defect with its evidence): it names the defects
+large enough to show in a national series, and is not a quality audit of the record. The
+double counts and the coconut factor corrected on 2026-12-15 are listed in the README
+("Changes to the data since the first release").
 
 **The earliest year is thinner than the rest.** 1997 has 42 crops and 444 stable groups
 against 470 later, and no Rabi or Summer rows (those belong to agricultural year 1996-97,

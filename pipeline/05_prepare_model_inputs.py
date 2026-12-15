@@ -156,7 +156,7 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
     wide = pd.read_csv(
         stats_path,
         usecols=["ADM2_ID", "Year", "Source Year", "Season", "Source crop", "Crop",
-                 "Area Planted: ha", "Quantity Produced: MT"],
+                 "Area Planted: ha", "Quantity Produced: MT", "Publication Name"],
         dtype={"ADM2_ID": str},
     ).rename(columns={"Crop": "crop_code", "Source crop": "Crop"})
     print(f"    {len(wide):,} raw rows")
@@ -180,6 +180,27 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
         print(f"    dropping {int(is_sentinel.sum())} sentinel-ID rows "
               f"({sorted(wide[is_sentinel]['ADM2_ID'].unique())})")
         wide = wide[~is_sentinel]
+
+    # ---- GUARD: one district reported by BOTH sources (added 2026-12-15) ----
+    # The collapse further down sums rows that share a key, which is right for two
+    # districts merged into one unit and wrong for one district that arrives twice, once
+    # from the historical DES tables and once from the 2021-24 workbook. That happened:
+    # Konaseema and Manendragarh came in under two spellings and were summed in the
+    # released 2022 data until stage 02 learned both names (pipeline/_combine.py). This
+    # stops the build if any district again carries a row from each source for the same
+    # agricultural year, season and crop, whatever the cause.
+    source = (wide["Publication Name"].astype(str).str.contains("upag", case=False)
+                  .map({True: "workbook", False: "DES tables"}))
+    cell = ["ADM2_ID", "Source Year", "Season", "crop_code"]
+    both = wide.assign(_source=source).groupby(cell)["_source"].nunique()
+    both = both[both > 1]
+    if len(both):
+        raise SystemExit(
+            f"{len(both)} (district, agricultural year, season, crop) cells carry a row from "
+            "BOTH the DES tables and the workbook, which the collapse below would sum. "
+            "Teach stage 02 the second name (pipeline/_combine.py DISTRICT_SPELLING_FIXES) or "
+            f"the second vocabulary. First cells:\n{both.reset_index().head(10).to_string()}")
+    wide = wide.drop(columns="Publication Name")
 
     wide = wide[(wide["Year"] >= base_year) & (wide["Year"] <= max_year)]
     print(f"    after ID+Crop present and {base_year}-{max_year}: {len(wide):,} rows")

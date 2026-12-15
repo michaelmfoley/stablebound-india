@@ -8,7 +8,7 @@ season name, a different crop name, or a different district spelling. Naively
 concatenating them double-counts; naively de-duplicating on names alone misses
 most of it.
 
-Three kinds of collision, each needing its own test:
+Five kinds of collision, each needing its own test:
 
   SEASON      the workbook collapses seasons the historical tables separate.
               Old "Autumn" reappears as new "Kharif"; old "Winter" as new "Rabi".
@@ -24,6 +24,15 @@ Three kinds of collision, each needing its own test:
   CROP AGGREGATE  new "Other Pulses" is the SUM of five old crops (Horse-gram,
               Cowpea, Peas & beans, Khesari, Moth). Detected by checking the new
               area against the sum of the old ones, within 1%.
+
+  RENAME + SEASON (added 2026-12-15) a renamed crop under a folded season at once:
+              old "Moong(Green Gram)" Autumn reappears as new "Moong" Kharif
+              (Odisha 2021-22). Area AND production must both agree.
+
+  DISTRICT NAME   a district the historical tables already carry under another
+              name (DISTRICT_SPELLING_FIXES, applied before every test). Since
+              2026-12-15 this includes Konaseema and Manendragarh, which were
+              double-counted in 2022 until then.
 
 In every case the historical row wins and the workbook row is dropped, because
 the historical vocabulary is more specific. Every drop is written to a CSV.
@@ -94,6 +103,16 @@ DISTRICT_SPELLING_FIXES = {
     'Y.S.R. (AP)': 'YSR Kadapa (AP)',  # YSR Kadapa district
     # Madhya Pradesh
     'East Nimar (MP)': 'Khandwa (MP)',  # East Nimar is old name for Khandwa
+    # --- districts both sources report for 2022-23 under different names (2026-12-15) ---
+    # The historical DES tables (extracted February 2025) already carry these two new
+    # districts for agricultural year 2022-23 under their short names; the workbook carries
+    # the same figures under the long official names. Without these two entries the exact-key
+    # de-duplication below compares names, sees two districts, and keeps both copies; stage 04
+    # then gives both copies the same unit id and stage 05 sums them. That double count was in
+    # the released 2022 data up to 2026-12-15 (19 cells, 12 of them in harvest year 2022:
+    # +99,210 ha, national Kharif rice 2022 read 28.65 Mha instead of 28.56).
+    'Dr. B.R. Ambedkar Konaseema (AP)': 'Konaseema (AP)',
+    'Manendragarh Chirmiri Bharatpur Mcb (CG)': 'Manendragarh (CG)',
 }
 
 SIKKIM_DISTRICT_MAPPING = {
@@ -121,9 +140,10 @@ CROP_AGGREGATES = {
 GENUINELY_NEW_CROPS = ['Gram']  # Gram is Chickpea/Chana - not in old dataset
 
 GENUINELY_NEW_DISTRICTS = [
-    'Manendragarh Chirmiri Bharatpur Mcb (CG)',  # New district carved from Koriya
-    'Dr. B.R. Ambedkar Konaseema (AP)',           # New district carved from East Godavari
-    'Kupwara (JK)',                               # Not in old data
+    # Manendragarh (from Koriya) and Konaseema (from East Godavari) were listed here until
+    # 2026-12-15. They are new districts, but the historical tables already carry them under
+    # short names, so the workbook's long names are now mapped in DISTRICT_SPELLING_FIXES.
+    'Kupwara (JK)',                             # Not in old data
     'Hanumakonda (TG)',                           # Official rename from Warangal Urban (2021)
 ]
 
@@ -138,12 +158,13 @@ class DiagnosticTracker:
 
     Every mapping applied and every row dropped is recorded here rather than
     printed, so the result is auditable after the fact instead of scrolling past
-    in a terminal. Eight categories, one CSV each.
+    in a terminal. Nine categories, one CSV each.
     """
 
     CATEGORIES = ('spelling_variations_fixed', 'sikkim_districts_mapped',
                   'missing_state_abbreviations', 'new_districts',
                   'season_duplicates_removed', 'crop_rename_duplicates_removed',
+                  'rename_and_season_duplicates_removed',
                   'crop_aggregate_duplicates_removed', 'genuinely_new_records')
 
     def __init__(self):
@@ -325,6 +346,50 @@ def find_crop_rename_duplicates(new_df, old_df, tracker):
     return duplicates_to_remove
 
 
+def find_rename_and_season_duplicates(new_df, old_df, tracker):
+    """Workbook rows that repeat a historical row under a renamed crop AND a folded season.
+
+    Added 2026-12-15. The two tests above each allow one difference: the season test
+    (COMMON_CROPS only) a different season, the rename test a different crop name in the
+    SAME season. A row that differs in both slipped past both: Odisha 2021-22 moong is
+    `Moong(Green Gram)` Autumn / Winter in the historical tables and `Moong` Kharif / Rabi
+    in the workbook, with the same figures (Angul: Autumn 1,067 ha = Kharif 1,067 ha;
+    Winter 854 = Rabi 854). Both copies were kept and summed into Odisha's moong totals
+    until 2026-12-15 (72 cells, 218.7 kha; the Rabi copy even landed on harvest year 2022
+    while its Winter original sits on 2021).
+
+    Stricter than the other tests, because it relaxes two labels at once: area AND
+    production must both agree (to 0.1, after the same rounding), so a coincidentally
+    equal area alone cannot remove a row.
+    """
+    duplicates_to_remove = set()
+    new_df, old_df = _prepare_for_matching(new_df, old_df)
+    for frame in (new_df, old_df):
+        frame['_production'] = pd.to_numeric(frame['Quantity Produced: MT'],
+                                             errors='coerce').round(1).fillna(-1.0)
+    match_cols = ['Admin 1', 'Admin 2', 'Year', 'Area Planted: ha', '_production']
+
+    for new_crop, old_crop in CROP_EXACT_RENAMES.items():
+        for new_season, old_season in SEASON_COLLAPSE_PAIRS:
+            new_data = new_df[(new_df['Source crop'] == new_crop)
+                              & (new_df['Season'] == new_season)]
+            old_data = old_df[(old_df['Source crop'] == old_crop)
+                              & (old_df['Season'] == old_season)]
+            if len(new_data) == 0 or len(old_data) == 0:
+                continue
+            merged = new_data.merge(old_data[match_cols], on=match_cols, how='inner')
+            for _, row in merged.iterrows():
+                duplicates_to_remove.add(row['_original_idx'])
+                tracker.add_issue('rename_and_season_duplicates_removed', {
+                    'Admin 1': row['Admin 1'], 'Admin 2': row['Admin 2'],
+                    'Year': row['Year'], 'New Crop': new_crop, 'Old Crop': old_crop,
+                    'New Season': new_season, 'Old Season': old_season,
+                    'Area': row['Area Planted: ha'],
+                    'Production': row['Quantity Produced: MT'],
+                })
+    return duplicates_to_remove
+
+
 def find_crop_aggregate_duplicates(new_df, old_df, tracker):
     """Workbook rows that are the SUM of several historical rows.
 
@@ -440,7 +505,7 @@ def combine_datasets(historical, workbook):
     new_districts = identify_new_districts(workbook, historical, tracker)
     tracker.summary['new_districts_count'] = len(new_districts)
 
-    # The three duplicate tests are independent and each returns positional
+    # The four duplicate tests are independent and each returns positional
     # indices into `workbook`. Union, then drop once — a row can be caught by
     # more than one test.
     season_duplicates = find_season_duplicates(workbook, historical, tracker)
@@ -449,9 +514,11 @@ def combine_datasets(historical, workbook):
     tracker.summary['crop_rename_duplicates_removed'] = len(crop_rename_duplicates)
     crop_aggregate_duplicates = find_crop_aggregate_duplicates(workbook, historical, tracker)
     tracker.summary['crop_aggregate_duplicates_removed'] = len(crop_aggregate_duplicates)
+    rename_and_season_duplicates = find_rename_and_season_duplicates(workbook, historical, tracker)
+    tracker.summary['rename_and_season_duplicates_removed'] = len(rename_and_season_duplicates)
 
     all_duplicates = (season_duplicates | crop_rename_duplicates
-                      | crop_aggregate_duplicates)
+                      | crop_aggregate_duplicates | rename_and_season_duplicates)
     tracker.summary['total_duplicates_removed'] = len(all_duplicates)
 
     # Diagnostic only, and computed BEFORE the drop so it describes what the
@@ -463,8 +530,11 @@ def combine_datasets(historical, workbook):
 
     combined = pd.concat([historical, workbook_deduplicated], ignore_index=True)
     # keep='first' means the HISTORICAL row survives any remaining exact-key
-    # collision, consistent with the three tests above.
+    # collision, consistent with the tests above. Counted since 2026-12-15, because
+    # this is where the Konaseema / Manendragarh workbook copies are now removed.
+    rows_before = len(combined)
     combined = combined.drop_duplicates(subset=OBSERVATION_KEY, keep='first')
+    tracker.summary['exact_key_duplicates_removed'] = rows_before - len(combined)
 
     # Drop rows that are zero across every measure. A row of zeros is an empty
     # cell the source filled in rather than left blank. Rows that are all-NULL are

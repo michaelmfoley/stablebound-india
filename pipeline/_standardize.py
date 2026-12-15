@@ -398,16 +398,27 @@ def district_fix(final_df):
 
 #############################################################
 # Convert non-standard units to MT and MT/ha
-# Coconut: production reported in nuts -> divide by 5000 to get MT
+# Coconut: production reported in nuts -> divide by COCONUT_NUTS_PER_TONNE (1,563) to get MT
 # Cotton: production reported in bales -> multiply by 0.17 to get MT
 # Jute: production reported in bales -> multiply by 0.18 to get MT
 # Mesta: production reported in bales -> multiply by 0.18 to get MT
 # For yield, same conversion factors apply (nuts/ha -> MT/ha, bales/ha -> MT/ha)
 #############################################################
+#: Coconut nuts per metric tonne. The Coconut Development Board's footnote "1563 nuts -
+#: 1 metric ton" on its all-India production table (2011-12: 21,892.16 million nuts =
+#: 14,006.5 thousand MT), in the Board's presentation to the Ministry of Agriculture and
+#: Farmers' Welfare, https://agriwelfare.gov.in/sites/default/files/midhPPT6.pdf (wording
+#: confirmed by the author, 2026-12-15). Until 2026-12-15 the record divided by 5,000, a
+#: factor with no source found (about copra weight per nut), so released coconut production
+#: and yield were 1563/5000 = 0.31 of their present values. Area is unaffected.
+#: analysis/national_comparison.py imports this constant.
+COCONUT_NUTS_PER_TONNE = 1563
+
+
 def convert_units(df):
     # Define conversion factors for production and yield
     conversion_map = {
-        'coconut': {'factor': 1/5000, 'unit': 'Nuts'},
+        'coconut': {'factor': 1/COCONUT_NUTS_PER_TONNE, 'unit': 'Nuts'},
         'cotton': {'factor': 0.17, 'unit': 'Bales'},
         'jute': {'factor': 0.18, 'unit': 'Bales'},
         'mesta': {'factor': 0.18, 'unit': 'Bales'},

@@ -1,4 +1,5 @@
 {
   "mcmc_seed": 1,
-  "stablebound_version": "0.1.4"
+  "missing": "interpolate",
+  "stablebound_version": "0.2.0"
 }

@@ -287,7 +287,10 @@ def compute_invariants() -> dict[str, dict]:
     # The suspected-defect flags. The values behind them stay as published (the
     # rice 2013 pin above guards that); these count the rows the flag reaches, so
     # a change to pipeline/suspected_defects.csv or to the resolver shows up here.
-    for code in ("odisha_2013_summer_rice_area", "mh_2011_rabi_small_millets_total_row", "mp_2009_whole_year_filing"):
+    # Every code in the list is pinned (was three named codes until 2026-12-15, which left
+    # the Rajgarh defect and any later one unpinned); a code that reaches no row pins 0.
+    defect_codes = pd.read_csv(REPO_ROOT / "pipeline" / "suspected_defects.csv")["code"]
+    for code in defect_codes:
         invariants[f"flagged_rows_{code}"] = {
             "value": int(flagged_rows_by_code.get(code, 0)),
             "means": f"the number of released rows stage 06b flags as {code} changed: the defect list "

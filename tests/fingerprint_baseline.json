@@ -1,28 +1,28 @@
 {
   "checksums": {
     "01_crop_stats_parsed.csv": {
-      "bytes": 107308607,
-      "sha256": "353ee103370d26461ebc2b568374543b3a9421dd5864220da804d5dae5e65d3b"
+      "bytes": 107313523,
+      "sha256": "0cef97e14c1d9dc2c61a20a273a8590a32a1e513fdd4252d6cdb53ed2072dd30"
     },
     "02_crop_stats_merged.csv": {
-      "bytes": 109797497,
-      "sha256": "e1c7d55cc22bb15c2270151375d1135169c2a06da1ee2123a8d4b4fc04989c42"
+      "bytes": 109773592,
+      "sha256": "0c44b476fff8daabc182fd3f87dcacf29c4ec4a116046319f184b51c88f5b26e"
     },
     "02b_crop_stats_coded.csv": {
-      "bytes": 112800999,
-      "sha256": "c53802b2335f0ae470feb534b800139fb1ff040c6458ed53f982c00b31bfa466"
+      "bytes": 112775450,
+      "sha256": "abe3f90958053c3e893f3c22a82100d282156fed86659d502cb8351eb6f08336"
     },
     "03_admin_snapshots.csv": {
       "bytes": 1205223,
       "sha256": "ac5e58f9634c089bd357aeadc91f706b61ffe7a69c40fc4103cc7806558388a0"
     },
     "04_crop_stats_with_ids.csv": {
-      "bytes": 122587963,
-      "sha256": "9aeb43cba735e1ba3f927e91ebc2c148e5d6da72d2e61a305d0873bd963936cd"
+      "bytes": 122559996,
+      "sha256": "bae03fee03b7932fb1c3ae3d77070520a5b6094a19bfa662c56c0900644ab83b"
     },
     "04_matching/match_log.csv": {
-      "bytes": 1330847,
-      "sha256": "806682e9e3f24f7f0c0605a64728b8b37c69b74800c3c42baf969eee785b9588"
+      "bytes": 1330226,
+      "sha256": "b159fa29a6fff1ce3102071281fbfd3670c22d77d3a35631ee66ac76a360329a"
     },
     "04_matching/unmatched.csv": {
       "bytes": 54,
@@ -33,30 +33,30 @@
       "sha256": "eb0262398309caca79b922c7115487a1d81924463b50d4e3cf3519de3e4270c0"
     },
     "05_model_inputs/crop_stats_long.csv": {
-      "bytes": 39196028,
-      "sha256": "e21447d4852222940981a52db10f4a01ef1cfbb1718c7eae517277584da6371f"
+      "bytes": 39191788,
+      "sha256": "f531f9ecc3a3a243a5a3a648a521d8952e6c89cfe55ecb0c0d63ab501879b8e0"
     },
     "05_model_inputs/dropped_whole_year.csv": {
       "bytes": 31770,
-      "sha256": "7520dcbcfecc8215b6f660bfba98c82fc2d5770e8f3dae088c1ca9bd88829af6"
+      "sha256": "649057f04c50c2f16a9a3ab660230c9112e65f9fb70b0c404768f3ee9aad0384"
     },
     "06_stabilized/crop_stats_stabilized.csv": {
-      "bytes": 107967457,
-      "sha256": "2ec766553402967b5e5b6ec0c9256c45d93a5718e3dd9e36b3863a29c45c69a7"
+      "bytes": 107955335,
+      "sha256": "2e1764e932a6c4d5665d203da7afebecb9fb1b658899c46c9c53bcc6c4fb10f9"
     },
     "06_stabilized/crop_stats_stabilized_wide.csv": {
-      "bytes": 30524603,
-      "sha256": "ed82804843e41761d37696626800e985ccfc280ed42fbe052149b03f396c6b4c"
+      "bytes": 30525549,
+      "sha256": "6fcc879eb228820372628c895a24f96973d814aefe696761e16c614937c17f1b"
     },
     "06_stabilized/stats_aggregated.csv": {
-      "bytes": 77940215,
-      "sha256": "d689d89760a178f39960a6c9089b2c2191385ad241eb24e4b55d13e666a1a5fe"
+      "bytes": 77929707,
+      "sha256": "0ad3fae1aa2ac9ac760c85472ffbc235ecc94b4d7fe1aa8b2fcef3c244708420"
     }
   },
   "invariants": {
     "analysis_window_records": {
       "means": "the 1998-2022 analysis window changed size; every validation figure is computed over this subset",
-      "value": 701753
+      "value": 701653
     },
     "area_in_wrong_stable_group_km2": {
       "means": "geometry regression: polygons are dissolving into the WRONG stable group again. Was 11,738 km2 (0.37%) before stablebound issue #7 was fixed; anything above 0 undoes that fix",
@@ -70,6 +70,14 @@
       "means": "stage 04 resolved a different set of districts; check 04_matching/unmatched.csv for newly-dropped names",
       "value": 990
     },
+    "flagged_rows_gj_2021_kharif_cotton_production": {
+      "means": "the number of released rows stage 06b flags as gj_2021_kharif_cotton_production changed: the defect list (pipeline/suspected_defects.csv), the resolver, or the cells themselves moved",
+      "value": 24
+    },
+    "flagged_rows_hr_2020_kharif_cotton_production": {
+      "means": "the number of released rows stage 06b flags as hr_2020_kharif_cotton_production changed: the defect list (pipeline/suspected_defects.csv), the resolver, or the cells themselves moved",
+      "value": 22
+    },
     "flagged_rows_mh_2011_rabi_small_millets_total_row": {
       "means": "the number of released rows stage 06b flags as mh_2011_rabi_small_millets_total_row changed: the defect list (pipeline/suspected_defects.csv), the resolver, or the cells themselves moved",
       "value": 87
@@ -78,13 +86,25 @@
       "means": "the number of released rows stage 06b flags as mp_2009_whole_year_filing changed: the defect list (pipeline/suspected_defects.csv), the resolver, or the cells themselves moved",
       "value": 1536
     },
+    "flagged_rows_mp_2021_kharif_cotton_production": {
+      "means": "the number of released rows stage 06b flags as mp_2021_kharif_cotton_production changed: the defect list (pipeline/suspected_defects.csv), the resolver, or the cells themselves moved",
+      "value": 48
+    },
+    "flagged_rows_mp_2022_kharif_rice_production": {
+      "means": "the number of released rows stage 06b flags as mp_2022_kharif_rice_production changed: the defect list (pipeline/suspected_defects.csv), the resolver, or the cells themselves moved",
+      "value": 76
+    },
+    "flagged_rows_mp_rajgarh_1999_kharif_soybean": {
+      "means": "the number of released rows stage 06b flags as mp_rajgarh_1999_kharif_soybean changed: the defect list (pipeline/suspected_defects.csv), the resolver, or the cells themselves moved",
+      "value": 3
+    },
     "flagged_rows_odisha_2013_summer_rice_area": {
       "means": "the number of released rows stage 06b flags as odisha_2013_summer_rice_area changed: the defect list (pipeline/suspected_defects.csv), the resolver, or the cells themselves moved",
       "value": 58
     },
     "internal_long_form_records": {
       "means": "stage 05's internal long form (all published harvest years, including the excluded 2023-24) changed size",
-      "value": 746866
+      "value": 746718
     },
     "median_rice_yield_2022_mt_ha": {
       "means": "the matched-constituent yield rule changed, or the rice production/area pairing did; ~3 MT/ha is milled rice",
@@ -96,7 +116,7 @@
     },
     "national_kharif_rice_2022_Mha": {
       "means": "the pre-break Kharif rice level; paired with the 2023 value it documents the definitional jump users must be warned about",
-      "value": 28.64952169
+      "value": 28.55872969
     },
     "national_kharif_rice_2023_Mha": {
       "means": "the post-break Kharif rice level. The 2022->2023 jump is DEFINITIONAL, not agronomic -- see the 2023 season break note",
@@ -108,15 +128,15 @@
     },
     "national_rice_area_2023_Mha": {
       "means": "THE WINTER CONVENTION TEST. ~48 is correct. Near 61 means the Winter season has been shifted to harvest year Y+1 in pipeline/_standardize.py::get_period_dates",
-      "value": 48.05627458
+      "value": 47.98572558
     },
     "released_records": {
       "means": "the size of the released dataset (1997-2022) changed; the manuscript quotes this number (NstatRecords) in the abstract",
-      "value": 713437
+      "value": 713337
     },
     "stabilized_records": {
       "means": "the harmonized long-form product changed size",
-      "value": 800330
+      "value": 800180
     },
     "stable_ids": {
       "means": "the harmonization in stage 06 built a different number of stable groups; every map figure depends on these",
@@ -128,7 +148,7 @@
     },
     "yield_rows": {
       "means": "the number of stable-polygon yield rows changed; yield is computed from districts reporting both production and area (stablebound v0.1.4), so this moves only when that pairing does",
-      "value": 265743
+      "value": 265693
     }
   }
 }
