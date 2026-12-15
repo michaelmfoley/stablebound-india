@@ -431,6 +431,26 @@ def main():
         picked = diffs[diffs['year'].isin([split_year, diffs['year'].max()])]
         print(picked.to_string(index=False, float_format="{:,.2f}".format))
         # --- end ported section ---
+        # --- the quoted shifts, written to the numbers file (2026-12-15) --- why: Sect. 2 of
+        # the paper types these by hand (area -48%, production -46% at the 2006 split, "a step
+        # larger than any other year-to-year change", yield "under 1%" at the split, a 9% yield
+        # drift by 2022); the file lets a rerun be checked against them. The naive yield's own
+        # change at the split is added beside the gap that `calculate_diffs` reports, because
+        # "yield changes by under 1%" can be read as either.
+        at_split = diffs.set_index('year').loc[split_year]
+        last_year = int(diffs['year'].max())
+        others = diffs[diffs['year'] != split_year]
+        naive_yield = naive_ts.set_index('year')['yield']
+        numbers[case['name']]['shifts'] = {
+            'split_year': int(split_year),
+            'naive_area_change_pct': round(float(at_split['naive_area_change']), 2),
+            'naive_production_change_pct': round(float(at_split['naive_production_change']), 2),
+            'naive_yield_change_pct': round(float(naive_yield.pct_change().loc[split_year] * 100), 2),
+            'yield_gap_at_split_pct': round(float(at_split['final_yield_diff']), 2),
+            'largest_other_area_change_pct': round(float(others['naive_area_change'].abs().max()), 2),
+            'last_year': last_year,
+            'yield_gap_last_year_pct': round(float(diffs.set_index('year').loc[last_year, 'final_yield_diff']), 2),
+        }
 
         fig = plot_case_study(case, naive_ts, stable_ts)
         fname = f"part1_case_study_{case['name'].lower()}"
