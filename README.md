@@ -197,9 +197,10 @@ product uses **1997**, the first year of the DES window, but that is a choice:
 
 "Stable groups" counts the distinct `stable_id` values that carry statistics, which is
 slightly below the number of groups the geometry defines (478 polygons at 1997) because a
-few groups have no reported crop data. Three of the 477 at 1997 carry only late-reporting
-rows, so 474 groups carry ordinary statistics; the paper's `\NstableGroupsWithData`
-macro is the 474. All three rows were measured on the shipped build. The release ships
+few groups have no reported crop data. At 1997, 474 groups carry statistics (the paper's
+`\NstableGroupsWithData`). Until 2026-12-15 the count read 477, because three retired
+district ids carried late-reporting rows and no polygon (see "Changes to the data"). All
+three rows were measured on the shipped build. The release ships
 one boundary file per base year from 1997 to 2022; earlier base years (the DES record
 starts in 1997) and later ones are not built.
 
@@ -299,9 +300,23 @@ fingerprint (`tests/fingerprint.py`) pins the new values.
 - **Four production figures are now flagged as suspected source defects** (Gujarat and
   Haryana cotton, Madhya Pradesh cotton and Kharif rice; see Known issues). Their values are
   unchanged.
+- **Ten district-years were given a district that no longer existed** (189 source rows).
+  Ballari and Amroha in 1998, and Bastar, Bilaspur, Dantewada, Janjgir-Champa, Koriya, Raipur,
+  Rajnandgaon and Surguja in 1999, each received the id of the district they were split from,
+  which had been retired the year before (for example Raipur 1999 went to the undivided
+  Raipur, `IN.ADM2.00231`, instead of the 1999 Raipur, `IN.ADM2.00686`). The matcher accepts
+  ids one year either side of their lifetime and, when several fitted, took the oldest; it now
+  takes one that existed in the year itself when there is one (`pipeline/_india_matcher.py`).
+  Stage 06 had filed all of these rows as `late_reporting` rows under the retired ids, outside
+  any stable group, three of which (`00231`, `00234`, `00432`) have no polygon: 424 released
+  rows (142 area, 141 production, 141 yield) holding 5.45% of national rice area in 1999. They
+  are now summed into the stable groups that contain those districts, and the release has no
+  `late_reporting` rows. No value changed and national totals are identical; Bastar's 1999
+  Kharif rice, for example, reads 628,468 ha instead of 163,928 ha plus a separate late row.
 
-The released dataset therefore has 713,337 district-level records (was 713,437) and the
-stabilized long file 800,180 rows (was 800,330).
+The released dataset therefore has 713,431 district-level records (was 713,437 at the first
+release; 94 more than before the last change because rows that had shared a retired id are
+now separate records) and the stabilized long file 799,834 rows (was 800,330).
 
 ## Verification
 

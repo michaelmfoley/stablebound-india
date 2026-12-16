@@ -321,11 +321,13 @@ crop you are plotting.
 for India, which reports paddy. The two are related by a conversion factor of about 0.6656.
 Area agrees closely.
 
-**`late_reporting` rows.** A small number of rows (424: 142 area, 141 production and 141
-yield, from 7 districts) are filed under an individual district identifier rather than a
-stable group, because the district reported outside the years the lineage says it existed.
-They carry no completeness columns, will not join to any boundary file, and are not part of
-the harmonized product. Filter them out unless you specifically want them.
+**`late_reporting` rows.** The column marks rows filed under an individual district
+identifier rather than a stable group, because the district reported outside the years the
+lineage says it existed; such rows carry no completeness columns and will not join to a
+boundary file. The current release has none. Until 2026-12-15 it had 424 (142 area, 141
+production, 141 yield, from 7 retired district ids in 1998-1999); they came from a matching
+error, now fixed, and their values are now in the stable groups that contain those districts
+(README, "Changes to the data"). The column is kept so that code filtering on it still runs.
 
 ---
 

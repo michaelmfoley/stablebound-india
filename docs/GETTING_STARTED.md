@@ -65,9 +65,10 @@ question you ask is a filter on the ledger followed by a sum.
 stats = pd.read_csv(PRODUCTS / "crop_stats_stabilized.csv", low_memory=False)
 print(f"{len(stats):,} rows as published")
 
-# A few hundred rows are filed under a single district rather than a stable group,
-# because that district reported outside the years the lineage says it existed.
-# They carry no completeness columns and join to no boundary. Set them aside.
+# Rows filed under a single district rather than a stable group (a district reporting
+# outside the years the lineage says it existed) would carry no completeness columns and
+# join to no boundary. The current release has none; the filter is kept so the code stays
+# safe if a future build has some.
 stats = stats[~stats["late_reporting"]].copy()
 stats["complete"] = stats["complete"].astype(bool)
 print(f"{len(stats):,} rows after dropping late_reporting")
@@ -587,8 +588,8 @@ Each of these has caught someone. Details and numbers are in `RUNNING.md` sectio
   sit one year later than the agricultural year they belong to.
 - **Starting at 1997.** It has no Rabi or Summer rows. Start at 1998 for anything
   seasonal.
-- **Forgetting `late_reporting`.** Those rows have no completeness columns and no
-  polygon. Section 2 drops them.
+- **Forgetting `late_reporting`.** Such rows would have no completeness columns and no
+  polygon. The current release has none; section 2 still filters on the column.
 - **Ignoring `completeness`.** A dip can be a silent district. Section 7.
 - **Dividing production by area and calling it yield.** Section 10.
 - **Comparing rice production with FAOSTAT.** This file is milled rice; FAOSTAT reports

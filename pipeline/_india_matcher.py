@@ -378,7 +378,22 @@ def match_stats_to_lineage(stats_districts, snapshots, name_log, lineage=None):
         # Several fit. Take the oldest and write the alternatives to the
         # diagnostic file, since this was a judgement call, not a fact.
         if len(candidates) > 1:
-            chosen = _earliest_created_ancestor(candidates, year_alive_index)
+            # --- Prefer a district that existed in the stats year itself (2026-12-15) ---
+            # Why: the walk accepts districts within a one-year tolerance either side, so a
+            # district retired the year before can compete with the one that existed that
+            # year, and "earliest created" then picks the retired one. That happened to 10
+            # names (189 rows): the eight Chhattisgarh districts in 1999 (our 1999 list files
+            # them under Madhya Pradesh, so the exact-year match fails), Ballari 1998 (list
+            # spells it Bellary) and Amroha 1998 (list calls it Jyotiba Phule Nagar). Each got
+            # its pre-split parent's retired ID, e.g. Raipur 1999 -> 00231 instead of 00686,
+            # and stage 06 then set all 189 rows aside as late rows (3 of the retired IDs have
+            # no map polygon). Rule now: if any candidate existed in the stats year, choose
+            # among those; only if none did, fall back to the tolerance. Tested in memory
+            # before the change: exactly those 10 names (189 rows) moved, nothing else.
+            alive_that_year = [c for c in candidates
+                               if stats_year in year_alive_index.get(c, set())]
+            chosen = _earliest_created_ancestor(alive_that_year or candidates,
+                                                year_alive_index)
             ancestor_diag.append({
                 'stats_state': stats_state, 'stats_district': stats_dist_raw,
                 'year': stats_year, 'parsed_name': dist_name,
