@@ -356,6 +356,36 @@ def match_stats_to_lineage(stats_districts, snapshots, name_log, lineage=None):
 
     ancestor_diag: list[dict] = []
 
+    # Names each list ID has carried, and the rename log's names at level 2, for the
+    # "prefer the name's own ID" rule in _validate below (2026-12-16).
+    names_by_id: dict[str, set[str]] = defaultdict(set)
+    for adm2_id_, adm2_name_ in snapshots[['ADM2_ID', 'ADM2_NAME']].drop_duplicates().itertuples(index=False):
+        names_by_id[adm2_id_].add(normalize_district(adm2_name_))
+    rename_pairs: list[tuple[str, str]] = []
+    for _, row in name_log.iterrows():
+        if row['LEVEL'] == 2:
+            rename_pairs.append((normalize_district(str(row['OLD_OFFICIAL_NAME'])),
+                                 normalize_district(str(row['NEW_OFFICIAL_NAME']))))
+
+    def _own_name_candidates(candidates, matched_id, dist_name):
+        """The candidates that carry the reported district's own name.
+
+        A name counts as the district's own if it is the reported name, its manual
+        override, a name the originally matched ID carries on the list, or either side
+        of a rename-log entry for the reported name. The state is not compared: the
+        candidates all come from one lineage chain, and the 1998 Chhattisgarh rows
+        report a state the list still files under Madhya Pradesh.
+        """
+        dn = normalize_district(dist_name)
+        names = {dn} | names_by_id.get(matched_id, set())
+        override = STATS_MANUAL_OVERRIDES.get(dn)
+        if override and override != "__FILTER__":
+            names.add(normalize_district(override))
+        for old, new in rename_pairs:
+            if dn in (old, new):
+                names |= {old, new}
+        return [c for c in candidates if names_by_id.get(c, set()) & names]
+
     def _validate(adm2_id, method, stats_state, stats_dist_raw, stats_year, dist_name):
         """Returns (adm2_id_to_use, method_tag, status, candidates_list).
         status in {'ok', 'remapped', 'ambiguous', 'no_ancestor'}.
@@ -390,9 +420,26 @@ def match_stats_to_lineage(stats_districts, snapshots, name_log, lineage=None):
             # no map polygon). Rule now: if any candidate existed in the stats year, choose
             # among those; only if none did, fall back to the tolerance. Tested in memory
             # before the change: exactly those 10 names (189 rows) moved, nothing else.
-            alive_that_year = [c for c in candidates
+            #
+            # --- First prefer the reported district's own ID (2026-12-16, Michael) ---
+            # Why: a new district reported one year before our list has it may use its own
+            # ID (the tolerance above). But when its name also belongs to a later ID (Baloda
+            # Bazar splits again in 2022), the all-years lookup returns that later ID, the
+            # walk offers the parent and the district's own ID, and the rule above picked the
+            # parent. So Baloda Bazar 2012 went to old Raipur while its sibling Gariaband
+            # 2012 kept its own ID. Rule now: if any candidate carries the reported name,
+            # choose among those first. 11 name-years (161 rows) move to their own IDs:
+            # Kanchipuram, Tiruvallur, Imphal East and Amroha 1997; Dantewada, Janjgir-Champa,
+            # Koriya and Champhai 1998; Paschim Medinipur 2002; Baloda Bazar 2012; Jayashankar
+            # Bhupalpally 2016. An old name in its split year (Raipur 2012) still goes to the
+            # old ID, because both candidates carry its name. Measured before the change in a
+            # full 04-06 rerun: only those rows change ID; no released value changes; 57 cells
+            # go from complete to incomplete, each because another part of the old district
+            # did not report that crop.
+            pool = _own_name_candidates(candidates, adm2_id, dist_name) or candidates
+            alive_that_year = [c for c in pool
                                if stats_year in year_alive_index.get(c, set())]
-            chosen = _earliest_created_ancestor(alive_that_year or candidates,
+            chosen = _earliest_created_ancestor(alive_that_year or pool,
                                                 year_alive_index)
             ancestor_diag.append({
                 'stats_state': stats_state, 'stats_district': stats_dist_raw,

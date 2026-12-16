@@ -313,6 +313,19 @@ fingerprint (`tests/fingerprint.py`) pins the new values.
   are now summed into the stable groups that contain those districts, and the release has no
   `late_reporting` rows. No value changed and national totals are identical; Bastar's 1999
   Kharif rice, for example, reads 628,468 ha instead of 163,928 ha plus a separate late row.
+- **Eleven new districts were filed under the district they were carved from, although their
+  own id was available** (161 source rows, 2026-12-16). A district the source reports one year
+  before our list has it may use its own id. When its name also belongs to a later id
+  (Baloda Bazar splits again in 2022), the matcher fell back to the parent: Baloda Bazar 2012
+  went to old Raipur (`IN.ADM2.00686`) while its sibling Gariaband 2012 kept its own id. The
+  matcher now prefers a candidate that carries the reported name (`pipeline/_india_matcher.py`).
+  The eleven: Kanchipuram, Tiruvallur, Imphal East and Amroha in 1997; Dantewada,
+  Janjgir-Champa, Koriya and Champhai in 1998; Paschim Medinipur in 2002; Baloda Bazar in 2012;
+  Jayashankar Bhupalpally in 2016. An old name in its split year (Raipur 2012) still takes the
+  old id. No released value changed; 57 released rows now read `complete = False`, each because
+  another part of the old district reported nothing for that crop (for example Medinipur 2002
+  arhar: Paschim Medinipur reported 558 ha, Purba Medinipur nothing). Stage 05's long form has
+  194 more rows, because the moved districts are no longer summed with the parent's rows.
 
 The released dataset therefore has 713,431 district-level records (was 713,437 at the first
 release; 94 more than before the last change because rows that had shared a retired id are
@@ -346,7 +359,7 @@ matching production values). Every one is listed with its counterpart in
 case — 74,739 of 74,941 annual cells are kept — but it is a deletion, so it is stated
 here rather than left to a log line. Note also that **20% of the record is annual-only and cannot be split into seasons.**
 
-Three more worth knowing before you plot anything:
+Worth knowing before you plot anything:
 
 - **The record stops at harvest year 2022 on purpose.** The Ministry reclassified its
   seasons at agricultural year 2023-24: most states now report their Autumn and Winter crops
@@ -364,6 +377,11 @@ Three more worth knowing before you plot anything:
   is absent for 13 of the 26 released years (1997–2007 and 2021–2022); J&K's rice series has
   four missing years. None of these are introduced by this pipeline. A blank unit on a map
   is not necessarily a boundary artifact.
+- **In the year a district splits, its own figure can be only part of it.** The source
+  sometimes already reports some of the new districts separately in that year, and then the
+  figure under the old district's id (in `intermediates/04_..._with_ids`) covers only the part
+  not reported separately; the stabilized statistics are unaffected, because they add every
+  part back into the same stable group (2026-12-16).
 - **Eight source cells or tables are suspected to be wrong; they are flagged, not corrected.**
   Odisha's Summer rice area for 2012-13 is inflated about 32 times while its production is not
   (`odisha_2013_summer_rice_area`); Maharashtra's 2010-11 Rabi table carries, under the crop

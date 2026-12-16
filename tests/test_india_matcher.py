@@ -249,3 +249,98 @@ def test_build_parents_map_raises_on_lowercase_columns():
         _build_parents_map(lower)
     # The message must say what to do, not merely that a key is absent.
     assert "canonical lowercase schema" in str(exc.value)
+
+
+# --- Several fitting ancestors: own name first, then the year (2026-12-15/16) ----
+#
+# Two rules decide between several year-compatible ancestors, in this order:
+#   1. (2026-12-16) prefer a candidate that carries the reported district's own name;
+#   2. (2026-12-15) among those, prefer one that existed in the stats year itself.
+# The fixtures mirror the two real cases: Baloda Bazar 2012 (a new district whose name
+# is reused by a later ID) and the Chhattisgarh districts of 1998-99 (a namesake whose
+# list entry sits under another state).
+
+
+def _resplit_frames():
+    """Rho splits during 2005 into Rho, Sigma and Upsilon (listed from 2006); Sigma
+    splits again during 2008 into a new Sigma and Tau (listed from 2009). The name
+    "Sigma" therefore belongs to two IDs, and the all-years lookup returns the later one.
+    """
+    rows = []
+    for year in range(2000, 2006):
+        rows.append((year, "IN.ADM1.01", "Testland", "R0", "Rho"))
+    for year in range(2006, 2011):
+        rows += [(year, "IN.ADM1.01", "Testland", "R1", "Rho"),
+                 (year, "IN.ADM1.01", "Testland", "U1", "Upsilon")]
+    for year in range(2006, 2009):
+        rows.append((year, "IN.ADM1.01", "Testland", "S1", "Sigma"))
+    for year in range(2009, 2011):
+        rows += [(year, "IN.ADM1.01", "Testland", "S2", "Sigma"),
+                 (year, "IN.ADM1.01", "Testland", "T1", "Tau")]
+    snaps = pd.DataFrame(sorted(rows),
+                         columns=["YEAR", "ADM1_ID", "ADM1_NAME", "ADM2_ID", "ADM2_NAME"])
+    lin = pd.DataFrame(
+        [(2005, "Split", "R0", "Rho", "R1", "Rho"),
+         (2005, "Split", "R0", "Rho", "S1", "Sigma"),
+         (2005, "Split", "R0", "Rho", "U1", "Upsilon"),
+         (2008, "Split", "S1", "Sigma", "S2", "Sigma"),
+         (2008, "Split", "S1", "Sigma", "T1", "Tau")],
+        columns=["EVENT_YEAR", "EVENT_TYPE",
+                 "PARENT_ID", "PARENT_NAME", "CHILD_ID", "CHILD_NAME"])
+    return snaps, lin
+
+
+def test_new_district_with_a_reused_name_gets_its_own_id_one_year_early():
+    # Baloda Bazar 2012: reported a year before the list has it, and its name is
+    # reused by a later ID. The walk offers the parent (alive that year) and its own
+    # ID (within the one-year tolerance); it must get its own, like its sibling.
+    snaps, lin = _resplit_frames()
+    stats = _stats([("Testland", "Sigma", 2005), ("Testland", "Upsilon", 2005)])
+    match_map, _, _, _ = match_stats_to_lineage(stats, snaps, _name_log(), lineage=lin)
+    assert match_map[("Testland", "Sigma", 2005)][0] == "S1"
+    # Gariaband 2012: same timing, name not reused, already got its own ID.
+    assert match_map[("Testland", "Upsilon", 2005)][0] == "U1"
+
+
+def test_split_year_old_name_stays_on_the_old_id():
+    # Raipur 2012: the old name in its split year stays on the old ID (Issue 2 decision).
+    snaps, lin = _resplit_frames()
+    stats = _stats([("Testland", "Rho", 2005)])
+    match_map, _, _, _ = match_stats_to_lineage(stats, snaps, _name_log(), lineage=lin)
+    assert match_map[("Testland", "Rho", 2005)][0] == "R0"
+
+
+def _namesake_frames():
+    """Omega (O0, listed under Bigstate to 2004) splits during 2004; its namesake
+    successor O1 is listed under Bigstate in 2005 and Newstate from 2006, and splits
+    again during 2008 into a later Omega O2. Mirrors the Chhattisgarh districts, which
+    the source reports under Chhattisgarh while our list still files them under Madhya
+    Pradesh, and which split again later.
+    """
+    rows = []
+    for year in range(2000, 2005):
+        rows.append((year, "IN.ADM1.01", "Bigstate", "O0", "Omega"))
+    rows.append((2005, "IN.ADM1.01", "Bigstate", "O1", "Omega"))
+    for year in range(2006, 2009):
+        rows.append((year, "IN.ADM1.02", "Newstate", "O1", "Omega"))
+    for year in range(2009, 2011):
+        rows.append((year, "IN.ADM1.02", "Newstate", "O2", "Omega"))
+    snaps = pd.DataFrame(sorted(rows),
+                         columns=["YEAR", "ADM1_ID", "ADM1_NAME", "ADM2_ID", "ADM2_NAME"])
+    lin = pd.DataFrame(
+        [(2004, "Split", "O0", "Omega", "O1", "Omega"),
+         (2008, "Split", "O1", "Omega", "O2", "Omega")],
+        columns=["EVENT_YEAR", "EVENT_TYPE",
+                 "PARENT_ID", "PARENT_NAME", "CHILD_ID", "CHILD_NAME"])
+    return snaps, lin
+
+
+def test_namesake_goes_to_the_id_that_existed_that_year():
+    # The 2026-12-15 rule, which the own-name rule must not undo. Both candidates carry
+    # the name, so the year decides: Raipur 1999 -> the 1999 Raipur, not the retired
+    # undivided one; Raipur 1998 -> the undivided Raipur that existed in 1998.
+    snaps, lin = _namesake_frames()
+    stats = _stats([("Newstate", "Omega", 2005), ("Newstate", "Omega", 2004)])
+    match_map, _, _, _ = match_stats_to_lineage(stats, snaps, _name_log(), lineage=lin)
+    assert match_map[("Newstate", "Omega", 2005)][0] == "O1"
+    assert match_map[("Newstate", "Omega", 2004)][0] == "O0"
