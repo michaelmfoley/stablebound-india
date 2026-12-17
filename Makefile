@@ -123,7 +123,7 @@ misattribution: ## naive-name-match misattribution (share of land area at the ba
 #
 # adaptive_coarsening rebuilds the adaptive-coarsening counts, seeded, on the 1998 window and
 # base (2026-12-17, base-1998 branch; until then the figure read a frozen 1997-2022 table,
-# analysis/adaptive/breakpoint_counts_1997_2022.csv). The Rajasthan figure is a Keynote composite of
+# now archive/analysis/adaptive/breakpoint_counts_1997_2022.csv). The Rajasthan figure is a Keynote composite of
 # stable_boundary_map and rajasthan_merge_schematic, and the viewer figure a screenshot;
 # both are assembled by hand.
 #

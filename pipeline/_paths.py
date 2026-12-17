@@ -93,7 +93,8 @@ _DEPOSIT = {
     "icrisat_cropkey": "intermediates/harveststat_to_icrisat_cropkey.csv",
     "faostat_qcl": "intermediates/faostat_qcl_IN.csv",
     "beast_posteriors": "posteriors",
-    "adaptive_out": "adaptive",
+    # "adaptive_out" removed 2026-12-17: the frozen adaptive table it named is archived and
+    # nothing reads it; the deposit's adaptive/ now comes from out/ (package_deposit.py).
 
     # The published long file, which carries stage 06's rows and its `variable`.
     # Used only as stage 06's --compare reference (see reference_for); the pipeline
@@ -136,7 +137,6 @@ _CROPS = {
     "faostat_qcl": "data/faostat/FAOSTAT_data_en_9-3-2025.csv",
 
     "beast_posteriors": "analysis/posteriors",
-    "adaptive_out": "analysis/adaptive",
 }
 
 

@@ -33,30 +33,17 @@
 # falls with $q$. If it merely thins the same shock density across fewer series,
 # the lines stay flat. They fall — which is the result the manuscript reports.
 #
-# ## Why this reads a cache
+# ## Inputs
 #
-# The counts come from BEAST runs over every crop at every $q$. Regenerating them
-# takes 60–90 minutes and the cached posteriors
-# are **unseeded**, predating `DEFAULT_MCMC_SEED`. Recomputing here would change
-# the numbers for a reason unrelated to this figure, so the cache is the input and
-# `analysis/adaptive/` holds the code that regenerates it.
+# The breakpoint counts come from `analysis/adaptive_coarsening.py`, which `make paper`
+# runs before this figure: BEAST on every crop at every $q$, seeded
+# (`DEFAULT_MCMC_SEED`), over the release window 1998–2022, in about a minute. Its
+# output is `out/analysis/adaptive_coarsening/breakpoint_counts.csv`, with the seed,
+# settings and input hashes in `provenance.json` beside it. The dashed line also reads
+# the base-year stable boundary and ICRISAT's 1966 districts (section 3).
 #
-# ## Provenance note — the producing code was lost
-#
-# The shipped figure (`BreakpointRate.png` until 2026-12-16) carries three labels that **neither**
-# `_build_adaptive_notebook.py` nor the notebook cell it generates produces:
-#
-# | element | code on disk | shipped figure |
-# |---|---|---|
-# | title | `...(top-3 crops, area series)` | `...(top-3 crops by area)` |
-# | x-label | `q (adaptive coarsening threshold)` | `q (adaptive coarsening percentile threshold)` |
-# | y-label | `Confident breakpoints per polygon-year...` | `Breakpoints per polygon-year...` |
-#
-# The notebook's own stored output shows the code's labels, so the shipped figure
-# came from a later edit that the generator then overwrote — the diverged-generator
-# hazard, caught in the act. This notebook keeps the shipped axis labels; the
-# title is no longer drawn (since 2026-09-04 no figure carries one: captions do).
-# The plotted values reproduce the notebook's stored output exactly.
+# Until 2026-12-17 this figure read a frozen, unseeded 1997–2022 table instead; it is
+# kept, with the notebook generator that wrote it, in `archive/analysis/adaptive/`.
 
 # %% [markdown]
 # ## 1. Setup & constants
@@ -84,7 +71,7 @@ REPO = next(p for p in (_START, *_START.parents)
                   if (p / "pipeline" / "_paths.py").exists())
 sys.path.insert(0, str(REPO / 'pipeline'))
 sys.path.insert(0, str(REPO / 'figures'))
-from _paths import path_for, resolve_root   # noqa: E402
+from _paths import resolve_root   # noqa: E402
 # --- ICRISAT size marker imports (begin, 2026-12-17) --- why: the marker reads the stable
 # boundary and ICRISAT's 1966 districts, to place ICRISAT's mean district size on the q axis.
 import geopandas as gpd   # noqa: E402
@@ -95,10 +82,8 @@ ensure_proj()
 import _plot_config as pc   # noqa: E402  (applies the shared figure style on import)
 from _crops import display as crop_label  # noqa: E402
 
-# Cached breakpoint counts. Produced by analysis/adaptive/; not regenerated here.
+# The data root, for ICRISAT's district file (section 3).
 _ROOT, _LAYOUT = resolve_root(os.environ.get('SBI_DATA_ROOT'))
-ADAPTIVE_OUT = Path(os.environ.get('SBI_ADAPTIVE_OUT',
-                                   path_for('adaptive_out', _ROOT, _LAYOUT)))
 # --- the counts analysis/adaptive_coarsening.py rebuilds (2026-12-17, base-1998 branch) --- why: the
 # stored 1997-2022 table was a frozen input; on the 1998 window and base it is rebuilt, seeded.
 COUNTS_CSV = REPO / 'out' / 'analysis' / 'adaptive_coarsening' / 'breakpoint_counts.csv'
@@ -141,8 +126,8 @@ pc.lines_table(LINES)
 # %%
 if not COUNTS_CSV.exists():
     raise SystemExit(
-        f"cached breakpoint counts not found: {COUNTS_CSV}\n"
-        "  Set SBI_ADAPTIVE_OUT (analysis/adaptive_coarsening.py builds a new table; see its docstring).")
+        f"breakpoint counts not found: {COUNTS_CSV}\n"
+        "  Run `python analysis/adaptive_coarsening.py` first (about a minute).")
 
 counts = pd.read_csv(COUNTS_CSV)
 print(f"{COUNTS_CSV.name}: {len(counts):,} rows")
@@ -156,8 +141,8 @@ if missing_crops:
     raise SystemExit(
         f"CROPS requests {missing_crops}, which the cache does not contain.\n"
         f"  Available: {sorted(counts.crop.unique())}\n"
-        "  Extending the figure to more crops needs the cache rebuilt first --\n"
-        "  see analysis/adaptive/. Do not silently plot a subset.")
+        "  Extending the figure to more crops needs analysis/adaptive_coarsening.py\n"
+        "  rerun with them first. Do not silently plot a subset.")
 
 # %% [markdown]
 # ## 3. Aggregate to a national rate per crop and threshold
@@ -381,7 +366,7 @@ for crop in CROPS:
 # membership), and the merged groups are smoother than the districts they pool (a
 # change of series). The cache separates them. A polygon that is still a singleton
 # at $q$ has the same series it had at $q = 0$, so its count should not change
-# (it does not, up to the MCMC noise of the unseeded cache). A merged group can be
+# (it does not: the counts are seeded, so the same series gives the same count). A merged group can be
 # set against the pooled counts of its own constituents at $q = 0$: the same
 # territory before and after merging. These numbers back the manuscript's
 # adaptive-coarsening paragraph (macros Paired*, SingletonIdenticalMin,

@@ -4,9 +4,9 @@ The paper's appendix on adaptive coarsening (adaptive_coarsening_rate figure; ma
 \\PairedRiceQThree and relatives, \\AdaptiveGroupMedianQThree and relatives) asks
 whether the drop in breakpoints the stable boundary brings could come from
 aggregation alone. This script answers it the way the original experiment did, but
-reproducibly: it replaces `analysis/adaptive/_build_adaptive_notebook.py`, a notebook
+reproducibly: it replaces `archive/analysis/adaptive/_build_adaptive_notebook.py`, a notebook
 generator that pointed at folders that no longer exist and ran BEAST without a seed.
-Its stored output (`analysis/adaptive/breakpoint_counts_1997_2022.csv`) cannot be
+Its stored output (`archive/analysis/adaptive/breakpoint_counts_1997_2022.csv`, archived 2026-12-17) cannot be
 rebuilt from the released product. Traced 2026-12-15: its mesh is reproduced exactly
 (every polygon's members and year count) by this module's mesh code run on a product
 snapshot of 5 June 2026, taken before the matcher fixes of the June release review,
@@ -49,7 +49,7 @@ Output, in out/analysis/adaptive_coarsening/:
 
     python analysis/adaptive_coarsening.py
     python analysis/adaptive_coarsening.py --seed 2 --out-dir /tmp/seed2   # sampling-noise check
-    python analysis/adaptive_coarsening.py --members-from analysis/adaptive/breakpoint_counts_1997_2022.csv \\
+    python analysis/adaptive_coarsening.py --members-from archive/analysis/adaptive/breakpoint_counts_1997_2022.csv \\
            --out-dir /tmp/check     # recount the stored table's own polygons (a check, not the product)
 
 Written 2026-12-15 (A1 of the repo cleanup). Since 2026-12-17 `make paper` runs it and
