@@ -122,7 +122,7 @@ CASE_STUDIES = [                                                # EDIT: uncommen
     #     'name': 'Surguja',
     #     'title': 'Surguja (Chhattisgarh)',
     #     'states': ['Chhattisgarh', 'Madhya Pradesh'],
-    #     'stable_states': ['Madhya Pradesh'],  # 1997 base = pre-CG
+    #     'stable_states': ['Madhya Pradesh'],  # the base year predates Chhattisgarh (2000)
     #     'data_drop_years': [2011],
     #     'lineage_years': [2011, 2012],
     #     'description': 'Serial split: 2011 and 2012, creating 4 children',
@@ -131,7 +131,7 @@ CASE_STUDIES = [                                                # EDIT: uncommen
     #     'name': 'Karimnagar',
     #     'title': 'Karimnagar (Telangana)',
     #     'states': ['Telangana', 'Andhra Pradesh'],
-    #     'stable_states': ['Andhra Pradesh'],  # 1997 base = pre-TG
+    #     'stable_states': ['Andhra Pradesh'],  # the base year predates Telangana (2014)
     #     'data_drop_years': [2016],
     #     'lineage_years': [2016],
     #     'description': 'Split into 6 districts in 2016 (Telangana reorganization)',

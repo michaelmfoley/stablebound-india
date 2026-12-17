@@ -43,10 +43,11 @@ the yield row's `constituent_ids` names exactly the districts used.
 
 THE RELEASE WINDOW
 ------------------
-The statistics are trimmed to `RELEASE_START..RELEASE_END` (1997-2022; see
-`_window.py`) before aggregation, and the boundary loop runs over the same years,
-so nothing from 2023-24 reaches the product. Stage 05's long form keeps those years
-internally for the fingerprint's 2023 guards.
+The statistics are trimmed to `RELEASE_START..RELEASE_END` (1998-2022 since 2026-12-17;
+see `_window.py`) before aggregation, and the boundary loop runs over the same years,
+so nothing from 1997 or 2023-24 reaches the product. Stage 05's long form keeps those
+years internally for the fingerprint's 2023 guards, and writes them, flagged, to
+`crop_stats_partial_years.csv`.
 
 INPUTS   out/05_model_inputs/{lineage,baseline,name_changes,crop_stats_long}.csv
          plus the modern shapefile (see the licensing note in main())

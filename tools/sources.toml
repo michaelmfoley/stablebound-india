@@ -59,3 +59,16 @@ sha256 = "e71c10ee8761c4c35dbb2d898a849fc858916dedd9e305e798eaa99627183140"
 description = "India modern district geometry (Geolocet, labelled 2023, data is 2024)"
 path = "data/boundary_sources/India_Geolocet_2023_simplified/India_admin_level_5_geolocet.shp"
 sha256 = "79dc53d72fa198bf81374a209d8c8742d92b8bbd0267775b1ca766f1b1e6401c"
+
+[source.geoboundaries_ind_adm2]
+# Added 2026-12-17. The source of India's northern outline in
+# data/India_modern_with_ids.geojson: prepare_shapefile.py takes only the area
+# its "Leh(Ladakh)" feature (Aksai Chin, joined to Leh) and its "DATA NOT
+# AVAILABLE" feature (the Pakistan-administered areas, kept as one feature
+# with no district id) add beyond Geolocet's outline, and uses its district
+# lines to decide which district fills each gap. geoBoundaries IND ADM2,
+# representative of 2021 (Pathways Data Pvt. Ltd. + lgdirectory.gov.in);
+# licence ODbL 1.0, credited in the README.
+description = "geoBoundaries IND ADM2 (2021): India's northern outline and gap assignment"
+path = "data/boundary_sources/geoBoundaries_IND_ADM2_2021/geoBoundaries-IND-ADM2.geojson"
+sha256 = "51f3b546ddb63a478f83b21974e2ebe633f3584d0d4ccee82aef60b7e8c03a72"

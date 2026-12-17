@@ -16,7 +16,9 @@ administrative map. This stage produces all four:
 `crop_stats_long.csv` is internal and carries every harvest year the sources
 publish (1997-2024). The released product is trimmed to the release window by
 stage 06 (see `_window.py`); the later years are kept here only because the
-fingerprint's 2023 guards need them.
+fingerprint's 2023 guards need them. The years outside the release window are also
+written, flagged, to `crop_stats_partial_years.csv` (2026-12-17), which the deposit
+ships under supplementary/.
 
 The reshaping rules are inherited from `stablebound/regression/india/
 prepare_inputs.py` and are load-bearing; what changed is that inputs and outputs
@@ -60,6 +62,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _paths import record, require, reset_stage, resolve_root  # noqa: E402
+from _window import RELEASE_END, RELEASE_START  # noqa: E402  2026-12-17: the years outside go to a separate file
 
 from stablebound.schemas import validate_baseline, validate_stats  # noqa: E402
 
@@ -331,6 +334,31 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
         print(f"    collapsed {n_before_collapse - len(long_form):,} duplicate-key rows "
               f"by summing; {len(long_form):,} unique-key rows remain")
 
+    # --- partial harvest years, as a separate flagged file (begin, 2026-12-17) ---
+    # Why: the release is RELEASE_START..RELEASE_END. The harvest years outside it are
+    # incomplete in the source (1997 has no Rabi or Summer: agricultural year 1996-97 is
+    # not covered; the years after 2022 lack seasons the 2021-24 workbook does not reach).
+    # Michael's decision (2026-12-17): keep them, as reported, by district and not
+    # stabilized, in their own file, which the deposit ships under supplementary/, outside
+    # the data products. They stay in crop_stats_long.csv too, which is internal. Each
+    # year's note lists the seasons that have no rows that year, computed here from the
+    # data, against the seasons the release window carries.
+    in_release = long_form["year"].between(RELEASE_START, RELEASE_END)
+    partial = long_form[~in_release].copy()
+    if len(partial):
+        release_seasons = set(long_form.loc[in_release, "season"].unique())
+        missing = {year: sorted(release_seasons - set(group["season"].unique()))
+                   for year, group in partial.groupby("year")}
+        partial["notes"] = partial["year"].map(
+            lambda y: "partial_harvest_year: no rows for " + (", ".join(missing[y]) or "none")
+                      + "; as reported, by district id, not stabilized")
+        partial_path = out_dir / "crop_stats_partial_years.csv"
+        partial.to_csv(partial_path, index=False)
+        print(f"  wrote {partial_path.name} ({len(partial):,} rows; not a data product)")
+        for year in sorted(missing):
+            print(f"    {year}: {int((partial['year'] == year).sum()):,} rows, no rows for {missing[year] or 'none'}")
+    # --- partial harvest years (end) ---
+
     validate_stats(long_form, base_year=base_year)
     out_path = out_dir / "crop_stats_long.csv"
     long_form.to_csv(out_path, index=False)
@@ -345,7 +373,10 @@ def main() -> int:
                         help="output of stage 04")
     parser.add_argument("--out-dir", default="out/05_model_inputs")
     parser.add_argument("--manifest", default="out/manifest.json")
-    parser.add_argument("--base-year", type=int, default=1997)
+    parser.add_argument("--base-year", type=int, default=1997,
+                        help="first harvest year kept in this stage's internal long form; the DES "
+                             "source starts in 1997. Not the stable base year, which is "
+                             "_window.BASE_YEAR and is applied by stage 06")
     parser.add_argument("--max-year", type=int, default=2025)
     args = parser.parse_args()
 
@@ -385,6 +416,9 @@ def main() -> int:
     dropped_path = out_dir / "dropped_whole_year.csv"
     if dropped_path.exists():
         record(dropped_path, args.manifest, stage="05_prepare_model_inputs")
+    partial_path = out_dir / "crop_stats_partial_years.csv"   # 2026-12-17, written when any year is outside the release
+    if partial_path.exists():
+        record(partial_path, args.manifest, stage="05_prepare_model_inputs")
     return 0
 
 

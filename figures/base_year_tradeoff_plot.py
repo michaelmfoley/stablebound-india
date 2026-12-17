@@ -18,7 +18,7 @@
 #
 # Produces `base_year_tradeoff.png` (`fig:base_year_tradeoff`), the figure behind the
 # Usage Notes' sentence that a later base year buys a finer mesh and pays in record
-# length. For every base year $B$ from 1997 to 2022 the stable product for $B$–2022 was
+# length. For every base year $B$ from the product's base year (1998) to 2022 the stable product for $B$–2022 was
 # built (`analysis/base_year_tradeoff.py`, one stage-06 run each) and counted.
 #
 # **What is counted.** A data point is one area or production value: one stable
@@ -27,10 +27,10 @@
 # `\NstabilizedRows` definition, applied to each base year's product.
 #
 # **Why it is not polygons times years.** Pooling changes which cells exist. Two
-# districts that must be pooled from 1997 report as one polygon; from a base year
+# districts that must be pooled from the base year report as one polygon; from a base year
 # after their split they report as two. So the count can rise with a later base year
 # even though the window shrinks by a year. The dashed line isolates the effect: the
-# 1997 mesh restricted to the same years, which is what a user gets by keeping the
+# base-year mesh restricted to the same years, which is what a user gets by keeping the
 # coarsest product and simply starting later.
 
 # %% [markdown]

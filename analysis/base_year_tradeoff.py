@@ -36,7 +36,7 @@ OUTPUT   base_year_tradeoff.csv and .json in out/analysis/base_year_tradeoff/ (r
          figures/base_year_tradeoff_plot.py and analysis/paper_macros.py); with
          --keep-products also out/analysis/base_year_tradeoff/<B>/, one full stage-06 product per base year
 
-    python analysis/base_year_tradeoff.py                    # 1997-2022, about 35 s per base year
+    python analysis/base_year_tradeoff.py                    # BASE_YEAR-2022 (1998-2022), about 35 s per base year
     python analysis/base_year_tradeoff.py --keep-products    # also keep every base year's product
     python analysis/base_year_tradeoff.py --summarise-only   # recount products kept on disk
     python analysis/base_year_tradeoff.py --first 2005 --last 2015

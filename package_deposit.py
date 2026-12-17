@@ -84,7 +84,28 @@ PIPELINE_OUTPUTS = [
     # The ICRISAT extension (products/icrisat_extension/) was dropped from the deposit on
     # 2026-12-16 with the code that built it (figures/fig06_icrisat_comparison.py,
     # archived); the paper does not release it.
+    # --- the partial harvest years (begin, 2026-12-17) --- why: the release is
+    # RELEASE_START..RELEASE_END (1998-2022); the incomplete years outside it (1997, 2023, 2024)
+    # ship as reported, flagged, under supplementary/ and outside products/ (decision 2026-12-17,
+    # Michael). Copied whole: no year filter, since these rows are the years outside the window.
+    ("out/05_model_inputs/crop_stats_partial_years.csv", "supplementary/crop_stats_partial_years.csv", True, None),
+    # --- the partial harvest years (end) ---
 ]
+
+#: What supplementary/README.txt says. Written beside the file so it travels with it.
+SUPPLEMENTARY_README = """\
+crop_stats_partial_years.csv -- NOT part of the StableBound-India dataset.
+
+The district statistics for the harvest years outside the released window ({start}-{end}),
+which are incomplete in the source: 1997 has no Rabi or Summer (agricultural year 1996-97 is
+not covered), and the years after {end} lack seasons the source does not yet reach. Each row's
+`notes` lists the seasons with no rows in that year.
+
+The rows are as reported, by district id (unit_id), and are NOT stabilized: they are not on
+any stable boundary, and a district id here refers to that year's district. Columns: unit_id,
+year (harvest year), season, variable, value, notes. Use them with care, and never pool them
+with the stabilized files in products/.
+"""
 
 
 def copy_year_filtered(src: Path, dst: Path, year_column: str, last_year: int, dry: bool) -> int:
@@ -136,6 +157,10 @@ PIPELINE_OUTPUT_TREES = [
 TREE_EXCLUDE = {"crop_stats_long_release_window.csv", "stats_aggregated.csv"}
 
 #: Directories copied wholesale.
+#: STALE as of 2026-12-17: analysis/adaptive/ holds the frozen 1997-2022 adaptive-coarsening
+#: table, which the paper no longer reads (fig. 9 reads out/analysis/adaptive_coarsening/).
+#: What ships in its place is decided with the adaptive-coarsening issue; do not build the
+#: deposit before then.
 TREES = [
     ("adaptive_out", "adaptive", False),
 ]
@@ -252,6 +277,12 @@ def main() -> int:
         else:
             total += copy_one(src, out / rel_dst, args.dry_run)
             print(f"  copied  {rel_dst}  (from this pipeline's out/)")
+    from _window import RELEASE_START  # noqa: E402  (2026-12-17)
+    if not args.dry_run:
+        (out / "supplementary").mkdir(parents=True, exist_ok=True)
+        (out / "supplementary" / "README.txt").write_text(
+            SUPPLEMENTARY_README.format(start=RELEASE_START, end=RELEASE_END), encoding="utf-8")
+    print("  wrote   supplementary/README.txt")
 
     for name, rel, wanted in TREE_FILES:
         src = path_for(name, root, layout)

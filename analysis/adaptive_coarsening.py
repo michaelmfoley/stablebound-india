@@ -17,7 +17,7 @@ a mesh is reproducible only together with the exact inputs it was built from; th
 provenance file therefore records the sha256 of all three.
 
 WHAT IT DOES, per crop (rice, wheat, sugarcane) and threshold q (0, 0.1, 0.3, 0.5, 0.7)
-1. Polygons. q = 0 is the 1997 stable boundary itself, no merging. For q > 0,
+1. Polygons. q = 0 is the base-year (BASE_YEAR) stable boundary itself, no merging. For q > 0,
    `analysis/_adaptive_mesh.build_adaptive_mesh` merges every stable polygon whose
    total production over the window falls below the q-th percentile into a
    neighbour, preferring compact results (production decides the merges; the
@@ -35,16 +35,16 @@ WHAT IT DOES, per crop (rice, wheat, sugarcane) and threshold q (0, 0.1, 0.3, 0.
    that section was removed with the ICRISAT extension; see archive/README.md. Its
    code is in the git history, at commit 7d8fc61 and earlier.)
 
-Years: RELEASE_START-RELEASE_END from pipeline/_window.py (1997-2022), the window
-the stable product's own breakpoint analysis uses. When the paper moves to the
-1998 window and base, change WINDOW below with everything else.
+Years: RELEASE_START-RELEASE_END from pipeline/_window.py (1998-2022 since 2026-12-17,
+when the release and the base moved to 1998), the window the stable product's own
+breakpoint analysis uses.
 
 Output, in out/analysis/adaptive_coarsening/:
   breakpoint_counts.csv  one row per (crop, q, polygon), the stored table's seven
                          columns, sorted: crop, q, adaptive_id, members_key,
                          n_members, n_breakpoints, n_years
   provenance.json        seed, threshold, window, crops, q values, the sha256 of each
-                         input (statistics, 1997 geometry, late-reporting remap), and
+                         input (statistics, base-year geometry, late-reporting remap), and
                          the run time
 
     python analysis/adaptive_coarsening.py
@@ -52,8 +52,8 @@ Output, in out/analysis/adaptive_coarsening/:
     python analysis/adaptive_coarsening.py --members-from analysis/adaptive/breakpoint_counts_1997_2022.csv \\
            --out-dir /tmp/check     # recount the stored table's own polygons (a check, not the product)
 
-Written 2026-12-15 (A1 of the repo cleanup). figures/adaptive_coarsening_rate.py still
-reads the stored table; it moves to this output when the paper's numbers are updated.
+Written 2026-12-15 (A1 of the repo cleanup). Since 2026-12-17 `make paper` runs it and
+figures/adaptive_coarsening_rate.py reads its output instead of the stored table.
 """
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ from _paths import ensure_proj  # noqa: E402
 ensure_proj()
 import geopandas as gpd  # noqa: E402
 from _adaptive_mesh import build_adaptive_mesh  # noqa: E402
-from _window import RELEASE_END, RELEASE_START  # noqa: E402
+from _window import BASE_YEAR, RELEASE_END, RELEASE_START  # noqa: E402  (BASE_YEAR: 2026-12-17)
 from stablebound.breakpoint import DEFAULT_MCMC_SEED, analyze_breakpoints  # noqa: E402
 
 CROPS = ["rice", "wheat", "sugarcane"]   # the three largest crops by national production, as in the original
@@ -81,7 +81,7 @@ Q_VALUES = [0.0, 0.1, 0.3, 0.5, 0.7]
 THRESHOLD = 0.9                          # posterior above this = a breakpoint (the paper's threshold)
 MIN_YEARS = 5                            # shortest series BEAST is run on
 SCALE = 1000                             # values in thousands, as breakpoint_comparisons section 4 did (removed 2026-12-16)
-WINDOW = (RELEASE_START, RELEASE_END)    # 1997-2022; see the docstring
+WINDOW = (RELEASE_START, RELEASE_END)    # 1998-2022 since 2026-12-17; see the docstring
 COLUMNS = ["crop", "q", "adaptive_id", "members_key", "n_members", "n_breakpoints", "n_years"]
 
 
@@ -152,7 +152,7 @@ def main() -> int:
     args = parser.parse_args()
     started = time.time()
     stable_dir, out_dir = Path(args.stable_dir), Path(args.out_dir)
-    stable_gdf = gpd.read_file(stable_dir / "stable_1997.geojson")
+    stable_gdf = gpd.read_file(stable_dir / f"stable_{BASE_YEAR}.geojson")   # was stable_1997 until 2026-12-17
     stats = load_stats(stable_dir, set(stable_gdf["stable_id"]))
     area_by_crop = {crop: annual_area(stats, crop) for crop in CROPS}
 
@@ -177,7 +177,7 @@ def main() -> int:
         "scale": SCALE, "window": list(WINDOW), "crops": CROPS, "q_values": Q_VALUES,
         "members_from": str(Path(args.members_from).name) if args.members_from else None,
         "stats_aggregated_sha256": hashlib.sha256(stats_file.read_bytes()).hexdigest(),
-        "stable_1997_geojson_sha256": hashlib.sha256((stable_dir / "stable_1997.geojson").read_bytes()).hexdigest(),
+        f"stable_{BASE_YEAR}_geojson_sha256": hashlib.sha256((stable_dir / f"stable_{BASE_YEAR}.geojson").read_bytes()).hexdigest(),
         "remap_json_sha256": hashlib.sha256((stable_dir / "remap.json").read_bytes()).hexdigest(),
         "n_rows": int(len(result)),
         "n_series_run": int(result.drop_duplicates(["crop", "members_key"])["n_years"].ge(MIN_YEARS).sum()),

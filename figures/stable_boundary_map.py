@@ -79,7 +79,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # ## 2. Parameters you may want to change
 
 # %%
-BASE_YEAR = 1997                   # the base year of the released statistics                # EDIT
+from _window import BASE_YEAR      # the base year of the released statistics (was typed 1997 until 2026-12-17)
 DISPLAY_CRS = "EPSG:7755"          # India NSF Lambert Conformal Conic: shapes as on a map. (fig06's equal-area
                                    # Albers is for measuring area; centred on 125E it stretches India on a page.)
 PANEL_H = 3.3                      # inches; the map is placed at the mid width (12 cm, 0.7 of the text width): the saved

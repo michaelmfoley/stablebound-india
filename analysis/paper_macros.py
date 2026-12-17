@@ -46,8 +46,11 @@ from _window import (BASE_YEAR, PUB_END, PUB_START, RELEASE_END, RELEASE_START, 
 TERRITORIAL = {"Split", "Merge", "Redistribute"}
 
 #: The shapefile's vintage window. NOT the publication window, and the difference
-#: is deliberate — see the note at the counting site in compute().
-SHAPEFILE_VINTAGE = (1997, 2023)
+#: is deliberate — see the note at the counting site in compute(). It starts at the base
+#: year (a typed 1997 until 2026-12-17): an event dated Y first appears in the snapshot of
+#: Y+1, so splits dated before the base year are already inside the base-year boundary.
+#: Same rule as split_overview_map's WINDOW_START.
+SHAPEFILE_VINTAGE = (BASE_YEAR, 2023)
 
 #: stats.tex is written in sections, one per part of the work, in the paper's order, so a
 #: reader can see which macros come from which analysis. compute() tags each quantity by
@@ -120,7 +123,7 @@ def _setting(path: Path, name: str):
 def _fmt(value) -> str:
     r"""Format a number for console display, with thousands separators.
 
-    Years are excluded: \NstatYearFirst should read 1997, not 1,997. The range
+    Years are excluded: \NstatYearFirst should read 1998, not 1,998. The range
     test is how a year is told apart from a count, since both are plain ints.
     """
     if isinstance(value, int) and not (1900 <= value <= 2100):
@@ -328,7 +331,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         ("NdistrictsTwentyTwentyFive", int(units_per_year.get("2025", 0)), "778",
          "districts in the 2025 snapshot"),
         ("NsameNameSplits", int(kept_name_in_vintage.CHILD_ID.nunique()), "-",
-         "splits 1997-2023 whose child kept the parent name; counted on LINEAGE "
+         f"splits {SHAPEFILE_VINTAGE[0]}-{SHAPEFILE_VINTAGE[1]} whose child kept the parent name; counted on LINEAGE "
          "events, so it differs from NsplitKeepingParentName, which counts modern "
          "districts in the shipped shapefile"),
         section(S_STATS),
@@ -368,11 +371,11 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         quantities += [
             section(S_MATCH),
             ("MisattributedArea", misattrib["pct_headline"], "28.55%",
-             "stage 08: (misattributed + unmatchable) share of land area at 1997"),
+             f"stage 08: (misattributed + unmatchable) share of land area at {BASE_YEAR}"),
             ("MisattributedOnly", misattrib["pct_misattributed"], "24.72%",
-             "stage 08: misattributed share of land area at 1997"),
+             f"stage 08: misattributed share of land area at {BASE_YEAR}"),
             ("UnmatchedArea", misattrib["pct_unmatched"], "3.82%",
-             "stage 08: unmatchable share of land area at 1997"),
+             f"stage 08: unmatchable share of land area at {BASE_YEAR}"),
         ]
 
     # case_study_amritsar -- the Amritsar case study: log-detrended residual sigma of the
@@ -658,7 +661,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         late_indicator = late["variable"].str.extract(r"_(area|production|yield)_[a-z_]+$")[0]
         for indicator, stem in (("area", "Area"), ("production", "Prod"), ("yield", "Yield")):
             quantities.append((f"NlateReporting{stem}", int((late_indicator == indicator).sum()), "-",
-                               f"06: late-reporting {indicator} rows on the 1997 product (stage 06 refuses any)"))
+                               f"06: late-reporting {indicator} rows on the {BASE_YEAR} product (stage 06 refuses any)"))
         # How many districts each row rests on, counted from its constituent_ids (the
         # release dropped the n_constituents count column, 2026-12-16).
         keys = ["stable_id", "year", "season", "crop"]
@@ -725,7 +728,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             ("OverlapRows", overlap_rows, "-", "06b + lineage: area/production rows where a parent and its child both report in the event year"),
             ("OverlapEvents", len(overlap_events), "-", "06b + lineage: territorial events with at least one such row"),
             ("OverlapBoundArea", round(100 * bound["area"] / float(totals["area"]), 2), "-",
-             "06b + lineage: the smaller side of those cells as a share of total planted area 1997-2022 (%), the most that could be double counted"),
+             f"06b + lineage: the smaller side of those cells as a share of total planted area {RELEASE_START}-{RELEASE_END} (%), the most that could be double counted"),
             ("OverlapBoundProd", round(100 * bound["production"] / float(totals["production"]), 2), "-", "06b + lineage: same, production"),
         ]
 
@@ -739,9 +742,9 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         quantities += [
             section(S_STABLE),
             ("NdistrictsUnitedInBase", int(mp["n_districts_merged"]), "-",
-             "stable_boundary_map: present-day districts that the 1997 stable boundary unites with a neighbour"),
+             f"stable_boundary_map: present-day districts that the {BASE_YEAR} stable boundary unites with a neighbour"),
             ("NstablePolygonsMergedAll", int(mp["n_merged_polygons"]), "-",
-             "stable_boundary_map: 1997 stable polygons uniting two or more present-day districts, by geometry (NstablePolygonsMerged counts those carrying statistics)"),
+             f"stable_boundary_map: {BASE_YEAR} stable polygons uniting two or more present-day districts, by geometry (NstablePolygonsMerged counts those carrying statistics)"),
         ]
 
     # breakpoint_enrichment's stable universe (the polygons the enrichment test scores on the stable side).
@@ -1112,14 +1115,14 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                                  vintage["mismatch_at_inferred_year"] == 0))
     if split_map:
         quantities += [
-            ("SplitWindowFirst", int(split_map["window"][0]), "1997", "split_overview_map: first year of the name-keeping split window"),
+            ("SplitWindowFirst", int(split_map["window"][0]), "1998", "split_overview_map: first year of the name-keeping split window"),
             ("SplitWindowLast", int(split_map["window"][1]), "2023", "split_overview_map: last year of the name-keeping split window"),
         ]
 
     # Stable boundary product: the base year, the range of base years released, the groups in the
     # first and last base-year products, and the share of event-year cells handed over cleanly.
     quantities.append(section(S_STABLE))
-    quantities.append(("BaseYear", BASE_YEAR, "1997", "pipeline/_window.py: base year of the released stable product"))
+    quantities.append(("BaseYear", BASE_YEAR, "1998", "pipeline/_window.py: base year of the released stable product"))
     if misattrib:
         CLAIM_CHECKS.append(("stage 08 (\\MisattributedArea, 'by \\BaseYear') is computed at the base year",
                              misattrib.get("base_year") == BASE_YEAR))
@@ -1129,7 +1132,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             return sum(1 for f in json.loads(path.read_text())["features"] if f["properties"].get("is_matched"))
         first_base, last_base = min(base_files), max(base_files)
         quantities += [
-            ("BaseYearRangeFirst", first_base, "1997", "06_stabilized: first base year with a released stable boundary set"),
+            ("BaseYearRangeFirst", first_base, "1998", "06_stabilized: first base year with a released stable boundary set"),
             ("BaseYearRangeLast", last_base, "2022", "06_stabilized: last base year with a released stable boundary set"),
             ("NstableGroupsBase", _matched_groups(base_files[BASE_YEAR]), "-",
              f"06_stabilized: stable groups in stable_{BASE_YEAR}.geojson (matched polygons; the unmatched sentinel left out)"),

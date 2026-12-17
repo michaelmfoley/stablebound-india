@@ -30,7 +30,8 @@
 #
 # Reproduces `fig:split_overview` and the count the manuscript quotes beside it.
 #
-# **Window is 1997-2023, not 1997-2022.** The original hardcoded 2022 in three places
+# **Window is BASE_YEAR-2023, not BASE_YEAR-2022** (the start was a typed 1997 until 2026-12-17).
+# The original hardcoded 2022 in three places
 # while the caption and the text both say 2023. The map shows *modern* districts from a
 # 2023/24 boundary vintage, so truncating at 2022 paints the 41 districts created by
 # 2023 splits as "no split history" -- a misclassification rather than a style choice.
@@ -82,10 +83,14 @@ import _plot_config as pc   # applies the shared figure style on import
 
 # %%
 # --- Analysis window ----------------------------------------------------------
-# The manuscript's caption and text say 1997-2023. The map shows MODERN districts
+# The window starts at the base year: an event dated Y first appears in the snapshot of
+# Y+1, so a split dated before the base year is already inside the base-year boundary and
+# cannot misattribute a released statistic (checked 2026-12-17: the 1997 Agra split is in
+# the 1998 snapshot, the 1998 Mysore split only in 1999). The map shows MODERN districts
 # from a 2023/24 boundary vintage, so truncating events at 2022 would paint the
 # 41 districts created by 2023 splits as "no split history".
-WINDOW_START = 1997                                              # EDIT
+from _window import BASE_YEAR   # noqa: E402
+WINDOW_START = BASE_YEAR        # was a typed 1997 until 2026-12-17          # EDIT
 WINDOW_END = 2023                                                # EDIT
 # --- The figure ---------------------------------------------------------------
 FIG_WIDTH = pc.W_MID   # placed at 12 cm in the manuscript
@@ -213,33 +218,8 @@ def analyze_splits():
             'year': int(r['EVENT_YEAR']),
         })
 
-    # ── Follow name-keeper chains to compute cumulative split count ──
-    # For each parent that split, find the child that kept the name,
-    # then recursively follow that child if it also split.
-    def follow_name_chain(pid, chain_years=None):
-        """Recursively follow splits where a child keeps the parent name.
-        Returns (leaf_id, list_of_split_years) for the final name-keeper."""
-        if chain_years is None:
-            chain_years = []
-        if pid not in parent_to_events:
-            return pid, chain_years
-
-        events = parent_to_events[pid]
-        pname = events[0]['parent_name'].strip().lower()
-        yr = events[0]['year']
-
-        # Find the child that kept the parent name
-        keeper_id = None
-        for e in events:
-            if e['child_name'].strip().lower() == pname:
-                keeper_id = e['child_id']
-                break
-
-        if keeper_id is None:
-            return pid, chain_years
-
-        # Add this split year and recurse on the keeper
-        return follow_name_chain(keeper_id, chain_years + [yr])
+    # (follow_name_chain, the walk to the chain's last name-keeper, was replaced by
+    # deepest_on_map below on 2026-12-17; see the note there.)
 
     # ── Classify every modern district ──
     district_info = {}
@@ -256,9 +236,34 @@ def analyze_splits():
     # We only start chains from roots to avoid overwriting with shorter sub-chains.
     root_parents = [pid for pid in parent_to_events if pid not in name_keeper_children]
 
+    # --- classify the last district of the chain that is on the map (begin, 2026-12-17) ---
+    # Why: this took the chain's last name-keeper. When a district on the map kept its
+    # parent's name and then split again after the shapefile's vintage, that last keeper is
+    # not on the map, and the district on the map fell through to "no split history":
+    # Lower Subansiri (00956, kept the name in 2017, split again 2024) and East Kameng (00967,
+    # 2018, split again 2024). Found by a backward recount from each modern district, which
+    # gave 208 against this walk's 206 (window from 1997). Now the walk stops at the deepest
+    # district on the map and counts only the splits that led to it.
+    def deepest_on_map(pid):
+        """(district id, split years leading to it) for the last chain member on the map."""
+        path, years = [pid], []
+        while path[-1] in parent_to_events:
+            events = parent_to_events[path[-1]]
+            pname = events[0]['parent_name'].strip().lower()
+            keeper = next((e['child_id'] for e in events if e['child_name'].strip().lower() == pname), None)
+            if keeper is None:
+                break
+            path.append(keeper)
+            years.append(events[0]['year'])
+        on_map = [i for i, district in enumerate(path) if district in modern_ids]
+        if not on_map:
+            return None, []
+        return path[on_map[-1]], years[:on_map[-1]]
+    # --- classify the last district of the chain that is on the map (end) ---
+
     # Follow chains from each root
     for pid in root_parents:
-        leaf_id, chain_years = follow_name_chain(pid)
+        leaf_id, chain_years = deepest_on_map(pid)
         chain_years_in_window = [y for y in chain_years if WINDOW_START <= y <= WINDOW_END]
 
         if chain_years_in_window and leaf_id in modern_ids:
@@ -345,6 +350,13 @@ def make_map(district_info, split_years_all, id_to_name, id_to_state):
     # this figure had on the unversioned legacy tree.
     print("Loading modern geometry...")
     gdf_stable = gpd.read_file(MODERN_GEOJSON)
+    # --- features with no district id are drawn, not counted (begin, 2026-12-17) ---
+    # Why: since the 2026-12-17 boundary repair the file's one feature with no id is
+    # the disputed northern area (the Pakistan-administered areas, Indian claim).
+    # Dropping it, as this did, left India's outline without it. It is drawn in the
+    # background grey and kept out of every count and category.
+    gdf_no_id = gdf_stable[gdf_stable['unit_id'].isna()]
+    # --- features with no district id are drawn, not counted (end) ---
     gdf_stable = gdf_stable[gdf_stable['unit_id'].notna()].rename(
         columns={'unit_id': 'STABLE_ID'})
     print(f"  {len(gdf_stable)} modern polygons with an id")
@@ -381,6 +393,8 @@ def make_map(district_info, split_years_all, id_to_name, id_to_state):
     # manuscript's placement width) after bbox_inches='tight'.
     fig.subplots_adjust(left=0, right=1, bottom=0, top=1)
 
+    if len(gdf_no_id):
+        gdf_no_id.plot(ax=ax_map, color=pc.C_GREY, edgecolor='white', linewidth=0.15)
     gdf_stable.plot(ax=ax_map, color=gdf_stable['color'], edgecolor='white',
                     linewidth=0.15)
     ax_map.set_xlim(MAP_EXTENT[0], MAP_EXTENT[1])

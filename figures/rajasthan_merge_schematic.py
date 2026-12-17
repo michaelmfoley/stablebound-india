@@ -35,7 +35,7 @@
 #
 # **Why these groups.** Two mechanisms produce a merged polygon, and the defaults
 # show both: a base-year district later split into pieces (Jodhpur, one district
-# in 1997, three today), and two base-year districts united because a later
+# in the base year 1998, three today), and two base-year districts united because a later
 # district was carved out of both (Alwar and Jaipur, joined by Kotputli-Behror;
 # Banswara, Chittaurgarh and Udaipur, joined by Pratapgarh and then Salumbar). The
 # three groups share no border, so each reads as one on both panels. Change
@@ -95,7 +95,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # ## 2. Parameters you may want to change
 
 # %%
-BASE_YEAR = 1997                   # the base year of the released statistics                # EDIT
+from _window import BASE_YEAR      # the base year of the released statistics (was typed 1997 until 2026-12-17)
 STATE = "Rajasthan"                # the state shown, as the admin snapshots name it         # EDIT
 MODERN_YEAR = 2024                 # the vintage of the shipped district layer (Geolocet)
 DISPLAY_CRS = "EPSG:7755"          # India NSF Lambert Conformal Conic, as the national map (stable_boundary_map)
@@ -109,9 +109,9 @@ PANEL_LABEL_X, PANEL_LABEL_Y = 0.0, 0.0   # a) and b) at the bottom left of each
 # tan for a district the grouping touches; the arrows that pair them are added in
 # Keynote. Set a group's colour to None to drop it; add a stable_id to show another.
 HIGHLIGHT = {
-    "IN.ADM2.00351": pc.C_NEWCHILD,   # Jodhpur: one 1997 district, three today (Jodhpur, Jodhpur Rural, Phalodi)
+    "IN.ADM2.00351": pc.C_NEWCHILD,   # Jodhpur: one base-year (1998) district, three today (Jodhpur, Jodhpur Rural, Phalodi)
     "IN.ADM2.00334": pc.C_NEWCHILD,   # Alwar + Jaipur: united by Kotputli-Behror (2023), carved out of both
-    "IN.ADM2.00335": pc.C_NEWCHILD,   # Banswara + Chittaurgarh + Udaipur: three 1997 districts, now five, united by
+    "IN.ADM2.00335": pc.C_NEWCHILD,   # Banswara + Chittaurgarh + Udaipur: three base-year (1998) districts, now five, united by
                                       # Pratapgarh (2008) and Salumbar (2023), each carved out of more than one
 # The three were chosen not to share a border (in panel a two adjacent tan groups would read
 # as one): of the 11 merged polygons, Ajmer's touches eight of the others, so it is left out.

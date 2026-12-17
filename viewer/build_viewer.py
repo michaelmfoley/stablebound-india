@@ -21,13 +21,13 @@ The second step **refuses to build** if the two disagree, rather than quietly
 dropping the units they do not share -- on a map, a missing unit is
 indistinguishable from a reporting gap, and this repo has documented real state-level
 reporting gaps that it would be confused with. Asking for 2010 against
-1997-harmonised statistics leaves 18.3% of units without a polygon and stops with the
-commands above. ``--allow-partial`` overrides it for diagnosis.
+statistics harmonised on the default base year leaves units without a polygon (18.3% when
+the base was 1997) and stops with the commands above. ``--allow-partial`` overrides it for diagnosis.
 
 **The year range follows the base year.** A stable boundary is valid only forward
 from t0 -- the paper says so (`alg:BuildStableGroups`) and the package enforces it
 (``validate_stats`` rejects rows earlier than the base year). So a 2010 build offers
-2010-2022 on the slider, not 1997-2022, and stage 06 trims its input to match.
+2010-2022 on the slider, not 1998-2022, and stage 06 trims its input to match.
 
 **BOUNDARY (Dynamic/Fixed) and START YEAR are still not reproduced** as *in-viewer*
 controls, because switching base year inside one file would need every year's
@@ -38,8 +38,8 @@ year, as above, is the honest version of the same capability.
 access, which defeats an offline Zenodo bundle. Geometry is rendered as inline SVG
 with no external dependency, so the file works from `file://` on a plane.
 
-Size: the inputs are one base year's ~6 MB `stable_<year>.geojson` (26 of them,
-1997-2022, if every year were bundled) plus a 78 MB `stats_aggregated.csv`. Two
+Size: the inputs are one base year's ~6 MB `stable_<year>.geojson` (25 of them,
+1998-2022, if every year were bundled) plus a 78 MB `stats_aggregated.csv`. Two
 measures bring the output to about 2 MB:
 
   * geometry simplified to ``--simplify`` degrees, projected to a 1000-unit SVG
@@ -177,10 +177,11 @@ def build_payload(root: Path, base_year: int, simplify: float,
     # modern shapefile.
     # --- Name coverage, rechecked on current data (2026-12-17) ---
     # Why: this said 250 of 482, and that the shapefile names three Assam ids found in
-    # no snapshot (stablebound issue #7). Now the 1997 file has 479 polygons, the
-    # snapshots name all 478 IN ids and the shapefile fills none (it would: it names
-    # 318 of them). The one polygon left as a bare id is UNMATCHED_784, the sentinel
-    # for a shapefile feature with no district id. The fallback stays for other inputs.
+    # no snapshot (stablebound issue #7). At base 1998 (rechecked 2026-12-17, after the
+    # boundary repair) the file has 530 polygons, the 1998 snapshot names all 529 IN ids
+    # and the shapefile fills none. The one polygon left as a bare id is UNMATCHED_785,
+    # the sentinel for the disputed northern area, which has no district id (it was
+    # UNMATCHED_784, a stray feature, before the repair). The fallback stays for other inputs.
     shp_names: dict[str, str] = {}
     if data_root is not None:
         mod_path = path_for("modern_shapefile", data_root, layout)
@@ -684,7 +685,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo", default=str(Path(__file__).resolve().parents[1]))
     parser.add_argument("--data-root")
-    parser.add_argument("--base-year", type=int, default=1997,
+    from _window import BASE_YEAR   # 2026-12-17, base-1998 branch: was a typed 1997
+    parser.add_argument("--base-year", type=int, default=BASE_YEAR,
                     help="must match the base year stage 06 harmonised onto; the "
                          "viewer renders that year's stable boundary")
     parser.add_argument("--agg-dir", default=None,

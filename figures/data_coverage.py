@@ -72,7 +72,7 @@ sys.path.insert(0, str(SBI / 'pipeline'))
 sys.path.insert(0, str(SBI / 'figures'))
 from _paths import ensure_proj, repo_path
 from _lineage import india_lineage
-from _window import RELEASE_END
+from _window import RELEASE_END, RELEASE_START   # RELEASE_START: 2026-12-17
 ensure_proj()
 
 import geopandas as gpd
@@ -144,12 +144,14 @@ print('outputs:', OUT_DIR.resolve())
 # %%
 stats_full = pd.read_csv(PREP_DIR / 'crop_stats_long.csv')
 
-# Everything after RELEASE_END (2022) is internal to stage 05 and not released;
-# see pipeline/_window.py.
-excluded = stats_full[stats_full['year'] > RELEASE_END]
-stats = stats_full[stats_full['year'] <= RELEASE_END].copy()
+# Everything outside RELEASE_START..RELEASE_END is internal to stage 05 and not released (the
+# partial harvest years; see pipeline/_window.py). Until 2026-12-17 only the end was cut, so the
+# figure kept 1997 after the release moved to 1998.
+in_release = stats_full['year'].between(RELEASE_START, RELEASE_END)
+excluded = stats_full[~in_release]
+stats = stats_full[in_release].copy()
 print(f'analysis window: {stats["year"].min()}-{stats["year"].max()}  '
-      f'({len(stats):,} rows; {len(excluded):,} rows after {RELEASE_END} excluded)')
+      f'({len(stats):,} rows; {len(excluded):,} rows outside {RELEASE_START}-{RELEASE_END} excluded)')
 
 modern_gdf = gpd.read_file(MODERN_SHP)
 lin = india_lineage()
@@ -288,7 +290,7 @@ plt.show()
 # %% [markdown]
 # ## 4. Temporal coverage
 #
-# How many districts report each year over the 1997-2022 window.
+# How many districts report each year over the release window (1998-2022).
 #
 
 # %%

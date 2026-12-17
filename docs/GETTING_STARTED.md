@@ -136,7 +136,7 @@ latest = (snap.sort_values("YEAR")                  # each district's most recen
               .drop_duplicates("ADM2_ID", keep="last")
               .set_index("ADM2_ID"))
 
-with open(PRODUCTS / "stable_1997.geojson") as fh:
+with open(PRODUCTS / "stable_1998.geojson") as fh:
     groups = pd.DataFrame([f["properties"] for f in json.load(fh)["features"]])
 groups = groups[groups["stable_id"].str.startswith("IN.")]   # drop the one unmatched polygon
 members = groups.set_index("stable_id")["source_ids"].str.split(",")
@@ -164,7 +164,7 @@ for side in ("top", "right"):
 fig.savefig(FIG_DIR / "04_top_groups.png", dpi=150, bbox_inches="tight")
 ```
 
-The same numbers as a map. `stable_1997.geojson` is the boundary that matches the
+The same numbers as a map. `stable_1998.geojson` is the boundary that matches the
 statistics file, one polygon per stable group. Merge the values onto it and plot.
 
 The first three lines are a workaround for a PROJ configuration problem on some conda
@@ -178,7 +178,7 @@ from _paths import ensure_proj; ensure_proj()
 
 import geopandas as gpd
 
-gdf = gpd.read_file(PRODUCTS / "stable_1997.geojson")
+gdf = gpd.read_file(PRODUCTS / "stable_1998.geojson")
 gdf = gdf.merge(by_group.rename("production_mt"), left_on="stable_id",
                 right_index=True, how="left")
 
@@ -213,10 +213,10 @@ national = (area.groupby(["year", "season"])["value"].sum()
 national.round(2).head(8)
 ```
 
-Two things are visible in that table before any plot. The first year has no Rabi or
-Summer rows: those harvests belong to agricultural year 1996-97, which the source does not
-cover. That is why the paper's analyses start at 1998; the constant lives in
-`pipeline/_window.py` as `ANALYSIS_START`. And `Whole Year` is not a season. It is what a
+Two things are worth knowing before any plot. The table starts at 1998: the source's 1997
+has no Rabi or Summer rows (those harvests belong to agricultural year 1996-97, which the
+source does not cover), so 1997 is not in the release; the constants live in
+`pipeline/_window.py` (`RELEASE_START`, `BASE_YEAR`). And `Whole Year` is not a season. It is what a
 district files when it reports an annual total with no seasonal split, and which districts
 do that varies from year to year. Summing all six columns gives a consistent annual
 total. Reading any single column as a series is only safe for a crop and region where
@@ -247,7 +247,7 @@ A stable group is built from districts, and a district's state can change: Bihar
 southern districts became Jharkhand in 2000, and Andhra Pradesh's northern districts
 became Telangana in 2014. Two rules are possible. Assign each group to the state its
 districts are in **today**, which gives every state a series with a fixed outline, at the
-cost of a "Telangana" series that runs back to 1997. Or assign each group to its state
+cost of a "Telangana" series that runs back to 1998. Or assign each group to its state
 **in each year**, which follows the political map, at the cost of a step in Bihar's series
 in 2000 that has nothing to do with farming. The first rule is in the spirit of this
 dataset, and it is the one used here. The second is a one-line change, shown afterwards.
@@ -580,8 +580,10 @@ Each of these has caught someone. Details and numbers are in `RUNNING.md` sectio
   checked that nobody reports annually for that crop and region.
 - **Treating `year` as the agricultural year.** It is the harvest year. Rabi and Summer
   sit one year later than the agricultural year they belong to.
-- **Starting at 1997.** It has no Rabi or Summer rows. Start at 1998 for anything
-  seasonal.
+- **Pooling the partial years with the release.** The deposit's
+  `supplementary/crop_stats_partial_years.csv` holds 1997, 2023 and 2024 as reported, by
+  district id and not stabilized, and each of those years lacks whole seasons (its `notes`
+  says which). Do not append it to the stabilized files.
 - **Ignoring `complete`.** A dip can be a silent district. Section 7.
 - **Dividing production by area and calling it yield.** Section 10.
 - **Comparing rice production with FAOSTAT.** This file is milled rice; FAOSTAT reports

@@ -189,8 +189,9 @@ def compute_invariants() -> dict[str, dict]:
     unmatched = pd.read_csv(OUTPUT_DIR / "04_matching" / "unmatched.csv")
     # The release's suspected-defect flags (stage 06b): rows per code. Read from the
     # tidy release file's `notes` (was `suspected_defect` until 2026-12-16).
-    release_notes = pd.read_csv(OUTPUT_DIR / "06_stabilized" / "crop_stats_stabilized.csv",
-                                usecols=["notes"], low_memory=False)["notes"]
+    release_tidy = pd.read_csv(OUTPUT_DIR / "06_stabilized" / "crop_stats_stabilized.csv",
+                               usecols=["notes", "year"], low_memory=False)   # year: 2026-12-17
+    release_notes = release_tidy["notes"]
     note_codes = release_notes.dropna().astype(str).str.split(";").explode()
     flagged_rows_by_code = (note_codes[note_codes.str.startswith("suspected_defect:")]
                             .str.removeprefix("suspected_defect:").value_counts().to_dict())
@@ -220,7 +221,35 @@ def compute_invariants() -> dict[str, dict]:
     geometry = (json.loads(geometry_summary_path.read_text())
                 if geometry_summary_path.exists() else None)
 
+    # --- the release window and the partial years (begin, 2026-12-17) --- why: the release moved
+    # to 1998-2022 and the incomplete years outside it ship separately, flagged. These guard
+    # both: no released row outside the window, and the partial file holding exactly the
+    # stage-05 rows outside it (compared on the five stage-05 columns, row for row).
+    partial_path = OUTPUT_DIR / "05_model_inputs" / "crop_stats_partial_years.csv"
+    partial = pd.read_csv(partial_path) if partial_path.exists() else None
+    stage05_columns = ["unit_id", "year", "season", "variable", "value"]
+    outside = long_form.loc[~in_release_window, stage05_columns]
+    partial_matches = (partial is not None and len(partial) == len(outside)
+                       and partial[stage05_columns].sort_values(stage05_columns).reset_index(drop=True)
+                       .equals(outside.sort_values(stage05_columns).reset_index(drop=True)))
+    # --- the release window and the partial years (end) ---
+
     invariants = {
+        "release_year_range": {
+            "value": f"{int(release_tidy['year'].min())}-{int(release_tidy['year'].max())}",
+            "means": "the released tidy file holds a year outside RELEASE_START..RELEASE_END, "
+                     "or the window itself moved (pipeline/_window.py)",
+        },
+        "partial_years_rows": {
+            "value": None if partial is None else int(len(partial)),
+            "means": "stage 05's flagged file of the harvest years outside the release changed "
+                     "size, or was not written",
+        },
+        "partial_years_match_stage05": {
+            "value": bool(partial_matches),
+            "means": "the partial-years file no longer holds exactly the stage-05 rows outside "
+                     "the release window",
+        },
         "released_records": {
             "value": int(in_release_window.sum()),
             "means": f"the size of the released dataset ({RELEASE_START}-{RELEASE_END}) "

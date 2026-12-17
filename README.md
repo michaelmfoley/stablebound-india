@@ -69,7 +69,7 @@ their maps from a bare clone with **no environment variable and no download**.
 raw/                     12 .xls crop families + the DES 2021-24 workbook
 products/                the published outputs: the stabilized statistics in tidy
                          (crop_stats_stabilized.csv) and wide form, one stable
-                         boundary per base year 1997-2022, the remap, the
+                         boundary per base year 1998-2022, the remap, the
                          completeness report, the name history, and the modern
                          shapefile
 intermediates/           lineage, baseline, name changes, crop crosswalk,
@@ -190,8 +190,8 @@ its file name, and copy a table into `section_tex/` under its file name. Stage 0
 | Fig. `split_overview` | `figures/split_overview_map.py` | `figures/split_overview_map/split_overview_map.png` | stage 05 `lineage.csv`, `03_admin_snapshots.csv`, the modern shapefile |
 | Fig. `stable_boundary_map` | assembled by hand in Keynote from two panels (`fig13_rajasthan_all_india_1997.png` in the paper) | a) `figures/stable_boundary_map/stable_boundary_map.png` from `figures/stable_boundary_map.py`; b) `figures/rajasthan_merge_schematic/rajasthan_merge_schematic.png` from `figures/rajasthan_merge_schematic.py` | stage 06 `stable_1997.geojson` and the modern shapefile; panel b also `name_history.csv` and `03_admin_snapshots.csv` |
 | Table `data_records` | typed in the paper | | |
-| Fig. `resolution_volume_tradeoff` | `figures/base_year_tradeoff_plot.py` | `figures/base_year_tradeoff_plot/base_year_tradeoff.png` | `analysis/base_year_tradeoff/base_year_tradeoff.csv`, from `analysis/base_year_tradeoff.py` (one stage-06 run per base year 1997-2022) |
-| Fig. `sensitivity` | `figures/breakpoint_enrichment.py` | `figures/breakpoint_enrichment/breakpoint_enrichment.png` | the BEAST posteriors in `analysis/posteriors/` (written by `analysis/breakpoint_attribution.py`), stage 05 `lineage.csv`, stage 06 `remap.json`, `stable_1997.geojson` |
+| Fig. `resolution_volume_tradeoff` | `figures/base_year_tradeoff_plot.py` | `figures/base_year_tradeoff_plot/base_year_tradeoff.png` | `analysis/base_year_tradeoff/base_year_tradeoff.csv`, from `analysis/base_year_tradeoff.py` (one stage-06 run per base year 1998-2022) |
+| Fig. `sensitivity` | `figures/breakpoint_enrichment.py` | `figures/breakpoint_enrichment/breakpoint_enrichment.png` | the BEAST posteriors in `analysis/posteriors/` (written by `analysis/breakpoint_attribution.py`), stage 05 `lineage.csv`, stage 06 `remap.json`, `stable_1998.geojson` |
 | Fig. `icrisat_ecdf` | `analysis/icrisat_comparison.py` | `analysis/icrisat_comparison/icrisat_ecdf.png` | ICRISAT's district statistics and 1966 districts, stages 03-05, the modern shapefile |
 | Table `icrisat_headline` | typed in the paper; the values are the `\Icr...` macros | `analysis/icrisat_comparison/numbers.json` | as above |
 | Table `faostat_headline` | typed in the paper; the values are in `faostat_headline` of `national_comparison.json` | `analysis/national_comparison/national_comparison.json` | as for `faostat` below |
@@ -201,7 +201,7 @@ its file name, and copy a table into `section_tex/` under its file name. Stage 0
 | Table `icrisat` (appendix) | `analysis/icrisat_comparison.py` | `analysis/icrisat_comparison/icrisat_table.tex` | as for Fig. `icrisat_ecdf` |
 | Table `faostat` (appendix) | `analysis/national_comparison.py` | `analysis/national_comparison/faostat_table.tex` | stage 06b `crop_stats_stabilized.csv`, FAOSTAT, ICRISAT's national totals, `pipeline/suspected_defects.csv` |
 | Figs. `comparison_area`, `comparison_production` (appendix) | `analysis/national_comparison.py` | `analysis/national_comparison/national_comparison_area.png`, `..._production.png` | as for Table `faostat` |
-| Fig. `breakpoint_rate` (appendix) | `figures/adaptive_coarsening_rate.py` | `figures/adaptive_coarsening_rate/adaptive_coarsening_rate.png` | the stored counts `analysis/adaptive/breakpoint_counts_1997_2022.csv`, kept as a frozen input until the move to the 1998 window (`analysis/adaptive_coarsening.py` rebuilds them, seeded) |
+| Fig. `breakpoint_rate` (appendix) | `figures/adaptive_coarsening_rate.py` | `figures/adaptive_coarsening_rate/adaptive_coarsening_rate.png` | `out/analysis/adaptive_coarsening/breakpoint_counts.csv`, written by `analysis/adaptive_coarsening.py` (seeded; run by `make paper`). The frozen 1997 table `analysis/adaptive/breakpoint_counts_1997_2022.csv` is no longer read; its fate is decided with the adaptive-coarsening question |
 | Fig. `season_breakdown` (appendix) | `figures/data_coverage.py` | `figures/data_coverage/crop_seasons.png` | stage 05 statistics |
 | Fig. `stable_boundary_viewer` (appendix) | a screenshot of the viewer (`make viewer`), taken by hand | `viewer/stable_boundary_viewer.html` | stage 06 |
 | Every `\Macro` in the text | `analysis/paper_macros.py` | `analysis/paper_macros/stats.tex` | the files in its `PAPER_INPUTS` list (`--strict` stops if one is missing) |
@@ -234,22 +234,22 @@ named cause.
 ## Choosing a base year
 
 A stable boundary belongs to a base year and is valid only forward from it. The published
-product uses **1997**, the first year of the DES window, but that is a choice:
+product uses **1998**, the first complete harvest year of the DES window, but that is a choice:
 
 | base year      | stable groups | usable years         |
 | -------------- | ------------- | -------------------- |
-| **1997** | **477** | **1997–2022** |
-| 2005           | 567           | 2005–2022           |
-| 2015           | 640           | 2015–2022           |
+| **1998** | **518** | **1998–2022** |
+| 2005           | 568           | 2005–2022           |
+| 2015           | 641           | 2015–2022           |
 
 "Stable groups" counts the distinct `stable_id` values that carry statistics, which is
-slightly below the number of groups the geometry defines (478 polygons at 1997) because a
-few groups have no reported crop data. At 1997, 474 groups carry statistics (the paper's
-`\NstableGroupsWithData`). Until 2026-12-15 the count read 477, because three retired
-district ids carried late-reporting rows and no polygon (see "Changes to the data"). All
-three rows were measured on the shipped build. The release ships
-one boundary file per base year from 1997 to 2022; earlier base years (the DES record
-starts in 1997) and later ones are not built.
+slightly below the number of groups the geometry defines (529 polygons with a district id
+at 1998) because a few groups have no reported crop data. At 1998, 518 groups carry
+statistics (the paper's `\NstableGroupsWithData`). All three rows were measured on the
+shipped build (`out/analysis/base_year_tradeoff/base_year_tradeoff.csv`). Until 2026-12-17
+the product used base year 1997 (474 groups with statistics); 1997 lacks Rabi and Summer, so
+it is no longer a base year (see "Changes to the data"). The release ships one boundary file
+per base year from 1998 to 2022; earlier and later base years are not built.
 
 A later base year buys spatial resolution and pays in record length. Both steps must name
 the same year:
@@ -264,37 +264,38 @@ Passing it to only one is an error the tooling catches: the viewer refuses when 
 statistics were harmonised onto a different year, rather than silently omitting the units
 they do not share.
 
-The whole curve, one product per base year from 1997 to 2022, is drawn by
+The whole curve, one product per base year from 1998 to 2022, is drawn by
 `figures/base_year_tradeoff_plot.py` from the counts that `analysis/base_year_tradeoff.py`
 writes (`out/analysis/base_year_tradeoff/base_year_tradeoff.csv`; about 35 s of stage 06 per base year,
 each into its own folder with its own manifest). The count that matters is data points,
-not polygons times years: a group that must be pooled from 1997 reports once where its
+not polygons times years: a group that must be pooled from 1998 reports once where its
 districts report separately from a later base year, so the count can rise for the first
 few base years even though each drops a year of record.
 
 ## What is released, and what is analysed
 
-These are deliberately different:
+Since 2026-12-17 the release and the analysis cover the same years:
 
 |                                    | years      | district-level records |
 | ---------------------------------- | ---------- | ---------------------- |
-| **released dataset**         | 1997–2022 | 713,337                |
-| **analysis window**          | 1998–2022 | 701,653                |
-| stage 05's long form (not shipped) | 1997–2024 | 746,718                |
+| **released dataset**         | 1998–2022 | 700,745                |
+| **analysis window**          | 1998–2022 | 700,745                |
+| stage 05's long form (not stabilized) | 1997–2024 | 741,809                |
 
-The source publishes harvest years 2023 and 2024 as well, and stage 05 keeps them in its
-internal long form because two fingerprint guards depend on them. They are **not** in
-anything that ships. Under the Ministry's post-2023 season taxonomy those years carry only
+The source also publishes harvest year 1997, and 2023 and 2024, and stage 05 keeps them in
+its internal long form. They are not in the stabilized dataset. They ship, as reported and
+not stabilized, in the deposit's `supplementary/crop_stats_partial_years.csv`, outside
+`products/`, because each is missing whole seasons. 1997 has no Rabi or Summer (they belong
+to agricultural year 1996-97, which the source does not cover). Under the Ministry's post-2023 season taxonomy those years carry only
 Kharif, Rabi and Summer (most states report their Autumn and Winter crops as Kharif;
 Tamil Nadu and Kerala report Winter rice as Rabi), 2024 has no Kharif at
 all, and the values were still marked preliminary when this was built, so appending them
 would put a definitional step at the end of every seasonal series. Stage 06 trims the
-statistics to 1997–2022 before aggregation and `package_deposit.py` cuts the deposited
-intermediates at 2022. The analysis window is narrower still because 1997 has no Rabi or
-Summer (they belong to agricultural year 1996-97, which the source does not cover). All
-three windows come from `pipeline/_window.py`.
+statistics to 1998–2022 before aggregation and `package_deposit.py` cuts the deposited
+intermediates at 2022 (they keep 1997, as reported). Both windows come from
+`pipeline/_window.py`.
 
-The stabilized product carries **yield** as well as area and production: 265,693 yield
+The stabilized product carries **yield** as well as area and production: 284,745 yield
 rows, one per (crop, season, year, stable group) in which at least one district reported
 both production and area. A yield is computed only from the districts that reported both,
 so its `constituent_ids` can be a subset of the area row's; this is stablebound's
@@ -307,7 +308,7 @@ completeness columns that say exactly which districts each value came from. The 
 file, `crop_stats_stabilized_wide.csv`, puts area, production and yield for one
 (crop, season, year, stable group) on one row and drops that per-indicator provenance;
 it is a convenience for plotting, not the record. Both files carry `base_year` as their first
-column (1997 for the release): the statistics belong to that year's boundary set and join to
+column (1998 for the release): the statistics belong to that year's boundary set and join to
 `stable_<base_year>.geojson` on `stable_id`; a join to another year's set silently drops the
 identifiers that set lacks, which the column makes checkable. Both also carry `notes`, empty
 on almost every row; "Data notes" below lists its codes.
@@ -423,10 +424,35 @@ fingerprint (`tests/fingerprint.py`) pins the new values.
   `min_completeness` and `n_late_reporting_rows`. The district file gains `notes`, with the
   same defect codes and `shared_id` (see "Data notes"). `stats_aggregated.csv`, the package's
   own long form of the same rows, is no longer in the deposit.
+- **The release and the base year start in 1998** (2026-12-17, Michael). Harvest year 1997
+  lacks Rabi and Summer, because agricultural year 1996-97 is not in the source, so it is no
+  longer in the release or the analysis, and the stable boundary is now built for 1998, the
+  first complete harvest year (`pipeline/_window.py`). The release covers 1998-2022. The
+  rows outside it, 1997 (11,740), 2023 (22,440) and 2024 (6,884), are written as reported,
+  by district id and not stabilized, to `out/05_model_inputs/crop_stats_partial_years.csv`,
+  shipped in the deposit's `supplementary/` folder and not part of the dataset; each row's
+  `notes` names the seasons its year lacks (1997: Rabi, Summer; 2023: Autumn, Whole Year,
+  Winter; 2024: all but Rabi and Summer). The finer base gives 518 stable polygons with
+  statistics instead of 475, and 288,079 area rows instead of 268,498. National area and
+  production totals for 1998-2022 are unchanged. The breakpoint comparison now runs both
+  series over the same years, 1998-2022 (before, the name-matched series kept 1997).
+- **District boundary file repaired, and India's northern outline added** (2026-12-17,
+  Michael; `tools/prepare_shapefile.py`, `repair_geometry`; details in `data/README.md`).
+  35 self-intersecting polygons made valid; a stray 0.9 km2 feature with no district
+  removed; Aksai Chin (32,708 km2) added to Leh and the Pakistan-administered areas
+  (82,882 km2) added as one feature with no district id, both from geoBoundaries IND ADM2
+  (2021); and every gap inside the outline filled from the neighbouring district, the
+  largest 1,161 km2 around the Gir forest (1,097 km2 to Gir Somnath). The statistics do not
+  change. Shares of India's area do, because the districts' total area grows from 3,180,323
+  to 3,214,428 km2 (the disputed feature is not counted): at base 1998, name-only matching
+  misplaces 24.47 % of India's area instead of 24.69 % (21.43 % misattributed and 3.03 %
+  unmatched, instead of 21.63 % and 3.07 %).
 
-The released dataset therefore has 713,431 district-level records (was 713,437 at the first
-release; 94 more than before the last change because rows that had shared a retired id are
-now separate records) and the stabilized long file 799,834 rows (was 800,330).
+The released dataset (1998-2022) therefore has 700,745 district-level records and the
+stabilized long file 857,569 rows (`tests/fingerprint.py`, 2026-12-17). The last release with
+base year 1997 had 712,485 and 799,294 (1997-2022); the first release had 713,437 and
+800,330. (Until 2026-12-17 this sentence gave 713,431 and 799,834, which an earlier fix had
+already changed.)
 
 ## Verification
 
@@ -471,7 +497,9 @@ Worth knowing before you plot anything:
   Lentil in the workbook are merged into Arhar/Tur, Moong (Green Gram) and Masoor by their
   CPCv2 code and have no such gap.
 - **The source statistics have real gaps.** Jharkhand reports nothing in 2000–2001, and in 1999-2000 the Autumn rice rows of Bihar and Jharkhand are absent (0.87 Mha of rice for the two against about 4.4 Mha in the years around, with every district and every other crop present); Delhi
-  is absent for 13 of the 26 released years (1997–2007 and 2021–2022); J&K's rice series has
+  has no district rows at all (the source gives only a Delhi total, for 2008–2020, which is
+  a state figure and is left out; until 2026-12-17 this note said Delhi was absent for 13
+  of 26 years); J&K's rice series has
   four missing years. None of these are introduced by this pipeline. A blank unit on a map
   is not necessarily a boundary artifact.
 - **In the year a district splits, its own figure can be only part of it.** The source
@@ -538,11 +566,11 @@ Without the font step the figures render in Helvetica or DejaVu Sans and
 
 The stable boundary itself is drawn by `figures/stable_boundary_map.py`
 (`stable_boundary_map.{png,pdf}`): one map of the present-day districts at the reference
-shapefile's resolution, the districts the 1997 grouping unites tinted and the 1997 stable
+shapefile's resolution, the districts the 1998 grouping unites tinted and the 1998 stable
 boundary overdrawn; the counts go to its `numbers.json` for the caption.
 
 One state close up, `figures/rajasthan_merge_schematic.py`
-(`rajasthan_merge_schematic.{png,pdf}`): Rajasthan's present-day districts beside its 1997
+(`rajasthan_merge_schematic.{png,pdf}`): Rajasthan's present-day districts beside its 1998
 stable polygons, a few groups filled in the same colour on both panels so a reader sees
 which districts the stable boundary unites and into what. The state and the highlighted
 groups are parameters; the counts go to its `numbers.json`.
@@ -556,8 +584,10 @@ groups are parameters; the counts go to its `numbers.json`.
   Statistics, [https://www.upag.gov.in/](https://www.upag.gov.in/).
 - **District boundaries.** `data/India_modern_with_ids.geojson` is derived from
   Geolocet's India district boundaries ([https://geolocet.com](https://geolocet.com), 2024 vintage) and
-  redistributed with Geolocet's permission; see `data/README.md` for the derivation and
-  terms.
+  redistributed with Geolocet's permission. India's northern outline (Aksai Chin and the
+  Pakistan-administered areas) is from geoBoundaries IND ADM2, 2021
+  ([https://www.geoboundaries.org](https://www.geoboundaries.org); Pathways Data Pvt. Ltd. and
+  lgdirectory.gov.in; ODbL 1.0). See `data/README.md` for the derivation and terms.
 - **Reference series.** ICRISAT district-level apportioned data and FAOSTAT national
   series, as cited in the manuscript; both ship in the deposit's `intermediates/`.
 - **The dataset.** https://doi.org/10.5281/zenodo.21653283

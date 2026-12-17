@@ -104,7 +104,7 @@ $(OUT)/02_crop_stats_merged.csv: pipeline/02_merge_des_update.py pipeline/_des_w
 # the data rather than producing part of the product. It runs without
 # --allow-duplicate-ids (stablebound issues #4/#5 are fixed) and its number is
 # not provisional.
-misattribution: ## naive-name-match misattribution (share of land area at 1997)
+misattribution: ## naive-name-match misattribution (share of land area at the base year)
 	$(PY) pipeline/08_misattribution.py
 
 # Everything the paper's numbers, tables and figures come from, in dependency order, every step
@@ -121,9 +121,9 @@ misattribution: ## naive-name-match misattribution (share of land area at 1997)
 # tables are in their scripts' folders (PAPER_TABLES below). README.md's figure map says which
 # script makes which paper figure.
 #
-# Not rerun: adaptive_coarsening_rate reads the stored adaptive-coarsening counts
-# (analysis/adaptive/breakpoint_counts_1997_2022.csv), kept as a frozen input until the
-# move of the analysis window to 1998. The Rajasthan figure is a Keynote composite of
+# adaptive_coarsening rebuilds the adaptive-coarsening counts, seeded, on the 1998 window and
+# base (2026-12-17, base-1998 branch; until then the figure read a frozen 1997-2022 table,
+# analysis/adaptive/breakpoint_counts_1997_2022.csv). The Rajasthan figure is a Keynote composite of
 # stable_boundary_map and rajasthan_merge_schematic, and the viewer figure a screenshot;
 # both are assembled by hand.
 #
@@ -159,6 +159,7 @@ paper: ## rebuild every paper number, table and figure from the raw downloads (a
 	$(PY) analysis/breakpoint_sensitivity.py
 	$(PY) analysis/matched_event_breakpoints.py
 	$(PY) analysis/base_year_tradeoff.py
+	$(PY) analysis/adaptive_coarsening.py
 	@# --- the figures ---
 	$(PY) figures/case_study_amritsar.py
 	$(PY) figures/data_coverage.py

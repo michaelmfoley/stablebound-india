@@ -19,7 +19,7 @@
 # This notebook computes one measurement for the paper, for planted area and for production:
 # breakpoint_enrichment's event-to-background ratio for three records scored on one matched sample of events,
 # crops and agricultural years (1998-2017). The records are name-matched series,
-# StableBound-India's 1997 stable groups, and ICRISAT's 1966 districts. Only the handling of
+# StableBound-India's base-year stable groups (1998 since 2026-12-17), and ICRISAT's 1966 districts. Only the handling of
 # boundary change differs between them. The method is described in section 2b below.
 #
 # 2026-12-16: sections 1 (breakpoint rate against ICRISAT), "Can the ICRISAT reference lines sit
@@ -31,8 +31,8 @@
 # every section is in the git history, at commit 7d8fc61 and earlier.
 #
 # **Inputs.**
-# - `out/06_stabilized/`: the stable product (`stats_aggregated.csv`), `remap.json` and the 1997
-#   stable groups' geometry (`stable_1997.geojson`), from pipeline stage 06.
+# - `out/06_stabilized/`: the stable product (`stats_aggregated.csv`), `remap.json` and the base-year
+#   stable groups' geometry (`stable_<BASE_YEAR>.geojson`), from pipeline stage 06.
 # - `out/05_model_inputs/lineage.csv`: the boundary-change events, from stage 05.
 # - `out/05_model_inputs/crop_stats_long.csv`: the district statistics, for the name-matched
 #   series.
@@ -118,7 +118,8 @@ stable_stats = pd.read_csv(STABLE_DIR / "stats_aggregated.csv",
                            usecols=["year", "season", "variable", "stable_id", "value", "late_reporting"],
                            low_memory=False)
 remap = json.loads((STABLE_DIR / "remap.json").read_text())          # district id -> stable group id
-stable_geometry = gpd.read_file(STABLE_DIR / "stable_1997.geojson")[["stable_id", "geometry"]]
+from _window import BASE_YEAR   # noqa: E402  2026-12-17, base-1998 branch
+stable_geometry = gpd.read_file(STABLE_DIR / f"stable_{BASE_YEAR}.geojson")[["stable_id", "geometry"]]   # was stable_1997
 stable_ids_with_geometry = set(stable_geometry["stable_id"])
 
 # ICRISAT's table (one wide row per district and year) and its 1966 districts. The shapefile
@@ -156,7 +157,7 @@ ICRISAT_SUFFIX = {"area": " AREA (1000 ha)", "production": " PRODUCTION (1000 to
 
 
 def stable_series(variable, agricultural_year):
-    """StableBound-India on its 1997 stable groups: one annual value per (stable group, crop, year).
+    """StableBound-India on its base-year stable groups: one annual value per (stable group, crop, year).
 
     Late-reporting rows (a district that kept reporting after its lineage event) move into the
     stable group the district belongs to, and seasons are summed, as in the adaptive coarsening
@@ -212,7 +213,7 @@ for variable in VARIABLES:
 # %% [markdown]
 # ## Overlay the stable groups on ICRISAT's districts
 #
-# Section 2b needs to know where each 1997 stable group lies among the 1966 districts. Both
+# Section 2b needs to know where each base-year stable group lies among the 1966 districts. Both
 # layers are projected to an equal-area projection, intersected, and each piece's area is divided
 # by its stable group's area. The result is the share of each stable group in each district.
 # Two facts come from these shares.
@@ -354,7 +355,7 @@ def ratio_summary(variable, record, pairs, event_years):
 # ## 2b. Name matching, StableBound-India and ICRISAT on the same events
 #
 # breakpoint_enrichment compares name-matched series with StableBound-India's stable groups over harvest years
-# 1997-2022. To set name matching beside ICRISAT, the three records are scored here on one sample
+# 1998-2022 (the release window). To set name matching beside ICRISAT, the three records are scored here on one sample
 # of agricultural years 1998-2017, so that only the handling of boundary change differs between
 # them.
 # - Name-matched: the parent's and the same-named child's district statistics pooled into one

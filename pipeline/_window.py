@@ -20,10 +20,14 @@ and they are not the same:
 
 Why the current values:
 
-* ``BASE_YEAR = 1997`` -- the first year of the DES crop window. Kept at 1997 even
-  though the published record starts in 1998, because the difference is about ten
-  stable groups and keeping it here lets the partial 1997 statistics be used
-  against the same stable groups.
+* ``BASE_YEAR = 1998`` -- the first complete harvest year (see ANALYSIS_START), so the
+  stable boundary is the finest one valid over the released record. Until 2026-12-17
+  it was 1997, the first year of the DES crop window; 1998 gives 518 stable polygons
+  with statistics instead of 475. The partial harvest years outside the release (1997,
+  2023, 2024) are written by stage 05 as a separate, flagged file
+  (out/05_model_inputs/crop_stats_partial_years.csv), by district and not stabilized
+  (the stablebound package refuses statistics older than the base year), and the
+  deposit ships it under supplementary/, outside the data products.
 
 * ``ANALYSIS_START = 1998`` -- 1997 is not a complete year under the harvest-year
   convention. Rabi and Zaid harvested in 1997 belong to agricultural year 1996-97,
@@ -49,10 +53,10 @@ Why the current values:
 from __future__ import annotations
 
 #: Stable boundary base year. Changing it changes the geometry.
-BASE_YEAR = 1997
+BASE_YEAR = 1998   # was 1997 until 2026-12-17; see the docstring
 
 #: The release window (harvest years).Changing it changes what is released, but not what is analysed or plotted.
-RELEASE_START = 1997
+RELEASE_START = 1998   # was 1997 until 2026-12-17: 1997 lacks Rabi and Summer
 RELEASE_END = 2022
 RELEASE_WINDOW = (RELEASE_START, RELEASE_END)
 

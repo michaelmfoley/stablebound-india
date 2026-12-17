@@ -238,13 +238,17 @@ lineage = pd.read_csv(PREPARED / 'lineage.csv')
 print(f'lineage:           {len(lineage):,} rows')
 
 stats = pd.read_csv(PREPARED / 'crop_stats_long.csv', low_memory=False)
-# Cap analysis at 2022 (DESAGRI 2023 release is partial; see notebooks/_archive/README.md).
-stats = stats[stats['year'] <= 2022].reset_index(drop=True)
-print(f'stats (raw):       {len(stats):,} rows (1997-2022 window)')
+# --- both series on the release window (begin, 2026-12-17) --- why: until then only the end was
+# cut (<= 2022), so when the release moved to 1998 the name-matched series kept 1997 while the
+# stable series started in 1998, and the two were scored over different years.
+from _window import RELEASE_END, RELEASE_START   # noqa: E402
+stats = stats[stats['year'].between(RELEASE_START, RELEASE_END)].reset_index(drop=True)
+print(f'stats (raw):       {len(stats):,} rows ({RELEASE_START}-{RELEASE_END} window)')
 
 stats_aggregated = pd.read_csv(OUT / 'stats_aggregated.csv', low_memory=False)
-stats_aggregated = stats_aggregated[stats_aggregated['year'] <= 2022].reset_index(drop=True)
-print(f'stats_aggregated:  {len(stats_aggregated):,} rows (1997-2022 window)')
+stats_aggregated = stats_aggregated[stats_aggregated['year'].between(RELEASE_START, RELEASE_END)].reset_index(drop=True)
+print(f'stats_aggregated:  {len(stats_aggregated):,} rows ({RELEASE_START}-{RELEASE_END} window)')
+# --- both series on the release window (end) ---
 
 with open(OUT / 'remap.json') as f:
     remap = json.load(f)

@@ -85,7 +85,7 @@ REPO = next(p for p in (_START, *_START.parents)
 sys.path.insert(0, str(REPO / 'pipeline'))
 sys.path.insert(0, str(REPO / 'figures'))
 from _paths import ensure_proj, path_for, resolve_root
-from _window import PUB_END
+from _window import BASE_YEAR, PUB_END, PUB_START   # BASE_YEAR, PUB_START: 2026-12-17
 ensure_proj()
 import _plot_config as pc   # applies the shared figure style on import
 
@@ -192,12 +192,12 @@ with open(REMAP_JSON) as f:
 print(f'remap:              {len(remap):,} unit_id -> stable_id entries')
 
 naive_post = pd.read_csv(NAIVE_CSV)
-naive_post = naive_post[naive_post['year'] <= MAX_YEAR].reset_index(drop=True)
+naive_post = naive_post[naive_post['year'].between(PUB_START, MAX_YEAR)].reset_index(drop=True)   # lower bound 2026-12-17: both series on one window
 print(f'naive posteriors:   {len(naive_post):,} rows  '
       f'({naive_post["naive_id"].nunique():,} naive_ids)')
 
 stable_post = pd.read_csv(STABLE_CSV)
-stable_post = stable_post[stable_post['year'] <= MAX_YEAR].reset_index(drop=True)
+stable_post = stable_post[stable_post['year'].between(PUB_START, MAX_YEAR)].reset_index(drop=True)   # lower bound 2026-12-17
 print(f'stable posteriors:  {len(stable_post):,} rows  '
       f'({stable_post["stable_id"].nunique():,} stable_ids)')
 
@@ -542,10 +542,10 @@ numbers['naive_enrichment_at_0_9'] = numbers['naive']['enrichment'][_i09]
 numbers['stable_enrichment_at_0_9'] = numbers['stable']['enrichment'][_i09]
 numbers['naive_enrichment_at_max_tau'] = numbers['naive']['enrichment'][-1]
 # The stable universe: which polygons the stable side scores and how many present-day
-# districts each unites (n_modern from the 1997 boundary file). Every one should be a
+# districts each unites (n_modern from the base-year boundary file). Every one should be a
 # merged group, since only a polygon that absorbed a name-preserving split is scored.
 _props = {f['properties']['stable_id']: f['properties'].get('n_modern')
-          for f in json.loads((REPO / 'out' / '06_stabilized' / 'stable_1997.geojson').read_text())['features']}
+          for f in json.loads((REPO / 'out' / '06_stabilized' / f'stable_{BASE_YEAR}.geojson').read_text())['features']}   # was stable_1997
 _nm = pd.Series({sid: _props.get(sid) for sid in stable_universe['stable_id'].unique()})
 numbers['stable_universe'] = {
     'n_polygons': int(_nm.size),

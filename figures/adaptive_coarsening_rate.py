@@ -92,7 +92,9 @@ from _crops import display as crop_label  # noqa: E402
 _ROOT, _LAYOUT = resolve_root(os.environ.get('SBI_DATA_ROOT'))
 ADAPTIVE_OUT = Path(os.environ.get('SBI_ADAPTIVE_OUT',
                                    path_for('adaptive_out', _ROOT, _LAYOUT)))
-COUNTS_CSV = ADAPTIVE_OUT / 'breakpoint_counts_1997_2022.csv'
+# --- the counts analysis/adaptive_coarsening.py rebuilds (2026-12-17, base-1998 branch) --- why: the
+# stored 1997-2022 table was a frozen input; on the 1998 window and base it is rebuilt, seeded.
+COUNTS_CSV = REPO / 'out' / 'analysis' / 'adaptive_coarsening' / 'breakpoint_counts.csv'
 
 OUT_DIR = REPO / 'out' / 'figures' / 'adaptive_coarsening_rate'   # this script's own folder
 OUT_DIR.mkdir(parents=True, exist_ok=True)

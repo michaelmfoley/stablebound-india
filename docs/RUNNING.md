@@ -14,8 +14,9 @@ how to read it.
 
 India publishes crop statistics for each district: how much land was planted with each crop,
 and how much was produced. These come from the Directorate of Economics and Statistics, part
-of the Ministry of Agriculture. The record here covers harvest years 1997 to 2022 (the
-Ministry also publishes 2023 and 2024; section 6 explains why they are left out).
+of the Ministry of Agriculture. The record here covers harvest years 1998 to 2022. The
+Ministry also publishes 1997, 2023 and 2024, but each lacks whole seasons; section 6 explains
+why they are left out of the dataset and where they ship instead.
 
 The difficulty is that districts do not stay the same. Over this period India's districts
 repeatedly split, merged, were renamed, and moved between states — roughly a thousand such
@@ -32,7 +33,8 @@ outlines do, so a change in its numbers is a change in the world rather than in 
 administrative map.
 
 The trade-off is set by a base year. Boundaries are stable forward from that year, so a
-later base year gives finer units over a shorter usable record. The default is 1997.
+later base year gives finer units over a shorter usable record. The default is 1998, the
+first complete harvest year.
 
 ---
 
@@ -140,8 +142,8 @@ out/06_stabilized/crop_stats_stabilized.csv
 
 That is the stabilized product: crop statistics aggregated onto boundaries that do not move.
 It is tidy — one row per stable group, year, season, crop and indicator (area, production or
-yield) — and has 800,180 rows covering 1997–2022. It is the authoritative file. A wide
-companion, `crop_stats_stabilized_wide.csv` (268,794 rows), puts area, production and yield for one
+yield) — and has 857,569 rows covering 1998–2022. It is the authoritative file. A wide
+companion, `crop_stats_stabilized_wide.csv` (288,079 rows), puts area, production and yield for one
 (stable group, year, season, crop) on a single row. Both are written by stage 06b from
 stage 06's `stats_aggregated.csv`, which is the same data keyed by the raw variable name.
 `stats_aggregated.csv` stays in `out/` for the analyses and figures that read it, but is not
@@ -150,13 +152,17 @@ in the deposit (since 2026-12-16): the release has one authoritative long file.
 Other outputs worth knowing about:
 
 - `out/06_stabilized/stable_<year>.geojson` — the boundary geometry, one file per base
-  year from 1997 to 2022. `stable_1997.geojson` is the one that matches the statistics file
+  year from 1998 to 2022. `stable_1998.geojson` is the one that matches the statistics file
   above; the later files are finer but valid over shorter windows.
 - `out/04_crop_stats_with_ids.csv` — the statistics before boundary aggregation, at
   original district resolution, with the matched identifier on every row. Use this if you
   want the districts as reported rather than the stable groups. (The deposited copy is cut
-  at harvest year 2022; stage 05's `crop_stats_long.csv` keeps 1997–2024 for internal
-  regression checks and does not ship.)
+  at harvest year 2022 and keeps 1997 as reported; stage 05's `crop_stats_long.csv` keeps
+  1997–2024 and does not ship.)
+- `out/05_model_inputs/crop_stats_partial_years.csv` — the harvest years outside the
+  release (1997, 2023, 2024), as reported by district id and not stabilized, each row's
+  `notes` naming the seasons its year lacks. It ships in the deposit's `supplementary/`
+  folder and is not part of the dataset.
 - `out/04_matching/unmatched.csv` — any rows whose district could not be identified. This
   file is written on every run. If it contains only a header row, nothing was dropped, which
   is the current state.
@@ -173,7 +179,7 @@ Each row of the stabilized product is one measurement:
 
 | column | meaning |
 |---|---|
-| `base_year` | the base year of the boundary set these rows belong to (1997); join to `stable_<base_year>.geojson` |
+| `base_year` | the base year of the boundary set these rows belong to (1998); join to `stable_<base_year>.geojson` |
 | `stable_id` | the stable group this measurement belongs to |
 | `year` | harvest year — see below |
 | `season` | Kharif, Rabi, Summer, Autumn, Winter, or Whole Year |
@@ -250,7 +256,8 @@ to 40.73 in 2023, a change of labels rather than of planting; rice summed over a
 goes from 48.73 to 47.99 by harvest year (50.48 to 47.82 by agricultural year, a fall we have
 not explained). Year 2024 also has no Kharif at all, and both years were still marked
 preliminary. Rather than publish a definitional step, the release stops at harvest year 2022;
-the 2023-24 rows stay in stage 05's internal file only. If you extend the record yourself, no
+the 2023 and 2024 rows ship only in the deposit's `supplementary/crop_stats_partial_years.csv`,
+as reported and not stabilized. If you extend the record yourself, no
 single season sum is continuous everywhere: `Kharif + Autumn + Winter` through 2022 against
 `Kharif` from 2023 holds in the eastern states but drops Tamil Nadu's and Kerala's Winter rice
 (their 2023-24 Rabi), so compare state by state, or use all seasons summed by agricultural
@@ -294,9 +301,12 @@ large enough to show in a national series, and is not a quality audit of the rec
 double counts and the coconut factor corrected on 2026-12-15 are listed in the README
 ("Changes to the data since the first release").
 
-**The earliest year is thinner than the rest.** 1997 has 42 crops and 444 stable groups
-against 470 later, and no Rabi or Summer rows (those belong to agricultural year 1996-97,
-which the source does not cover). That is why the paper's analyses start at 1998.
+**The record starts at 1998, not 1997.** The source's 1997 has no Rabi or Summer rows
+(those belong to agricultural year 1996-97, which the source does not cover), so since
+2026-12-17 it is neither in the release nor a base year; its rows ship, as reported, in the
+deposit's `supplementary/crop_stats_partial_years.csv`. The first released year is not
+thinner than the rest: 1998 has 46 crops and 505 stable groups with data, against a median of
+48 and 514 over 1999–2022.
 
 **About 20% of the record is annual-only.** Some district-crop-years are reported only as
 `Whole Year` with no seasonal breakdown, and this is not consistent across districts or

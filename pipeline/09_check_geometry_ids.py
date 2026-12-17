@@ -302,7 +302,8 @@ def main() -> int:
     parser.add_argument("--manifest", default="out/manifest.json")
     parser.add_argument("--vintage-year", type=int, default=DEFAULT_VINTAGE,
                     help="year the shapefile represents; ids must be alive in it")
-    parser.add_argument("--base-year", type=int, default=1997,
+    from _window import BASE_YEAR   # 2026-12-17, base-1998 branch: was a typed 1997
+    parser.add_argument("--base-year", type=int, default=BASE_YEAR,
                     help="stable-group base year, for the consequence report")
     parser.add_argument("--strict", action="store_true",
                     help="exit non-zero if anything fails. For the StableBound "
