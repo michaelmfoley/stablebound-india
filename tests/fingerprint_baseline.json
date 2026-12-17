@@ -61,16 +61,16 @@
       "sha256": "df45ad5fa3cd5dce1cdcb509ff431cf7096b51d96e9afd2a4c400588676ceed8"
     },
     "analysis/breakpoint_attribution/numbers.json": {
-      "bytes": 744,
-      "sha256": "28e4c27c04f8a9e22de20da00308d4f1e9b91339d4dbf2d6bf104e0ccc486535"
+      "bytes": 735,
+      "sha256": "a853681f3569d5c3d5240b93e082c12e4f26498e2297ebe7528a3eed079c7b8e"
     },
     "analysis/breakpoint_sensitivity/production/breakpoint_enrichment_numbers.json": {
-      "bytes": 2658,
-      "sha256": "b1e2d5e4d99d3fb0d17552e4d3f80dd17eccb9e5521d32c898fb78b3e5d8c5ef"
+      "bytes": 2649,
+      "sha256": "fbb74635b6af0c93255a05448e3cdc073bed1bbab84574fb10ecb8a8e226e33f"
     },
     "analysis/breakpoint_sensitivity/production/numbers.json": {
-      "bytes": 804,
-      "sha256": "31730934edd86cceed17c4a9f31aacb79c195ab0767edc141fa23ccba5045005"
+      "bytes": 795,
+      "sha256": "247a055789749e7ea5306c4fbf9e1369e1121cd8f383f3b43b6a1c7438cc1299"
     },
     "analysis/breakpoint_sensitivity/summary.json": {
       "bytes": 6548,
@@ -105,16 +105,16 @@
       "sha256": "50b8cf1577f3d532a6966d1464709edbe41b577755e3b3420edef90da6bae76c"
     },
     "analysis/paper_macros/stats.tex": {
-      "bytes": 44396,
-      "sha256": "aa16a8e5c446c8023a80ede9a65656bbb5cf9cdf4e03552820daaec3a1b8b3fe"
+      "bytes": 44658,
+      "sha256": "d3c0eeda781fde347b5cd2fd00135a604130354ef9dfe4d05c661073e2bdb404"
     },
     "figures/adaptive_coarsening_rate/numbers.json": {
-      "bytes": 3471,
-      "sha256": "9030b17cfbe63e1f1988f479e28e755091832c95d9edd73952af7d30572c7a59"
+      "bytes": 3876,
+      "sha256": "35d886f3a4a90bffa60007be86353f66f4806269803567c81543af02c4982631"
     },
     "figures/breakpoint_enrichment/numbers.json": {
-      "bytes": 2595,
-      "sha256": "882efebdc5557115089ab600777f2295b48bdc913a75c2aee50c3d41608bc9f5"
+      "bytes": 2586,
+      "sha256": "f8abdae12164a1b5f391bbe9791cf2c0587f64a1a8819d24812482dc9c8abf7b"
     },
     "figures/case_study_amritsar/numbers.json": {
       "bytes": 943,
@@ -1018,9 +1018,17 @@
       "means": "the paper macro \\IcrWithinTenYieldTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "93"
     },
+    "paper_macro_IcrisatMeanDistrictKm": {
+      "means": "the paper macro \\IcrisatMeanDistrictKm changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "9,190"
+    },
     "paper_macro_IcrisatProdRMin": {
       "means": "the paper macro \\IcrisatProdRMin changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.88"
+    },
+    "paper_macro_IcrisatSizeQ": {
+      "means": "the paper macro \\IcrisatSizeQ changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "0.36"
     },
     "paper_macro_MaizeFaoR": {
       "means": "the paper macro \\MaizeFaoR changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",

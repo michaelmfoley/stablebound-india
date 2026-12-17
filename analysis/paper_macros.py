@@ -947,6 +947,16 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 quantities.append((f"AdaptiveGroupMedianQ{words[q]}", value, "-",
                                    f"adaptive_coarsening_rate: median constituents per merged group, all crops, q={q}"))
 
+    # --- ICRISAT size marker on the adaptive figure (begin, 2026-12-17) --- why: the caption
+    # states where the marker sits and the size it stands for; generated, never typed.
+    marker = bp_rate.get("icrisat_size_marker")
+    if marker:
+        quantities.append(("IcrisatSizeQ", f"{marker['q_at_icrisat_size']:.2f}", "-",
+                           "adaptive_coarsening_rate: q at which merged polygons' mean area equals ICRISAT's mean district area"))
+        quantities.append(("IcrisatMeanDistrictKm", f"{marker['icrisat_mean_km2']:,.0f}", "-",
+                           "adaptive_coarsening_rate: mean area of ICRISAT's 1966 districts (km2, equal-area)"))
+    # --- ICRISAT size marker on the adaptive figure (end) ---
+
     # --- ICRISAT comparison macros (begin, 2026-12-09) --- why: the paper's \Icr... macros were pasted
     # into Overleaf's stats.tex by hand on 11-22 (STAGE_A_REPORT.md section 6), so a copy of the generated stats.tex
     # would have removed them. Same names; values from analysis/icrisat_comparison.py's numbers.json,

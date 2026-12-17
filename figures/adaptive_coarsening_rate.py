@@ -85,6 +85,13 @@ REPO = next(p for p in (_START, *_START.parents)
 sys.path.insert(0, str(REPO / 'pipeline'))
 sys.path.insert(0, str(REPO / 'figures'))
 from _paths import path_for, resolve_root   # noqa: E402
+# --- ICRISAT size marker imports (begin, 2026-12-17) --- why: the marker reads the stable
+# boundary and ICRISAT's 1966 districts, to place ICRISAT's mean district size on the q axis.
+import geopandas as gpd   # noqa: E402
+from _paths import ensure_proj, require   # noqa: E402
+from _window import BASE_YEAR   # noqa: E402
+ensure_proj()
+# --- ICRISAT size marker imports (end) ---
 import _plot_config as pc   # noqa: E402  (applies the shared figure style on import)
 from _crops import display as crop_label  # noqa: E402
 
@@ -121,6 +128,7 @@ LEGEND_LOC = 'lower left'                                        # EDIT
 #     this decides HOW. Later, in any cell:  LINES['crop'].lw = 2
 LINES = {
     'crop': pc.Line(None, marker='o', ms=pc.MARKER_REF + 0.5, lw=pc.LINE_OURS),   # one per crop in CROPS; colour from CROP_COLOR
+    'icrisat_size': pc.Line(None, color=pc.C_SEAM, ls='--', lw=1, zorder=0),   # 2026-12-17: ICRISAT's mean district size on the q axis
 }
 # 2026-12-16: removed the ICRISAT reference lines (their three LINES entries and the read of
 # out/09_breakpoint_comparisons/numbers.json, now out/analysis/matched_event_breakpoints/). They were archived with the ICRISAT extension;
@@ -174,6 +182,52 @@ rate_by_q = rates.pivot(index='q', columns='crop', values='rate')
 
 print('National breakpoint rate (sum n_breakpoints / sum n_years):')
 print(rate_by_q[CROPS].round(4).to_string())
+
+# %% [markdown]
+# ### ICRISAT's district size on the $q$ axis (added 2026-12-17)
+#
+# An order-of-magnitude marker, not a measurement of ICRISAT's breakpoints: where on
+# the $q$ axis do the merged polygons reach the size of ICRISAT's 1966 districts? Size
+# is the mean area of a polygon (equal-area projection). For each $q$, the mean is
+# pooled over the three crops' polygons carrying data; ICRISAT's is the mean over all
+# its districts. The marker sits where the two meet, by straight-line interpolation
+# between the two bracketing $q$ values. The median would place ICRISAT further right
+# (adaptive merging makes a few very large polygons; ICRISAT's districts are more even).
+
+# %%
+# --- ICRISAT size marker (begin, 2026-12-17) --- why: Michael asked to show where ICRISAT
+# falls on this figure without a new ICRISAT breakpoint test (essd TODO at the adaptive section).
+AREA_CRS = 'ESRI:102028'        # India Lambert azimuthal equal-area, as in matched_event_breakpoints
+_stable = gpd.read_file(REPO / 'out' / '06_stabilized' / f'stable_{BASE_YEAR}.geojson').to_crs(AREA_CRS)
+_stable_km2 = dict(zip(_stable.stable_id, _stable.area / 1e6))
+_icrisat = gpd.read_file(require('icrisat_shapefile', _ROOT, _LAYOUT, what='ICRISAT 1966 districts')).to_crs(AREA_CRS)
+icrisat_mean_km2 = float((_icrisat.area / 1e6).mean())
+
+_with_data = counts[(counts.n_years > 0) & counts.crop.isin(CROPS)].copy()
+_unknown = set(_with_data.members_key.str.split(',').explode()) - set(_stable_km2)
+assert not _unknown, f'{len(_unknown)} member ids have no stable polygon, e.g. {sorted(_unknown)[:3]}'
+_with_data['km2'] = _with_data.members_key.str.split(',').apply(lambda ids: sum(_stable_km2[i] for i in ids))
+mean_km2_by_q = _with_data.groupby('q').km2.mean()                       # pooled over the crops
+mean_km2_by_crop_q = _with_data.groupby(['crop', 'q']).km2.mean()        # recorded, not plotted
+
+
+def q_at_size(sizes, target):
+    """The q where a size curve (index q, rising) reaches target, by linear interpolation."""
+    qs, km = list(sizes.index), list(sizes.values)
+    for (q0, a0), (q1, a1) in zip(zip(qs, km), zip(qs[1:], km[1:])):
+        if a0 <= target <= a1:
+            return float(q0 + (target - a0) / (a1 - a0) * (q1 - q0))
+    return None                                                          # outside the range drawn
+
+
+icrisat_q = q_at_size(mean_km2_by_q, icrisat_mean_km2)
+assert icrisat_q is not None, (f'ICRISAT mean {icrisat_mean_km2:.0f} km2 is outside the adaptive '
+                               f'range {mean_km2_by_q.min():.0f}-{mean_km2_by_q.max():.0f} km2')
+icrisat_q_by_crop = {c: q_at_size(mean_km2_by_crop_q[c], icrisat_mean_km2) for c in CROPS}
+print(f'ICRISAT: {len(_icrisat)} districts, mean {icrisat_mean_km2:,.0f} km2 -> q = {icrisat_q:.2f} '
+      f'(per crop: {", ".join(f"{c} {v:.2f}" for c, v in icrisat_q_by_crop.items())})')
+print('mean polygon km2 by q, pooled:', mean_km2_by_q.round(0).to_dict())
+# --- ICRISAT size marker (end) ---
 
 # %% [markdown]
 # ### Sanity check, and a cache quirk it exposes
@@ -242,6 +296,10 @@ for crop in CROPS:
 # StableBound-India area-weighted onto ICRISAT's 1966 districts, dashed; a diamond at q = 0) and
 # their second legend at lower right. Archived with the ICRISAT extension; see archive/README.md.
 
+# --- ICRISAT size marker, drawn (2026-12-17) ---
+LINES['icrisat_size'].vline(ax, icrisat_q)
+ax.text(icrisat_q + 0.008, 0.02, 'ICRISAT district size', transform=ax.get_xaxis_transform(),
+        rotation=90, ha='left', va='bottom', color='0.35', fontsize='small')
 ax.set_xlabel('$q$ (adaptive coarsening percentile threshold)')
 ax.set_ylabel(f'Breakpoints per polygon-year\n(posterior > {BP_THRESHOLD})')
 ax.legend(loc=LEGEND_LOC)
@@ -273,6 +331,15 @@ numbers = {
     # Recorded rather than dropped silently: the cache emits zero-year rows only
     # at q>0. Inert for the rate (verified, delta 0.0) but a real inconsistency.
     'n_inert_zero_year_rows': n_zero_year_rows,
+    # ICRISAT size marker (2026-12-17): no breakpoints, only areas; see section 3.
+    'icrisat_size_marker': {
+        'icrisat_n_districts': int(len(_icrisat)),
+        'icrisat_mean_km2': round(icrisat_mean_km2, 1),
+        'mean_polygon_km2_by_q_pooled': {str(q): round(float(v), 1) for q, v in mean_km2_by_q.items()},
+        'q_at_icrisat_size': round(icrisat_q, 3),
+        'q_at_icrisat_size_by_crop': {c: round(v, 3) for c, v in icrisat_q_by_crop.items()},
+        'crs': AREA_CRS,
+    },
 }
 
 # The manuscript says rates "decline nearly monotonically". Quantify "nearly"
