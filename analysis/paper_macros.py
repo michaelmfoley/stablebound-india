@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re   # 2026-12-17: the decimal-claim comparison in compute()
 import sys
 from pathlib import Path
 
@@ -1004,6 +1005,50 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                         f"ICRISAT comparison: {how}") for m, val, how in icr_q]
     # --- ICRISAT comparison macros (end) ---
 
+    # --- headline tables as macros (begin, 2026-12-17) --- why: every cell of the ICRISAT and FAOSTAT
+    # headline tables (tab:icrisat_headline, tab:faostat_headline) was typed by hand and went stale with
+    # the 2026-12-15/16 data fixes. The third field is the number typed in the paper on 2026-12-17, so
+    # this run reports each cell against it. "Table" macros are whole percents rounded once, from the
+    # unrounded values, for the cells the table prints without decimals.
+    if icr_path.exists():
+        typed = {"Area": ((81, 83), (89, 92), (0.98,)), "Production": ((78, 81), (88, 91), (0.98,)),
+                 "Yield": ((81, 84), (93, 95), (1.00,))}
+        head = []
+        for N, v in (("Area", "area"), ("Production", "production"), ("Yield", "yield")):
+            h, x = U["headline"][v], U["headline_excluding_orissa"][v]
+            (one, one_x), (ten, ten_x), (r_x,) = typed[N]
+            head += [(f"IcrWithinOne{N}Table", pct(h["within_1pct"], 0), f"{one}%", f"within 1%, {v}, whole percent (headline table)"),
+                     (f"IcrWithinOne{N}ExclOrissaTable", pct(x["within_1pct"], 0), f"{one_x}%", f"within 1%, {v}, excluding Odisha, whole percent"),
+                     (f"IcrWithinTen{N}Table", pct(h["within_10pct"], 0), f"{ten}%", f"within 10%, {v}, whole percent (headline table)"),
+                     (f"IcrWithinTen{N}ExclOrissaTable", pct(x["within_10pct"], 0), f"{ten_x}%", f"within 10%, {v}, excluding Odisha, whole percent"),
+                     (f"IcrChangeR{N}ExclOrissa", f"{x['change_r']:.2f}", f"{r_x:.2f}", f"median per-series change r, {v}, excluding Odisha")]
+        hy, xy = U["headline"]["yield"], U["headline_excluding_orissa"]["yield"]
+        head += [("IcrBiasYield", pct(hy["rel_bias"], 1), "0.5", "relative bias, yield (%)"),
+                 ("IcrBiasYieldExclOrissa", pct(xy["rel_bias"], 1), "1.0", "relative bias, yield, excluding Odisha (%)"),
+                 ("IcrWithinOneYieldExclOrissa", pct(xy["within_1pct"], 1), "-", "within 1%, yield, excluding Odisha"),
+                 ("IcrWithinTenYieldExclOrissa", pct(xy["within_10pct"], 1), "-", "within 10%, yield, excluding Odisha")]
+        quantities += [(m, val.replace("-0.0", "0.0") if val.startswith("-0.0") and float(val) == 0 else val, said,
+                        f"ICRISAT headline table: {how}") for m, val, said, how in head]
+    nc_head = out / "analysis" / "national_comparison" / "national_comparison.json"
+    if nc_head.exists():
+        ncj = json.loads(nc_head.read_text())
+        HB, HU, H0 = ncj["faostat_headline_by_variable"], ncj["faostat_headline_unrounded"], ncj["faostat_headline"]
+        quantities.append(section(S_NAT))
+        fao = [("FaoHeadNcrops", int(H0["n_crops_compared"]), "31", "crops compared with FAOSTAT (caption)"),
+               ("FaoHeadComparedShare", f"{HU['compared_area_share_pct']:.1f}", "91.4%", "% of planted area those crops hold (caption)"),
+               ("FaoHeadAgreePct", int(ncj["agree_pct"]), "5", "a crop agrees when its median yearly offset is within this (%)"),
+               ("FaoHeadR", f"{H0['headline_r']:.1f}", "0.8", "the year-to-year r the last row counts from")]
+        typed_fao = {"Area": (16, 82, 0.4, 33), "Production": (17, 79, 0.9, 67), "Yield": (21, 83, 0.9, 77)}
+        for N, v in (("Area", "area"), ("Production", "production"), ("Yield", "yield")):
+            b, u = HB[v], HU["by_variable"][v]
+            n_agree, share, offset, r_share = typed_fao[N]
+            fao += [(f"FaoHeadAgreeCrops{N}", int(b["n_agree"]), str(n_agree), f"crops agreeing within FaoHeadAgreePct, {v}"),
+                    (f"FaoHeadAgreeShare{N}", f"{u['agree_area_share_pct_of_record']:.0f}", f"{share}%", f"% of the record's planted area in them, {v}"),
+                    (f"FaoHeadMedianOffset{N}", f"{b['weighted_median_abs_offset_pct']:.1f}", f"{offset:.1f}", f"area-weighted median absolute offset, {v} (%)"),
+                    (f"FaoHeadRGoodShare{N}", f"{u['r_good_area_share_pct_of_compared']:.0f}", f"{r_share}%", f"% of compared area with year-to-year r at least FaoHeadR, {v}")]
+        quantities += [(m, val, said, f"FAOSTAT headline table: {how}") for m, val, said, how in fao]
+    # --- headline tables as macros (end) ---
+
     # --- Typed numbers made macros, part 1: abstract to Released Data Products (2026-12-15) ---
     # Why: every number the paper takes from the statistics or the stabilization is a macro, so a
     # rerun cannot leave a stale value in the text. The "paper says" column holds the number that
@@ -1149,13 +1194,19 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 agrees = round(float(value), decimals) == claimed_pct
             except ValueError:
                 agrees = None
+        # --- decimal claims (begin, 2026-12-17) --- why: the headline-table macros state r and bias
+        # as plain decimals (0.98, -0.7); compared at the precision the paper writes, like a percent.
+        # No claim before this date was a plain decimal, so no earlier comparison changes.
+        elif re.fullmatch(r"-?\d+\.\d+", claimed):
+            agrees = round(float(value), len(claimed.partition(".")[2])) == float(claimed)
+        # --- decimal claims (end) ---
         else:
             agrees = (claimed_digits.isdigit() and int(claimed_digits) == value)
         reported.append({"macro": macro, "value": value, "claimed": claimed,
                          # None, not False, where the paper states nothing —
                          # "not compared" and "disagrees" must not look alike.
-                         "agrees": (agrees if (claimed_digits.isdigit()
-                                                or claimed.endswith("%")) else None),
+                         "agrees": (agrees if (claimed_digits.isdigit() or claimed.endswith("%")
+                                               or re.fullmatch(r"-?\d+\.\d+", claimed)) else None),
                          "how": how, "section": current_section})
     names = [row["macro"] for row in reported]
     duplicates = sorted({n for n in names if names.count(n) > 1})

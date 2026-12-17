@@ -871,6 +871,11 @@ HEADLINE_COLUMNS = {"area": ("faostat_area_offset_pct", "faostat_r_area", "faost
                     "production": ("faostat_prod_offset_pct", "faostat_r", "faostat_r_corrected"),
                     "yield": ("faostat_yield_offset_pct", "faostat_r_yield", "faostat_r_yield_corrected")}
 faostat_headline_by_variable = {}
+# --- unrounded headline values (begin, 2026-12-17) --- why: the paper's headline table becomes macros,
+# printed as whole percents; rounding the one-decimal values above a second time can land on the
+# wrong side. A new key; the keys above are unchanged.
+faostat_headline_unrounded = {"compared_area_share_pct": float(w.sum()), "by_variable": {}}
+# --- unrounded headline values (end) ---
 for variable, (off, r_col, rc_col) in HEADLINE_COLUMNS.items():
     c = compared[compared[off].notna()]
     wv = c["faostat_area_share_pct"]
@@ -884,6 +889,9 @@ for variable, (off, r_col, rc_col) in HEADLINE_COLUMNS.items():
         "r_good_area_share_pct_of_compared": round(float(100 * wv[c[r_col] >= HEADLINE_R].sum() / wv.sum()), 1),
         "r_good_area_share_pct_of_compared_corrected": round(float(100 * wv[r_corr >= HEADLINE_R].sum() / wv.sum()), 1),
     }
+    faostat_headline_unrounded["by_variable"][variable] = {   # 2026-12-17, as above
+        "agree_area_share_pct_of_record": float(wv[agree].sum()),
+        "r_good_area_share_pct_of_compared": float(100 * wv[c[r_col] >= HEADLINE_R].sum() / wv.sum())}
 print(pd.DataFrame(faostat_headline_by_variable).to_string())
 
 summary = {
@@ -901,6 +909,7 @@ summary = {
     "faostat_switch": FAOSTAT_SWITCH,
     "faostat_headline": faostat_headline,
     "faostat_headline_by_variable": faostat_headline_by_variable,
+    "faostat_headline_unrounded": faostat_headline_unrounded,   # 2026-12-17
     "floors": {"area_ha": FLOOR_AREA_HA, "prod_t": FLOOR_PROD_T, "min_years_offset": MIN_YEARS_OFFSET,
                "min_changes_r": MIN_CHANGES_R},
     "agree_pct": AGREE_PCT,

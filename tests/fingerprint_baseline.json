@@ -81,8 +81,8 @@
       "sha256": "912087dd06d702bf95d66680dd543263f5ae53dc5afcad5fc044b077f428042b"
     },
     "analysis/icrisat_comparison/numbers.json": {
-      "bytes": 41923,
-      "sha256": "6da4f4d133c05b05fcafc8fb55be52b852652d23f91e7cd35decdfeb4c8d153f"
+      "bytes": 42627,
+      "sha256": "7c8fdce8f2b01672d40dba9af8f353518db9c5771772bb37637a7611f51e1ce2"
     },
     "analysis/matched_event_breakpoints/numbers.json": {
       "bytes": 3192,
@@ -97,16 +97,16 @@
       "sha256": "3f27925ed4650447dafdd9efe95a36abc4673564ba1f9976cfee9f4802a80b81"
     },
     "analysis/national_comparison/national_comparison.json": {
-      "bytes": 10261,
-      "sha256": "9adb820f832b3d675d9bc8ee2359c45fa55953a90806b54b454480aa930709e5"
+      "bytes": 10805,
+      "sha256": "c38fd804d2f248bf459d713f697e77b62b26fe71596801d9080f68a3afbcd05c"
     },
     "analysis/paper_macros/crop_table.tex": {
       "bytes": 2999,
       "sha256": "50b8cf1577f3d532a6966d1464709edbe41b577755e3b3420edef90da6bae76c"
     },
     "analysis/paper_macros/stats.tex": {
-      "bytes": 40225,
-      "sha256": "d8613e2ed324c6cd8f9854960bd425daff50b42aa3c92284447cf084dfc521ab"
+      "bytes": 44396,
+      "sha256": "c32ba4c6282582a8a77beda685dff62de66b3801b5b220ab8a4cacec951ab02d"
     },
     "figures/adaptive_coarsening_rate/numbers.json": {
       "bytes": 3425,
@@ -614,6 +614,70 @@
       "means": "the paper macro \\FaoCoconutStepPct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "47"
     },
+    "paper_macro_FaoHeadAgreeCropsArea": {
+      "means": "the paper macro \\FaoHeadAgreeCropsArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "16"
+    },
+    "paper_macro_FaoHeadAgreeCropsProduction": {
+      "means": "the paper macro \\FaoHeadAgreeCropsProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "17"
+    },
+    "paper_macro_FaoHeadAgreeCropsYield": {
+      "means": "the paper macro \\FaoHeadAgreeCropsYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "21"
+    },
+    "paper_macro_FaoHeadAgreePct": {
+      "means": "the paper macro \\FaoHeadAgreePct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "5"
+    },
+    "paper_macro_FaoHeadAgreeShareArea": {
+      "means": "the paper macro \\FaoHeadAgreeShareArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "82"
+    },
+    "paper_macro_FaoHeadAgreeShareProduction": {
+      "means": "the paper macro \\FaoHeadAgreeShareProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "79"
+    },
+    "paper_macro_FaoHeadAgreeShareYield": {
+      "means": "the paper macro \\FaoHeadAgreeShareYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "83"
+    },
+    "paper_macro_FaoHeadComparedShare": {
+      "means": "the paper macro \\FaoHeadComparedShare changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "91.5"
+    },
+    "paper_macro_FaoHeadMedianOffsetArea": {
+      "means": "the paper macro \\FaoHeadMedianOffsetArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "0.4"
+    },
+    "paper_macro_FaoHeadMedianOffsetProduction": {
+      "means": "the paper macro \\FaoHeadMedianOffsetProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "1.0"
+    },
+    "paper_macro_FaoHeadMedianOffsetYield": {
+      "means": "the paper macro \\FaoHeadMedianOffsetYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "0.9"
+    },
+    "paper_macro_FaoHeadNcrops": {
+      "means": "the paper macro \\FaoHeadNcrops changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "31"
+    },
+    "paper_macro_FaoHeadR": {
+      "means": "the paper macro \\FaoHeadR changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "0.8"
+    },
+    "paper_macro_FaoHeadRGoodShareArea": {
+      "means": "the paper macro \\FaoHeadRGoodShareArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "33"
+    },
+    "paper_macro_FaoHeadRGoodShareProduction": {
+      "means": "the paper macro \\FaoHeadRGoodShareProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "74"
+    },
+    "paper_macro_FaoHeadRGoodShareYield": {
+      "means": "the paper macro \\FaoHeadRGoodShareYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "77"
+    },
     "paper_macro_FaoLabelMinR": {
       "means": "the paper macro \\FaoLabelMinR changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": ""
@@ -698,9 +762,21 @@
       "means": "the paper macro \\IcrBiasProductionExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-0.4"
     },
+    "paper_macro_IcrBiasYield": {
+      "means": "the paper macro \\IcrBiasYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "0.5"
+    },
+    "paper_macro_IcrBiasYieldExclOrissa": {
+      "means": "the paper macro \\IcrBiasYieldExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "1.0"
+    },
     "paper_macro_IcrChangeRArea": {
       "means": "the paper macro \\IcrChangeRArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.97"
+    },
+    "paper_macro_IcrChangeRAreaExclOrissa": {
+      "means": "the paper macro \\IcrChangeRAreaExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "0.98"
     },
     "paper_macro_IcrChangeRLowArea": {
       "means": "the paper macro \\IcrChangeRLowArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
@@ -714,12 +790,20 @@
       "means": "the paper macro \\IcrChangeRProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.98"
     },
+    "paper_macro_IcrChangeRProductionExclOrissa": {
+      "means": "the paper macro \\IcrChangeRProductionExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "0.98"
+    },
     "paper_macro_IcrChangeRSugarcaneYield": {
       "means": "the paper macro \\IcrChangeRSugarcaneYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.92"
     },
     "paper_macro_IcrChangeRYield": {
       "means": "the paper macro \\IcrChangeRYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "1.00"
+    },
+    "paper_macro_IcrChangeRYieldExclOrissa": {
+      "means": "the paper macro \\IcrChangeRYieldExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.00"
     },
     "paper_macro_IcrDefectCellsArea": {
@@ -846,6 +930,14 @@
       "means": "the paper macro \\IcrWithinOneAreaExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "83.5"
     },
+    "paper_macro_IcrWithinOneAreaExclOrissaTable": {
+      "means": "the paper macro \\IcrWithinOneAreaExclOrissaTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "83"
+    },
+    "paper_macro_IcrWithinOneAreaTable": {
+      "means": "the paper macro \\IcrWithinOneAreaTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "81"
+    },
     "paper_macro_IcrWithinOneProduction": {
       "means": "the paper macro \\IcrWithinOneProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "78.6"
@@ -854,9 +946,29 @@
       "means": "the paper macro \\IcrWithinOneProductionExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "81.1"
     },
+    "paper_macro_IcrWithinOneProductionExclOrissaTable": {
+      "means": "the paper macro \\IcrWithinOneProductionExclOrissaTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "81"
+    },
+    "paper_macro_IcrWithinOneProductionTable": {
+      "means": "the paper macro \\IcrWithinOneProductionTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "79"
+    },
     "paper_macro_IcrWithinOneYield": {
       "means": "the paper macro \\IcrWithinOneYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "81.4"
+    },
+    "paper_macro_IcrWithinOneYieldExclOrissa": {
+      "means": "the paper macro \\IcrWithinOneYieldExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "84.0"
+    },
+    "paper_macro_IcrWithinOneYieldExclOrissaTable": {
+      "means": "the paper macro \\IcrWithinOneYieldExclOrissaTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "84"
+    },
+    "paper_macro_IcrWithinOneYieldTable": {
+      "means": "the paper macro \\IcrWithinOneYieldTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "81"
     },
     "paper_macro_IcrWithinTenArea": {
       "means": "the paper macro \\IcrWithinTenArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
@@ -866,6 +978,14 @@
       "means": "the paper macro \\IcrWithinTenAreaExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "91.6"
     },
+    "paper_macro_IcrWithinTenAreaExclOrissaTable": {
+      "means": "the paper macro \\IcrWithinTenAreaExclOrissaTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "92"
+    },
+    "paper_macro_IcrWithinTenAreaTable": {
+      "means": "the paper macro \\IcrWithinTenAreaTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "89"
+    },
     "paper_macro_IcrWithinTenProduction": {
       "means": "the paper macro \\IcrWithinTenProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "88.0"
@@ -874,9 +994,29 @@
       "means": "the paper macro \\IcrWithinTenProductionExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "90.7"
     },
+    "paper_macro_IcrWithinTenProductionExclOrissaTable": {
+      "means": "the paper macro \\IcrWithinTenProductionExclOrissaTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "91"
+    },
+    "paper_macro_IcrWithinTenProductionTable": {
+      "means": "the paper macro \\IcrWithinTenProductionTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "88"
+    },
     "paper_macro_IcrWithinTenYield": {
       "means": "the paper macro \\IcrWithinTenYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "92.6"
+    },
+    "paper_macro_IcrWithinTenYieldExclOrissa": {
+      "means": "the paper macro \\IcrWithinTenYieldExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "94.8"
+    },
+    "paper_macro_IcrWithinTenYieldExclOrissaTable": {
+      "means": "the paper macro \\IcrWithinTenYieldExclOrissaTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "95"
+    },
+    "paper_macro_IcrWithinTenYieldTable": {
+      "means": "the paper macro \\IcrWithinTenYieldTable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
+      "value": "93"
     },
     "paper_macro_IcrisatProdRMin": {
       "means": "the paper macro \\IcrisatProdRMin changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",

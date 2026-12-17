@@ -308,6 +308,10 @@ for v in VARIABLES:
 # %%
 # All crops without Orissa: the table's last row and a JSON entry (decision 2026-11-22).
 HEADLINE_EXCL_ORISSA = {v: metrics(SCORED[v][SCORED[v]["unit"].map(STATE_OF) != "Orissa"]) for v in VARIABLES}
+# --- yield without Odisha (begin, 2026-12-17) --- why: the paper's headline table prints it in brackets;
+# until now it came from a one-off command run on 2026-11-23 and was typed by hand. Same rule as above.
+HEADLINE_EXCL_ORISSA["yield"] = metrics(SCORED_YIELD[SCORED_YIELD["unit"].map(STATE_OF) != "Orissa"])
+# --- yield without Odisha (end) ---
 print("all crops, excluding Orissa:", HEADLINE_EXCL_ORISSA)
 for v in VARIABLES:
     worst = SCORED[v].assign(state=SCORED[v]["unit"].map(STATE_OF), ratio=SCORED[v]["value"] / SCORED[v]["value_icrisat"])
@@ -563,6 +567,7 @@ numbers = {
 UNROUNDED["headline"] = {v: raw_metrics(SCORED[v]) for v in VARIABLES}
 UNROUNDED["headline"]["yield"] = raw_metrics(SCORED_YIELD)
 UNROUNDED["headline_excluding_orissa"] = {v: raw_metrics(SCORED[v][SCORED[v]["unit"].map(STATE_OF) != "Orissa"]) for v in VARIABLES}
+UNROUNDED["headline_excluding_orissa"]["yield"] = raw_metrics(SCORED_YIELD[SCORED_YIELD["unit"].map(STATE_OF) != "Orissa"])   # 2026-12-17, as above
 UNROUNDED["sugarcane_yield"] = raw_metrics(SCORED_YIELD[SCORED_YIELD["crop"] == "sugarcane"])
 numbers["unrounded"] = UNROUNDED
 numbers["findings"] = FINDINGS                      # --- unrounded; moved from extension_apportioning (2026-12-16) ---
