@@ -79,7 +79,7 @@ def norm_name(value) -> str:
     NOTE this is deliberately NOT the same normalizer as the ones in
     analysis/upag_portal_comparison.py or 09_check_geometry_ids.py. Each is tuned
     to the vocabulary of the file it reads; sharing one would silently change how
-    all three match. See the note in analysis/national_cross_validation.py.
+    all three match.
     """
     if value is None or (isinstance(value, float) and np.isnan(value)):
         return ""

@@ -88,8 +88,8 @@ _DEPOSIT = {
     "crop_codes": "intermediates/cpcv2_crosswalk_IN.csv",
     "icrisat_stats": "intermediates/icrisat_district_apportioned.csv",
     "icrisat_shapefile": "intermediates/icrisat_boundary_match.shp",
-    # External reference statistics, for the national cross-validation only.
-    # Never inputs to the product -- see analysis/national_cross_validation.py.
+    # External reference statistics, for the national comparisons only.
+    # Never inputs to the product.
     "icrisat_cropkey": "intermediates/harveststat_to_icrisat_cropkey.csv",
     "faostat_qcl": "intermediates/faostat_qcl_IN.csv",
     "beast_posteriors": "posteriors",
@@ -130,16 +130,13 @@ _CROPS = {
     "icrisat_shapefile": (
         "data/icrisat_apportioned/icrisat_boundary_match.shp"
     ),
-    # External reference statistics, for the national cross-validation only.
-    # Never inputs to the data product -- see analysis/national_cross_validation.py.
+    # External reference statistics, for the national comparisons only.
+    # Never inputs to the data product.
     "icrisat_cropkey": "data/icrisat/harveststat_to_icrisat_cropkey.csv",
     "faostat_qcl": "data/faostat/FAOSTAT_data_en_9-3-2025.csv",
 
     "beast_posteriors": "analysis/posteriors",
     "adaptive_out": "analysis/adaptive",
-    # CROPGRIDS v1.08 crop maps (Tang et al. 2024, doi 10.6084/m9.figshare.22491997), one NetCDF per
-    # crop, for analysis/extension_apportioning.py only. Public; not shipped in the deposit.
-    "cropgrids": "data/cropgrids",
 }
 
 

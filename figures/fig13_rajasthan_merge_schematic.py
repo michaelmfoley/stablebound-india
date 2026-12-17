@@ -22,7 +22,7 @@
 # tan on both panels, so a reader sees which present-day districts the stable
 # boundary unites, and into what; the legend and the arrows pairing the groups are
 # added in Keynote. It is the computed counterpart of the hand-drawn Andhra Pradesh
-# schematic (`figures/static/HybridBoundaryBackwards.png`).
+# schematic (`archive/figures/static/HybridBoundaryBackwards.png`, no longer in the paper).
 #
 # **What is drawn.** Left: every present-day district of the state in the split
 # map's grey with faint dashed black edges, the districts of each highlighted group

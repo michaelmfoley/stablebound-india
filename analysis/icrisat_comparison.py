@@ -79,7 +79,7 @@ from _paths import ensure_proj, require, resolve_root   # noqa: E402
 ensure_proj()                                      # PROJ must point at this environment before geopandas loads
 import geopandas as gpd                            # noqa: E402
 
-import _icrisat_rule as R                          # noqa: E402  ICRISAT's Appendix 3 rule (shared with extension_apportioning.py)
+import _icrisat_rule as R                          # noqa: E402  ICRISAT's Appendix 3 rule
 import _plot_config as pc                          # noqa: E402  the shared figure style; importing it applies the style
 import _table_macros as M                          # noqa: E402  the LaTeX cell macros shared with the FAOSTAT table
 from _crops import display                         # noqa: E402  printed crop names
@@ -154,7 +154,7 @@ for v in VARIABLES:
 #
 # Every (district, crop, year) both records report, before the floor and the defect drop.
 # Until 2026-12-15 this section also asserted that these cells equal section 3b of
-# `analysis/extension_apportioning.py`, which proved the rule moved to `_icrisat_rule.py`
+# `analysis/extension_apportioning.py` (archived 2026-12-16), which proved the rule moved to `_icrisat_rule.py`
 # unchanged. That check ended when the land-share step became opt-in (off here, on there),
 # because the two notebooks no longer apply the same rule.
 
@@ -357,6 +357,82 @@ for v in VARIABLES:
 print("coverage:", COVERAGE)
 
 # %% [markdown]
+# ## Where ICRISAT's figures depart from its own table
+#
+# Appendix 3 of ICRISAT's documentation lists the parents of every district formed after 1966. In
+# three places the paper reports that ICRISAT's own figures do not follow that list, measured on
+# planted area with the rule as published (`WEIGHTS`), before the floor and the defect drop:
+# - Tamil Nadu: Appendix 3 prints the parents of Periyar and Pudukkottai swapped (`R.AS_PRINTED`).
+#   The share of cells in their parent districts within 0.5% of ICRISAT, with the rows as printed
+#   and with the parents swapped back.
+# - Gujarat: ICRISAT splits three districts formed in 2013 by shares other than the printed ones
+#   (`R.AS_APPLIED`, recovered from ICRISAT's 2014-17 values). The share of cells in their parent
+#   districts within 1% in 2014-17, with the printed rows and with the recovered ones.
+# - Assam: from 2005 ICRISAT's Goalpara falls short of ours; the median shortfall as a share of
+#   Chirang's own area, over crop-years in which Chirang has at least 1000 ha.
+#
+# Moved here on 2026-12-16 from section 3b of `analysis/extension_apportioning.py` (archived), which
+# was their only source; the paper typed them by hand (appendix_comparisons.tex:23).
+
+# %%
+# --- findings moved from extension_apportioning section 3b (begin, 2026-12-16) --- why: the paper
+# quotes these numbers and the notebook that computed them is archived. The computation is the
+# notebook's, on this notebook's rule (the land-share step off, as in every number here).
+TAMIL_NADU_WITHIN = 1.005          # ratio for the Tamil Nadu share (within 0.5%)
+GUJARAT_WITHIN = 1.01              # ratio for the Gujarat share (within 1%)
+GUJARAT_YEARS = (2014, OVERLAP[1])  # the years ICRISAT applies its recovered shares
+ASSAM_FROM = 2005                  # the year ICRISAT's Goalpara starts to fall short
+ASSAM_MIN_CHIRANG = 1.0            # 1000 ha: crop-years in which Chirang is smaller are left out
+
+
+def findings_share(both, units, ratio, years=None):
+    keep = both["unit"].isin(units)
+    if years is not None:
+        keep &= both["year"].between(*years)
+    return share_within(both.loc[keep, "gap"], ratio), int(keep.sum())
+
+
+area_published = PAIRED_ALL["area"]
+
+# Tamil Nadu: the printed rows against the parents swapped back.
+swap_back = {min(R.AS_PRINTED): max(R.AS_PRINTED), max(R.AS_PRINTED): min(R.AS_PRINTED)}
+corrected_weights = dict(WEIGHTS)
+for unit in RULE.table_units:
+    hits = RULE.table_hits(unit, False)
+    if len(hits) == 1 and (code := next(iter(hits))) in swap_back:
+        corrected_weights[unit] = RULE.to_base(swap_back[code])
+tn_parents = sorted(set().union(*(RULE.to_base(c) for c in R.AS_PRINTED)))
+tn_printed, tn_n = findings_share(area_published, tn_parents, TAMIL_NADU_WITHIN)
+tn_swapped, _ = findings_share(R.paired(R.rule_frame(unit_stats, corrected_weights, "area", *OVERLAP),
+                                        ICRISAT["area"], OVERLAP), tn_parents, TAMIL_NADU_WITHIN)
+
+# Gujarat: the printed rows against the recovered ones (RULE.weights applies AS_APPLIED).
+gj_parents = sorted(set().union(*(RULE.to_base(c) for c in R.AS_APPLIED.values())))
+gj_printed, gj_n = findings_share(area_published, gj_parents, GUJARAT_WITHIN, GUJARAT_YEARS)
+gj_fitted, _ = findings_share(R.paired(R.rule_frame(unit_stats, RULE.weights, "area", *OVERLAP),
+                                       ICRISAT["area"], OVERLAP), gj_parents, GUJARAT_WITHIN, GUJARAT_YEARS)
+
+# Assam: Goalpara's shortfall as a share of Chirang's own area.
+goalpara_codes = set(icrisat_wide.loc[icrisat_wide["Dist Name"] == "Goalpara", "Dist Code"].astype(int))
+assert len(goalpara_codes) == 1, goalpara_codes
+goalpara = goalpara_codes.pop()
+chirang_units = [u for u, keys in RULE.unit_names.items() if keys & {"chirang", "cirang"}]
+chirang = (R.unit_series(unit_stats, "area").loc[lambda d: d["unit_id"].isin(chirang_units)]
+           .groupby(["crop", "year"])["value"].sum().rename("chirang"))
+goal = area_published[area_published["unit"] == goalpara].set_index(["crop", "year"]).join(chirang, how="left")
+goal_late = goal[(goal.index.get_level_values("year") >= ASSAM_FROM) & (goal["chirang"] >= ASSAM_MIN_CHIRANG)]
+assam_share = float(((goal_late["value"] - goal_late["value_icrisat"]) / goal_late["chirang"]).median())
+
+FINDINGS = {"tamil_nadu": {"rows": sorted(R.AS_PRINTED), "parent_codes": tn_parents, "cells": tn_n,
+                           "within_0_5pct_as_printed": tn_printed, "within_0_5pct_swapped_back": tn_swapped},
+            "gujarat": {"rows_recovered": R.AS_APPLIED, "parent_codes": gj_parents, "cells_2014_2017": gj_n,
+                        "within_1pct_as_printed": gj_printed, "within_1pct_recovered": gj_fitted},
+            "assam": {"goalpara_code": goalpara, "chirang_units": chirang_units, "crop_years": len(goal_late),
+                      "median_shortfall_share_of_chirang": assam_share}}
+print(json.dumps(FINDINGS, indent=1, default=str))
+# --- findings moved from extension_apportioning section 3b (end) ---
+
+# %% [markdown]
 # ## The table body
 #
 # Rows: crops by their share of our planted area in the scored cells; then all crops. Columns: for
@@ -489,6 +565,7 @@ UNROUNDED["headline"]["yield"] = raw_metrics(SCORED_YIELD)
 UNROUNDED["headline_excluding_orissa"] = {v: raw_metrics(SCORED[v][SCORED[v]["unit"].map(STATE_OF) != "Orissa"]) for v in VARIABLES}
 UNROUNDED["sugarcane_yield"] = raw_metrics(SCORED_YIELD[SCORED_YIELD["crop"] == "sugarcane"])
 numbers["unrounded"] = UNROUNDED
+numbers["findings"] = FINDINGS                      # --- unrounded; moved from extension_apportioning (2026-12-16) ---
 # --- unrounded values for the paper's macros (end) ---
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 (OUT_DIR / "numbers.json").write_text(json.dumps(numbers, indent=2, default=lambda x: x.item() if hasattr(x, "item") else str(x)) + "\n")

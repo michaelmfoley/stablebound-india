@@ -50,9 +50,8 @@ ITEMS = [
     ("icrisat_shapefile","intermediates/icrisat_boundary_match.shp",        False),
     # The two external reference tables the cross-validation analyses read. They
     # are NOT inputs to the product -- nothing in pipeline/ touches them -- but
-    # analysis/national_cross_validation.py, cross_validation_explorer.py and
-    # national_comparison.py all require() them, and without them those three
-    # cannot run from the deposit at all.
+    # analysis/national_comparison.py require()s them, and without them it cannot
+    # run from the deposit at all.
     ("icrisat_cropkey",  "intermediates/harveststat_to_icrisat_cropkey.csv", False),
     ("faostat_qcl",      "intermediates/faostat_qcl_IN.csv",                 False),
 ]
@@ -82,21 +81,9 @@ PIPELINE_OUTPUTS = [
     ("out/04_matching/match_log.csv",  "intermediates/04_matching/match_log.csv",  True,  "Year"),
     ("out/04_matching/unmatched.csv",  "intermediates/04_matching/unmatched.csv",  True,  None),
     ("out/04_matching/code_map.csv",   "intermediates/04_matching/code_map.csv",   True,  None),
-    # The ICRISAT extension: our statistics, relabelled
-    # to ICRISAT's agricultural years (1998-2021), area-weighted onto ICRISAT's
-    # 1966 district geometry and spliced onto the
-    # published ICRISAT record, with the per-crop validation metrics and the
-    # run metadata. Built by figures/fig06_icrisat_comparison.py.
-    ("out/figures/fig06_icrisat/icrisat_extended_1966_2021_raw.csv",
-     "products/icrisat_extension/icrisat_extended_1966_2021.csv",              True,  None),
-    ("out/figures/fig06_icrisat/ours_apportioned_2018_2021_long.csv",
-     "products/icrisat_extension/ours_apportioned_2018_2021_long.csv",          True,  None),
-    ("out/figures/fig06_icrisat/ours_overlap_1998_2017_long.csv",
-     "products/icrisat_extension/ours_overlap_1998_2017_long.csv",              True,  None),
-    ("out/figures/fig06_icrisat/metrics_by_crop.csv",
-     "products/icrisat_extension/metrics_by_crop.csv",                          True,  None),
-    ("out/figures/fig06_icrisat/extension_metadata.json",
-     "products/icrisat_extension/extension_metadata.json",                      True,  None),
+    # The ICRISAT extension (products/icrisat_extension/) was dropped from the deposit on
+    # 2026-12-16 with the code that built it (figures/fig06_icrisat_comparison.py,
+    # archived); the paper does not release it.
 ]
 
 

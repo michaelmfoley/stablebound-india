@@ -30,5 +30,5 @@ __pycache__/
 # instructions) so matplotlib can pick weights. Local to this machine; never committed.
 figures/_fonts/
 
-# Outputs of the developer tools in tools/ (prepare_shapefile.py, prepare_inputs.py).
+# Outputs of the developer tools in tools/ (prepare_shapefile.py).
 tools/_prepared/

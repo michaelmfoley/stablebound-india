@@ -35,7 +35,7 @@ PAPER   ?= paper
 PREP    := $(OUT)/05_model_inputs
 AGG     := $(OUT)/06_stabilized
 
-.PHONY: all figures all-from-raw verify check-geometry viewer pages notebooks misattribution paper-stats fingerprint fingerprint-capture reference-capture clean clean-raw help data-root figures-check fonts kharif-product clean-kharif
+.PHONY: all figures all-from-raw verify check-geometry viewer pages notebooks misattribution paper-stats fingerprint fingerprint-capture reference-capture clean clean-raw help data-root figures-check fonts
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -146,8 +146,8 @@ paper-stats: ## regenerate out/stats.tex and out/crop_table.tex and copy them in
 
 
 notebooks: ## regenerate the .ipynb twins one-way and execute them headless
-	@# Only the jupytext-PAIRED files. analysis/national_cross_validation.py and
-	@# upag_portal_comparison.py are argparse CLIs, not notebooks; converting them
+	@# Only the jupytext-PAIRED files. analysis/national_cross_validation.py (a module of
+	@# loaders) and upag_portal_comparison.py (an argparse CLI) are not notebooks; converting them
 	@# produces a notebook whose first cell dies on the kernel's own -f argument.
 	$(PY) -m jupytext --to ipynb $(NOTEBOOK_SOURCES)
 	MPLBACKEND=Agg $(PY) -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=1800 \
@@ -229,19 +229,6 @@ verify: check-geometry ## rebuild every stage, compare with the published copy, 
 	$(PY)     pipeline/06b_release_format.py --agg-dir $(AGG) --lookup $(PREP)/crop_lookup.csv
 	$(PY)     pipeline/09_check_geometry_ids.py --out-dir $(OUT)/09_geometry_ids
 	$(PY)     tests/fingerprint.py
-
-## --- side products -----------------------------------------------------------
-
-# A Kharif-only stabilized product (1997 base year) extended with UPAG's 2023-24 and
-# 2024-25 Kharif rows, for a collaborator. Builds into out/kharif_build/ with its own
-# manifest and writes out/products/kharif_1997/ plus a zip; the shipped out/ tree is
-# untouched, so `make fingerprint` still holds. See pipeline/10_kharif_product.py.
-kharif-product: $(OUT)/03_admin_snapshots.csv ## Kharif-only 1997-base product with UPAG years -> out/products/kharif_1997
-	$(PY) pipeline/10_kharif_product.py
-
-clean-kharif: ## remove the Kharif product's build tree and outputs
-	rm -rf $(OUT)/kharif_build $(OUT)/products/kharif_1997 $(OUT)/products/kharif_1997.zip \
-	       $(OUT)/products/kharif_1997_lean $(OUT)/products/kharif_1997_lean.zip
 
 clean: ## remove derived outputs, keeping the expensive raw parse
 	rm -rf $(PREP) $(AGG) $(OUT)/03_admin_snapshots.csv $(OUT)/04_crop_stats_with_ids.csv $(OUT)/02b_crop_stats_coded.csv \

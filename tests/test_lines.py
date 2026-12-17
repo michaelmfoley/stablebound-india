@@ -27,11 +27,11 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-#: The figure notebooks and the three analysis notebooks that draw. case_audit.py
-#: keeps its own audit style and is not held to the convention.
+#: The figure notebooks and the analysis notebooks that draw (cross_validation_explorer.py
+#: and case_audit.py were archived on 2026-12-16).
 NOTEBOOKS = sorted((REPO / "figures").glob("fig*.py")) + [
     REPO / "analysis" / name for name in
-    ("national_comparison.py", "breakpoint_attribution.py", "cross_validation_explorer.py")]
+    ("national_comparison.py", "breakpoint_attribution.py")]
 DRAW = {"plot", "scatter", "fill_between", "fill_betweenx", "bar", "barh", "step", "errorbar",
         "axvline", "axhline", "axvspan", "axhspan", "hlines", "vlines", "stackplot"}
 TAG = "# raw-draw:"

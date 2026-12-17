@@ -24,11 +24,8 @@
 # verify_sources(strict=True).
 
 
-[source.india_stats]
-description = "India DESAGRI crop statistics (Feb 2025), 376k rows"
-path = "data/upag_des_full/ag_stats_combined_fnid.csv"
-sha256 = "53558103cac6e6f9ac0b8737a52cd178e53a7e25bb901b37c2f45c011c7f8e9a"
-columns = ["ADM2_ID", "Year"]
+# [source.india_stats] (data/upag_des_full/ag_stats_combined_fnid.csv, sha256 53558103...)
+# was removed on 2026-12-16 with tools/prepare_inputs.py, its only reader (archived).
 
 [source.india_state_boundaries]
 # The second input to prepare_geolocet.py. Pinned because it is an input to a

@@ -55,8 +55,7 @@ FILES_DIR = BASE_DIR / "files"      # copies of the baseline images, for pixel d
 DIFF_DIR = BASE_DIR / "diffs"
 
 #: Directories the notebooks write into (recursively hashed).
-ROOTS = [OUT / "figures", OUT / "cross_validation", OUT / "09_breakpoint_attribution",
-         OUT / "case_audit"]
+ROOTS = [OUT / "figures", OUT / "cross_validation", OUT / "09_breakpoint_attribution"]   # case_audit archived 2026-12-16
 #: Single files outside those directories that a notebook writes.
 EXTRA_FILES = [OUT / "06_stabilized" / "event_attribution_area.csv"]
 EXECUTED = OUT / "executed"

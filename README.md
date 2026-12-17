@@ -53,7 +53,7 @@ Three pieces, deliberately separated.
 |                           | size    | contents                                                                                              |
 | ------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
 | **this repo**       | ~27 MB  | all code, plus the two data files a figure needs to draw a map                                        |
-| **Zenodo deposit**  | ~1.1 GB | the raw Ministry tables, the derived intermediates, the published products, and the ICRISAT extension |
+| **Zenodo deposit**  | ~1.1 GB | the raw Ministry tables, the derived intermediates and the published products                         |
 | **`stablebound`** | —      | the boundary package, a separate dependency                                                           |
 
 **In the repo**, because they are small and remove a download from the critical
@@ -71,8 +71,7 @@ products/                the published outputs: the stabilized statistics in tid
                          (crop_stats_stabilized.csv) and wide form, one stable
                          boundary per base year 1997-2022, the remap, the
                          completeness report, the name history, and the modern
-                         shapefile; products/icrisat_extension/ carries the
-                         ICRISAT-frame extension, its metrics and metadata
+                         shapefile
 intermediates/           lineage, baseline, name changes, crop crosswalk,
                          ICRISAT + FAOSTAT reference tables, the admin snapshots,
                          the matcher's log/unmatched/code map (04_matching/), and
@@ -94,8 +93,8 @@ and it does, byte for byte. Build a smaller deposit with
 `make all` but not `make all-from-raw`.
 
 **What needs the deposit:** the pipeline itself, and the figures and analyses that
-read ICRISAT, FAOSTAT or the BEAST posteriors (`fig06`, `fig08`,
-`breakpoint_attribution`, and the three cross-validation notebooks). They fail
+read ICRISAT, FAOSTAT or the BEAST posteriors (`fig08`, `breakpoint_attribution`,
+`icrisat_comparison` and `national_comparison`). They fail
 with an error naming the environment variable to set, not a stack trace.
 
 The comparison with the two references is two notebooks (since 2026-11-22).
@@ -456,13 +455,7 @@ Worth knowing before you plot anything:
   column of both statistics files names them, so a user can leave them out with one filter, and
   the paper's comparison does. The list is closed and short by design
   (`pipeline/suspected_defects.csv`, one row per defect with its evidence): it is not a quality
-  audit of the record, only the defects large enough to show in a national series. The broader
-  table of suspicious cells that `analysis/national_cross_validation.py` writes under
-  `out/cross_validation/` remains a diagnostic outside the deposit.
-- **The ICRISAT-frame extension ends at agricultural year 2021-22.** The deposit's
-  `products/icrisat_extension/` re-expresses this record on ICRISAT's 1966 district
-  frame and splices it onto the published ICRISAT series; its last agricultural year is
-  2021 because a Rabi harvest in 2022 belongs to agricultural year 2021-22.
+  audit of the record, only the defects large enough to show in a national series.
 
 ## Looking ahead: the UPAG portal
 
@@ -472,14 +465,9 @@ on **99.29%** of matched area cells, but UPAG publishes 30 crops to our 50 and t
 to our six. The one systematic disagreement that survives like-for-like comparison is a
 decade-long difference in moong (green gram) in the northwest. This release stays on the
 older tables; that report is the input to a version 2.0 migration decision, and
-`pipeline/02c_merge_upag.py` (not part of `make all`) is where that work would start.
-
-One side product already uses it. `make kharif-product` builds a Kharif-only statistics
-file on the 1997 stable boundary, with Kharif, Autumn and Winter summed per district
-before aggregation and UPAG's 2023-24 and 2024-25 Kharif rows appended, into
-`out/products/kharif_1997/` with its own README, a cross-check against UPAG and a zip.
-It runs in its own build tree (`out/kharif_build/`) and leaves the shipped outputs and
-`make fingerprint` untouched; see the docstring of `pipeline/10_kharif_product.py`.
+`archive/pipeline/02c_merge_upag.py`, a first UPAG merge step, is where that work would start.
+It and the Kharif-only product built with it for a collaborator in September 2026 are
+archived (`archive/README.md`).
 
 ## Figures
 

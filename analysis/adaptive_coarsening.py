@@ -29,8 +29,10 @@ WHAT IT DOES, per crop (rice, wheat, sugarcane) and threshold q (0, 0.1, 0.3, 0.
    DEFAULT_MCMC_SEED) on every polygon with at least five years; a year counts as a
    breakpoint when its posterior exceeds 0.9. Shorter polygons add their years to the
    rate's denominator and no breakpoints. Values are in thousands (ha / 1000), as in
-   the seeded recount in analysis/breakpoint_comparisons.py section 4, so the two can
-   be checked against each other polygon by polygon.
+   the seeded recount that analysis/breakpoint_comparisons.py section 4 used to make,
+   so the two could be checked against each other polygon by polygon. (2026-12-16:
+   that section was removed with the ICRISAT extension; see archive/README.md. Its
+   code is in the git history, at commit 7d8fc61 and earlier.)
 
 Years: RELEASE_START-RELEASE_END from pipeline/_window.py (1997-2022), the window
 the stable product's own breakpoint analysis uses. When the paper moves to the
@@ -77,7 +79,7 @@ CROPS = ["rice", "wheat", "sugarcane"]   # the three largest crops by national p
 Q_VALUES = [0.0, 0.1, 0.3, 0.5, 0.7]
 THRESHOLD = 0.9                          # posterior above this = a breakpoint (the paper's threshold)
 MIN_YEARS = 5                            # shortest series BEAST is run on
-SCALE = 1000                             # values in thousands, as breakpoint_comparisons section 4
+SCALE = 1000                             # values in thousands, as breakpoint_comparisons section 4 did (removed 2026-12-16)
 WINDOW = (RELEASE_START, RELEASE_END)    # 1997-2022; see the docstring
 COLUMNS = ["crop", "q", "adaptive_id", "members_key", "n_members", "n_breakpoints", "n_years"]
 

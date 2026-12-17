@@ -703,21 +703,8 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             ("OverlapBoundProd", round(100 * bound["production"] / float(totals["production"]), 2), "-", "06b + lineage: same, production"),
         ]
 
-    # The ICRISAT frame: low-coverage polygons and the area they carry.
-    meta_path = out / "figures" / "fig06_icrisat" / "extension_metadata.json"
-    cov_path = out / "figures" / "fig06_icrisat" / "overlay_coverage_stable.csv"
-    if meta_path.exists() and cov_path.exists() and tidy_path.exists():
-        meta = json.loads(meta_path.read_text())
-        cov = pd.read_csv(cov_path)
-        low = set(cov.loc[cov["coverage"] < 0.98, "stable_id"])
-        area_rows = tidy[(tidy["indicator"] == "area") & tidy["year"].between(1998, 2017)]
-        quantities += [
-            section(S_ICR),
-            ("NstableLowCoverage", int(meta.get("n_stable_low_coverage", len(low))), "-",
-             "fig06: stable polygons whose overlap with the ICRISAT frame is below 0.98"),
-            ("ShareAreaLowCoverage", round(100 * float(area_rows.loc[area_rows["stable_id"].isin(low), "value"].sum() / area_rows["value"].sum()), 2), "-",
-             "fig06: share of national planted area 1998-2017 in those polygons (%)"),
-        ]
+    # (Until 2026-12-16 a block here wrote NstableLowCoverage and ShareAreaLowCoverage from fig06's
+    # outputs; the paper used neither, and fig06 is archived with the ICRISAT extension.)
 
     # fig11: the stable boundary map's counts, so its caption types none.
     map_numbers_path = out / "figures" / "fig11_stable_boundary_map" / "fig11_numbers.json"
@@ -812,14 +799,16 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             ]
 
     # --- ICRISAT reference (begin) ---------------------------------------------
-    # Why: the breakpoint comparisons added for the coauthor's review. Each macro below names
-    # its source in its description. Additive only: every block is skipped when its file is
-    # absent, and no existing macro changes.
-    #   out/09_breakpoint_comparisons/numbers.json (analysis/breakpoint_comparisons.py):
-    #     breakpoint rates against ICRISAT, ICRISAT's event-to-background ratio, the extension
-    #     seam, and production for fig09's adaptive polygons, each for area and production.
+    # Why: the paper's sentence on name matching, StableBound-India and ICRISAT scored on one
+    # matched sample (analysis/breakpoint_comparisons.py section 2b, 2026-11-22). Every block is
+    # skipped when its file is absent.
+    #   out/09_breakpoint_comparisons/numbers.json: [variable]["event_ratio_matched"].
     #   out/09_breakpoint_sensitivity/ (analysis/breakpoint_sensitivity.py, `production` variant):
     #     the attribution 2x2 and fig08's event-to-background ratio scored on production.
+    # Until 2026-12-16 this block also wrote macros for breakpoint rates against ICRISAT, ICRISAT's
+    # event-to-background ratio, the extension seam, the overlay counts and production on fig09's
+    # adaptive polygons. The paper used none of them; their sections of breakpoint_comparisons were
+    # removed with the ICRISAT extension (archive/README.md).
     comparisons = _numbers("09_breakpoint_comparisons")
 
     def with_interval(stem, entry, key, description):
@@ -830,42 +819,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
 
     if comparisons:
         quantities.append(section(S_ICR))
-        # Breakpoints per data point, agricultural years 1998-2017. Area macros keep the names
-        # they had; production macros add the suffix Production.
-        sources = (("StableRateAgYear", "stable_boundary", "StableBound-India on the nested 1997 stable groups"),
-                   ("IcrisatFrameRate", "icrisat_frame", "StableBound-India area-weighted onto ICRISAT's 1966 districts"),
-                   ("IcrisatRate", "icrisat", "ICRISAT"))
-        for crop in ("rice", "wheat", "sugarcane"):
-            for stem, key, who in sources:
-                quantities.append((f"{stem}{crop.capitalize()}", comparisons["area"]["rates"]["fig09_crops"][crop][key]["rate"], "-",
-                                   f"breakpoint comparisons: {who}, {crop} area, breakpoints per data point"))
         for variable, suffix in (("area", ""), ("production", "Production")):
-            top3 = comparisons[variable]["rates"]["top3"]
-            for stem, key, who in (*sources, ("IcrisatFullRate", "icrisat_full", "ICRISAT over 1966-2017")):
-                quantities.append((f"{stem}TopThree{suffix}", top3[key]["rate"], "-",
-                                   f"breakpoint comparisons: {who}, top-3 crops, {variable}, breakpoints per data point"))
-            quantities.append((f"IcrisatOverFrameTopThree{suffix}", top3["icrisat_over_icrisat_frame"]["ratio"], "-",
-                               f"breakpoint comparisons: ICRISAT's rate over StableBound-India's on the same districts, top-3 crops, {variable}"))
-
-            # ICRISAT's event-to-background ratio at fig08's events, on the same events and years
-            # for the three records; all events, and the events that cross 1966 district lines.
-            for subset, tag in (("all_events", ""), ("crossing_events", "Crossing")):
-                ratios = comparisons[variable]["event_ratio"][subset]
-                for stem, key, who in (("IcrisatEventRatio", "icrisat", "ICRISAT"),
-                                       ("IcrisatFrameEventRatio", "icrisat_frame", "StableBound-India on ICRISAT's districts"),
-                                       ("StableEventRatioCommon", "stable_boundary", "StableBound-India's stable groups")):
-                    quantities += with_interval(f"{stem}{tag}{suffix}", ratios[key], "ratio",
-                                                f"event ratio, {subset.replace('_', ' ')}, {variable}: {who}, 1998-2017")
-
-            # --- matched event ratio (begin) --- why: the paper's sentence on name matching,
-            # StableBound-India and ICRISAT, scored on one matched sample (breakpoint_comparisons
-            # section 2b, 2026-11-22); and the interval of ICRISAT's rate over StableBound-India's.
-            quantities += [
-                (f"IcrisatOverFrameTopThreeLo{suffix}", round(top3["icrisat_over_icrisat_frame"]["ci"][0], 2), "-",
-                 f"breakpoint comparisons: ICRISAT's rate over StableBound-India's on the same districts, top-3 crops, {variable}: lower 95% bound"),
-                (f"IcrisatOverFrameTopThreeHi{suffix}", round(top3["icrisat_over_icrisat_frame"]["ci"][1], 2), "-",
-                 f"breakpoint comparisons: same, upper 95% bound"),
-            ]
             matched = comparisons[variable].get("event_ratio_matched")
             if matched:
                 for stem, key, who in (("MatchedEventRatioNameMatched", "name_matched", "name-matched series"),
@@ -881,39 +835,6 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                     (f"NmatchedPairs{suffix}", matched["n_event_crop_pairs"], "-",
                      f"matched event ratio, {variable}: (event, crop) pairs in the matched sample"),
                 ]
-            # --- matched event ratio (end) ---
-
-            # The extension seam, top-3 crops.
-            seam = comparisons[variable]["seam"]["top3"]
-            for stem, key in (("SeamEnrichmentExtension", "extension"), ("SeamEnrichmentControl", "control")):
-                quantities += with_interval(f"{stem}{suffix}", seam[key], "ratio",
-                                            f"extension seam, {variable}: breakpoint rate at the seam over elsewhere, {key}, top-3 crops")
-            quantities += [
-                (f"SeamStepMedianPct{suffix}", seam["median_step_pct"], "-",
-                 f"extension seam, {variable}: median |StableBound-India / ICRISAT - 1| over 2016-17, top-3 crops (%)"),
-                (f"SeamStepShareOverTen{suffix}", round(100 * seam["share_steps_over_10pct"]), "-",
-                 f"extension seam, {variable}: share of district-crop steps above 10% (%)"),
-                (f"SeamYearlyChangePct{suffix}", seam["median_yearly_change_pct"], "-",
-                 f"extension seam, {variable}: ICRISAT's median year-to-year change, same pairs (%)"),
-            ]
-        overlay = comparisons["overlay"]
-        quantities += [
-            ("NstableNested", overlay["n_nested"], "-", "breakpoint comparisons: 1997 stable groups with at least 90% of their area in one 1966 district"),
-            ("NeventGroups", overlay["n_event_groups"], "-", "breakpoint comparisons: stable groups that absorbed a name-preserving event"),
-            ("NcrossingGroups", overlay["n_crossing_groups"], "-", "breakpoint comparisons: of those, groups whose events cross 1966 district lines"),
-        ]
-
-        # fig09's adaptive polygons scored on production: the merged polygons' change in rate
-        # against their own member stable groups at q = 0 (fig09 section 5b), and the decline in
-        # rate from q = 0 to q = 0.7.
-        quantities.append(section(S_ADAPT))
-        adaptive = comparisons["adaptive"]["production"]
-        for crop in ("rice", "wheat", "sugarcane"):
-            for q, word in (("0.3", "QThree"), ("0.7", "QSeven")):
-                quantities.append((f"Paired{crop.capitalize()}{word}Production", adaptive["paired_change_pct"][crop][q], "-",
-                                   f"adaptive coarsening, production: {crop} merged polygons against their members at q = 0, q = {q} (%)"))
-            quantities.append((f"AdaptiveDecline{crop.capitalize()}Production", adaptive["decline_pct"][crop], "-",
-                               f"adaptive coarsening, production: {crop} decline in breakpoint rate from q = 0 to q = 0.7 (%)"))
 
     # The attribution 2x2 and fig08's ratio scored on production, from the sensitivity runner.
     production_dir = out / "09_breakpoint_sensitivity" / "production"
@@ -1039,6 +960,21 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         icr_q += [("IcrRouteNameShare", pct(route["icrisat_1966_name"], 1), "% of our area routed by 1966 name"),
                   ("IcrRouteTableShare", pct(route["icrisat_table"], 1), "% of our area routed by Appendix 3 percentages"),
                   ("IcrRouteGeometryShare", pct(route["geometry_whole"], 1), "% of our area routed whole, by geometry")]
+        # Where ICRISAT's figures depart from its own Appendix 3 (2026-12-16): typed by hand in
+        # appendix_comparisons.tex until their only source, extension_apportioning, was archived.
+        F = icr["findings"]
+        icr_q += [("IcrTamilNaduAsPrinted", pct(F["tamil_nadu"]["within_0_5pct_as_printed"], 0),
+                   "% of Tamil Nadu parent-district cells within 0.5%, Appendix 3 rows as printed"),
+                  ("IcrTamilNaduSwappedBack", pct(F["tamil_nadu"]["within_0_5pct_swapped_back"], 0),
+                   "% within 0.5% with Periyar's and Pudukkottai's parents swapped back"),
+                  ("IcrGujaratParents", str(len(F["gujarat"]["parent_codes"])),
+                   "parent districts of the three Gujarat districts formed in 2013"),
+                  ("IcrGujaratAsPrinted", pct(F["gujarat"]["within_1pct_as_printed"], 0),
+                   "% of their cells within 1% in 2014-17, printed shares"),
+                  ("IcrGujaratRecovered", pct(F["gujarat"]["within_1pct_recovered"], 0),
+                   "% within 1% in 2014-17, shares recovered from ICRISAT's values"),
+                  ("IcrAssamChirangShare", pct(F["assam"]["median_shortfall_share_of_chirang"], 0),
+                   "median share of Chirang's area ICRISAT's Goalpara leaves out, from 2005")]
         quantities += [(m, val.replace("-0.0", "0.0") if val.startswith("-0.0") and float(val) == 0 else val, "-",
                         f"ICRISAT comparison: {how}") for m, val, how in icr_q]
     # --- ICRISAT comparison macros (end) ---

@@ -87,5 +87,5 @@ Migrating to UPAG buys more recent years and an actively maintained source. It c
 crops and three seasons, and means re-expressing one side of the 2023 taxonomy change in
 the other's terms. A hybrid — UPAG for the crops and seasons it publishes, the DES tables
 for the rest — keeps coverage but puts two vintages in one product, with the moong
-disagreement on the seam. `pipeline/02c_merge_upag.py` (not wired into the build) is where
+disagreement on the seam. `archive/pipeline/02c_merge_upag.py` (archived 2026-12-16) is where
 that work would start.

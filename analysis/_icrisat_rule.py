@@ -2,12 +2,12 @@
 
 WHY THIS IS A MODULE
 --------------------
-Two notebooks need the same rule: `analysis/extension_apportioning.py` (the research notebook on
-the ICRISAT extension, seam and CROPGRIDS) and `analysis/icrisat_comparison.py` (the paper's
-comparison with ICRISAT, Sect. 4.4). The code was moved here unchanged from
-extension_apportioning.py sections 1, 2 and 3b on 2026-11-22, so both notebooks use one copy.
-Only the wrapping changed: the cells' globals became attributes of `IcrisatRule`, and the series
-helpers take their inputs as arguments.
+`analysis/icrisat_comparison.py` (the paper's comparison with ICRISAT, Sect. 4.4) applies it. The
+code was moved here unchanged on 2026-11-22 from sections 1, 2 and 3b of
+`analysis/extension_apportioning.py`, the research notebook on the ICRISAT extension, so that both
+used one copy; that notebook was archived on 2026-12-16 (`archive/analysis/`). Only the wrapping
+changed: the cells' globals became attributes of `IcrisatRule`, and the series helpers take their
+inputs as arguments.
 
 THE RULE (ICRISAT DLD documentation, Appendix 1 and 3; PDF beside ICRISAT's shapefile)
 ---------------------------------------------------------------------------------
@@ -22,7 +22,7 @@ the same procedure, in this order:
 4. Otherwise the district is left out (route "outside"). ICRISAT's documentation has no step
    for it. Until 2026-12-15 such a district was apportioned by our own weighting (land share,
    slivers under `SLIVER_SHARE` dropped, the rest renormalized); that is now opt-in
-   (`own_weighting=True`, used only by extension_apportioning.py). In the 1998-2017 comparison
+   (`own_weighting=True`, used only by the archived extension_apportioning.py). In the 1998-2017 comparison
    window it reached only Puducherry and Daman, which ICRISAT's 20 states do not include, so
    it added their crops to ICRISAT's South Arcot / Cuddalore and Valsad. The other eight
    districts it reached were formed in 2020-22 and have no data before 2022.
@@ -60,7 +60,7 @@ VARIABLE_SUFFIX = {"area": "_area_ha", "production": "_production_mt"}
 ICRISAT_SUFFIX = {"area": " AREA (1000 ha)", "production": " PRODUCTION (1000 tons)"}
 
 # ICRISAT column prefix -> our crop slug: the 19 crops both records carry, as fig06's
-# CROP_MAPPING (figures/fig06_icrisat_comparison.py). Jowar is ICRISAT's SORGHUM total; its
+# CROP_MAPPING (archive/figures/fig06_icrisat_comparison.py). Jowar is ICRISAT's SORGHUM total; its
 # KHARIF and RABI SORGHUM parts are not used, so jowar is counted once. ICRISAT publishes no
 # production for potato and onion. The shipped crop key (data/icrisat/harveststat_to_icrisat_cropkey.csv)
 # leaves safflower and linseed blank, so it is not used here.
