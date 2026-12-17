@@ -90,6 +90,14 @@ PIPELINE_OUTPUTS = [
     # Michael). Copied whole: no year filter, since these rows are the years outside the window.
     ("out/05_model_inputs/crop_stats_partial_years.csv", "supplementary/crop_stats_partial_years.csv", True, None),
     # --- the partial harvest years (end) ---
+    # --- the adaptive-coarsening counts (begin, 2026-12-17) --- why: they replace the frozen
+    # 1997-2022 table (analysis/adaptive/breakpoint_counts_1997_2022.csv) that TREES used to ship.
+    # The appendix figure and its macros read these; analysis/adaptive_coarsening.py writes them,
+    # seeded, on the 1998-2022 window (decision 2026-12-17, Michael). provenance.json carries the
+    # seed, settings and the sha256 of each input, and no paths.
+    ("out/analysis/adaptive_coarsening/breakpoint_counts.csv", "adaptive/breakpoint_counts.csv", True, None),
+    ("out/analysis/adaptive_coarsening/provenance.json",      "adaptive/provenance.json",      True, None),
+    # --- the adaptive-coarsening counts (end) ---
 ]
 
 #: What supplementary/README.txt says. Written beside the file so it travels with it.
@@ -157,12 +165,10 @@ PIPELINE_OUTPUT_TREES = [
 TREE_EXCLUDE = {"crop_stats_long_release_window.csv", "stats_aggregated.csv"}
 
 #: Directories copied wholesale.
-#: STALE as of 2026-12-17: analysis/adaptive/ holds the frozen 1997-2022 adaptive-coarsening
-#: table, which the paper no longer reads (fig. 9 reads out/analysis/adaptive_coarsening/).
-#: What ships in its place is decided with the adaptive-coarsening issue; do not build the
-#: deposit before then.
+#: 2026-12-17: emptied. Its one entry shipped analysis/adaptive/ (the frozen 1997-2022
+#: adaptive-coarsening table, which nothing reads any more); the seeded 1998-2022 counts now
+#: ship from out/ through PIPELINE_OUTPUTS above, to the same adaptive/ folder.
 TREES = [
-    ("adaptive_out", "adaptive", False),
 ]
 #: Files taken from a directory by name. The BEAST output directory is 1.4 GB
 #: across 72 entries, almost all of it per-series diagnostic plots; the figures

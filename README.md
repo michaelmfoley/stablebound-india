@@ -77,8 +77,11 @@ intermediates/           lineage, baseline, name changes, crop crosswalk,
                          the matcher's log/unmatched/code map (04_matching/), and
                          the two large derived CSVs (02_crop_stats_merged,
                          04_..._with_ids), both cut at harvest year 2022
-adaptive/                adaptive-coarsening outputs
+adaptive/                the adaptive-coarsening breakpoint counts behind the appendix
+                         figure (seeded, 1998-2022) and their provenance
 posteriors/              the two BEAST breakpoint files the figures read
+supplementary/           the partial harvest years 1997, 2023 and 2024, as reported and
+                         not stabilized; not part of the dataset (see its README.txt)
 ```
 
 Total about 1.1 GB (`package_deposit.py --dry-run`). Nothing in the deposit carries a
