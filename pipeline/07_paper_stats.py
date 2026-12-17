@@ -468,7 +468,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
          "stage 06: share of area data points (polygon-crop-years) in single-district stable polygons (%)"),
     ]
 
-    # The national comparison (analysis/national_comparison.py, run by `make paper-stats`):
+    # The national comparison (analysis/national_comparison.py, run by `make paper`):
     # one CSV with a row per crop and one JSON with the scalars. Every macro of the
     # validation section's national part comes from these two files.
     nc_csv = out / "cross_validation" / "national_comparison.csv"
@@ -613,7 +613,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         quantities.append(("NcropsMpSeasonLabel", int(mp_crops), "-",
                            "stage 06b: crops the mp_2009_whole_year_filing flag covers (Madhya Pradesh files them seasonally in 2008-09 and 2010-11)"))
     else:
-        print(f"note: {nc_csv.name} / {nc_json.name} absent; run `make paper-stats` (the national macros are skipped)")
+        print(f"note: {nc_csv.name} / {nc_json.name} absent; run analysis/national_comparison.py or `make paper` (the national macros are skipped)")
 
     # --- Quantities the review of 2026-09-10 asked to be macros rather than literals -------
     # Territorial events as opposed to parent-to-child rows: the connected components of the

@@ -397,7 +397,7 @@ analysis is untouched by any of this: only the drawing call reads `LINES`.
 `out/cross_validation/national_comparison.csv` (one row per crop: offsets,
 correlations, groups, letters and the hand-set FAOSTAT year switch), its JSON, the
 FAOSTAT table body `out/faostat_table.tex` and the appendix grids; `make
-paper-stats` runs it and then the macro script. `analysis/icrisat_comparison.py`
+paper` runs it, with every other step, before the macro script. `analysis/icrisat_comparison.py`
 compares with ICRISAT district by district and writes `out/icrisat_table.tex`.
 Neither reads the other's output. (Until 2026-11-22 the national notebook read
 fig06's district statistic and `figures/fig10_national_table.py` drew the combined

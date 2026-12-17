@@ -101,7 +101,7 @@ The comparison with the two references is two notebooks (since 2026-11-22).
 `analysis/national_comparison.py` compares this record's national totals with
 FAOSTAT: it writes `out/cross_validation/national_comparison.{csv,json}`, the
 FAOSTAT table body `out/faostat_table.tex` and the appendix grids, which overlay
-ICRISAT and FAOSTAT; `make paper-stats` runs it. `analysis/icrisat_comparison.py`
+ICRISAT and FAOSTAT; `make paper` runs it. `analysis/icrisat_comparison.py`
 compares with ICRISAT district by district, on ICRISAT's 1966 districts, and
 writes `out/icrisat_table.tex`.
 
@@ -480,7 +480,8 @@ hand carry an `# EDIT:` tag.
 
 ```bash
 make fonts           # once per Mac: split Avenir Next into per-face files matplotlib can weight
-make notebooks       # regenerate every figure
+make paper           # every paper number, table and figure, from raw (about 75 min)
+make notebooks       # regenerate and execute every .ipynb twin (overwrites the twins)
 make figures-check   # widths/dpi test + out/figures/_contact_sheet.png at print scale
 ```
 

@@ -3,8 +3,8 @@
 The notebook is linear and loads the two reference files, so these tests check
 two things: the two year sums on a toy long form, written here the way the
 notebook writes them (a change to the convention must change this file too), and
-the OUTPUTS the paper-stats script reads, when they exist
-(`make paper-stats` writes them; the tests skip otherwise).
+the OUTPUTS pipeline/07_paper_stats.py reads, when they exist
+(`make paper` writes them; the tests skip otherwise).
 """
 
 import json
@@ -96,21 +96,21 @@ def test_faostat_axis_moves_only_the_next_label_crops_and_moves_the_whole_series
 @pytest.fixture(scope="module")
 def table():
     if not TABLE_CSV.exists():
-        pytest.skip(f"{TABLE_CSV.name} not written yet (make paper-stats)")
+        pytest.skip(f"{TABLE_CSV.name} not written yet (make paper)")
     return pd.read_csv(TABLE_CSV)
 
 
 @pytest.fixture(scope="module")
 def summary():
     if not TABLE_JSON.exists():
-        pytest.skip(f"{TABLE_JSON.name} not written yet (make paper-stats)")
+        pytest.skip(f"{TABLE_JSON.name} not written yet (make paper)")
     return json.loads(TABLE_JSON.read_text())
 
 
 def test_csv_has_the_columns_the_tests_and_paper_stats_read(table, summary):
     missing = [c for c in TABLE_COLUMNS + STATS_COLUMNS if c not in table.columns]
     assert not missing, f"national_comparison.csv lacks {missing}"
-    assert not [k for k in STATS_KEYS if k not in summary], "national_comparison.json lacks keys paper-stats reads"
+    assert not [k for k in STATS_KEYS if k not in summary], "national_comparison.json lacks keys 07_paper_stats reads"
 
 
 def test_groups_follow_the_agreement_rule_on_the_csv_own_offsets(table, summary):

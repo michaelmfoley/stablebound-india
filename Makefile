@@ -2,6 +2,7 @@
 #
 #   make all            from the archived intermediates (fast path, default)
 #   make all-from-raw   the full chain from the raw Ministry downloads
+#   make paper          every paper number, table and figure, from raw (about 75 min)
 #   make verify         re-run every stage's diff against its reference
 #   make check-geometry shapefile ids vs the lineage -- run before any map figure
 #   make viewer         self-contained interactive crop explorer (2 MB HTML)
@@ -35,7 +36,7 @@ PAPER   ?= paper
 PREP    := $(OUT)/05_model_inputs
 AGG     := $(OUT)/06_stabilized
 
-.PHONY: all figures all-from-raw verify check-geometry viewer pages notebooks misattribution paper-stats fingerprint fingerprint-capture reference-capture clean clean-raw help data-root figures-check fonts
+.PHONY: all figures all-from-raw verify check-geometry viewer pages notebooks misattribution paper fingerprint fingerprint-capture reference-capture clean clean-raw help data-root figures-check fonts
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -106,44 +107,67 @@ $(OUT)/02_crop_stats_merged.csv: pipeline/02_merge_des_update.py pipeline/_des_w
 misattribution: ## naive-name-match misattribution (share of land area at 1997)
 	$(PY) pipeline/08_misattribution.py
 
-# The copy step: the manuscript \inputs exactly two generated files,
-# section_tex/stats.tex and section_tex/crop_table.tex, so those are copied into the
-# paper checkout and nothing else is. The table bodies (national_table.tex,
-# year_offset_table.tex, ...) are NOT copied: the manuscript pastes its tables inline,
-# so a copied body would sit in the folder unread and only look synced. A paper copy
-# with uncommitted edits is never overwritten. Without a paper checkout (a fresh
-# clone) nothing is copied.
-PAPER_INPUTS := stats.tex crop_table.tex
+# Everything the paper's numbers, tables and figures come from, in dependency order, every step
+# rerun unconditionally (the file prerequisites above do not list every input, so only an
+# unconditional run is trustworthy). Steps that cache results (the BEAST posteriors) reuse them
+# only when the stamped input hashes match the current data. Each notebook's .py runs as a
+# script: the .ipynb twins are never converted or executed here, so edits made in Jupyter are
+# never overwritten. 07 runs --strict: a missing input stops the build instead of dropping
+# macros. Nothing is written into the paper checkout; the last step only reports which
+# generated files differ from $(PAPER)/section_tex/ (copy them by hand, through Overleaf).
+#
+# Not rerun: fig09 reads the stored adaptive-coarsening counts
+# (analysis/adaptive/breakpoint_counts_1997_2022.csv), kept as a frozen input until the
+# move of the analysis window to 1998. The Rajasthan figure is a Keynote composite of
+# fig11 and fig13, and the viewer figure a screenshot; both are assembled by hand.
+#
+# About 75 minutes from an empty out/ (most of it BEAST in breakpoint_sensitivity and the
+# 26 stage-06 runs of base_year_tradeoff).
+PAPER_TABLES := stats.tex crop_table.tex icrisat_table.tex faostat_table.tex
 
-paper-stats: ## regenerate out/stats.tex and out/crop_table.tex and copy them into the paper checkout
-	@# The national comparison is one notebook: it writes national_comparison.{csv,json},
-	@# the two LaTeX table bodies and the Supplement's FAOSTAT grids; 07 then turns the
-	@# CSV and JSON into macros. Executed the way `make notebooks` executes every notebook.
-	$(PY) -m jupytext --to ipynb analysis/national_comparison.py
-	MPLBACKEND=Agg $(PY) -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=1800 \
-	  --output-dir out/executed analysis/national_comparison.ipynb
-	$(PY) pipeline/07_paper_stats.py
-	@if [ ! -d "$(PAPER)/section_tex" ]; then \
-	  echo "paper-stats: no $(PAPER)/section_tex/ (no paper checkout); nothing copied"; exit 0; fi; \
-	copied=""; \
-	for f in $(PAPER_INPUTS); do \
-	  dst="$(PAPER)/section_tex/$$f"; \
-	  if cmp -s "out/$$f" "$$dst"; then echo "paper-stats: $$dst already matches out/$$f"; continue; fi; \
-	  if git -C "$(PAPER)" rev-parse --git-dir >/dev/null 2>&1 && \
-	     ! git -C "$(PAPER)" diff --quiet -- "section_tex/$$f"; then \
-	    echo "paper-stats: $$dst has uncommitted edits; NOT overwritten."; \
-	    echo "  Commit or discard them in $(PAPER)/, then re-run make paper-stats."; exit 1; fi; \
-	  cp "out/$$f" "$$dst" && echo "paper-stats: copied out/$$f -> $$dst"; copied="$$copied section_tex/$$f"; \
-	done; \
-	if [ -n "$$copied" ]; then \
-	  echo ""; \
-	  echo "REMINDER: the paper checkout has new numbers that Overleaf does not. Push them:"; \
-	  echo "  git -C $(PAPER) pull overleaf main"; \
-	  echo "  git -C $(PAPER) add$$copied"; \
-	  echo "  git -C $(PAPER) commit -m 'Regenerate paper stats'"; \
-	  echo "  git -C $(PAPER) push overleaf main && git -C $(PAPER) push origin main"; \
-	fi
-
+paper: export MPLBACKEND = Agg
+paper: ## rebuild every paper number, table and figure from the raw downloads (about 75 min)
+	@$(PY) -c "import stablebound" 2>/dev/null || { echo "make paper: '$(PY)' cannot import stablebound; activate the stablebound-india environment or pass PY=..."; exit 2; }
+	@# --- the product (stages 01-06b) and the checks and analyses that read it ---
+	$(PY_RAW) pipeline/01_parse_raw_tables.py --out $(OUT)/01_crop_stats_parsed.csv
+	$(PY)     pipeline/02_merge_des_update.py --stats $(OUT)/01_crop_stats_parsed.csv --out-dir $(OUT)
+	$(PY)     pipeline/02b_apply_crop_codes.py --out $(OUT)/02b_crop_stats_coded.csv
+	$(PY)     pipeline/03_build_snapshots.py --out $(OUT)/03_admin_snapshots.csv
+	$(PY)     pipeline/04_attach_ids.py --snapshots $(OUT)/03_admin_snapshots.csv \
+	          --stats $(OUT)/02b_crop_stats_coded.csv --out-dir $(OUT)
+	$(PY)     pipeline/05_prepare_model_inputs.py --stats $(OUT)/04_crop_stats_with_ids.csv --out-dir $(PREP)
+	$(PY)     pipeline/06_harmonize.py --prepared $(PREP) --out-dir $(AGG)
+	$(PY)     pipeline/06b_release_format.py --agg-dir $(AGG) --lookup $(PREP)/crop_lookup.csv
+	$(PY)     pipeline/09_check_geometry_ids.py --out-dir $(OUT)/09_geometry_ids --strict
+	$(PY)     pipeline/08_misattribution.py
+	@# --- the analyses ---
+	$(PY) analysis/shapefile_vintage.py --preset geolocet
+	$(PY) analysis/shapefile_vintage.py --preset gadm41
+	$(PY) analysis/shapefile_vintage.py --preset gaul2025
+	$(PY) analysis/icrisat_comparison.py
+	$(PY) analysis/national_comparison.py
+	$(PY) analysis/breakpoint_attribution.py
+	$(PY) figures/fig08_breakpoint_enrichment.py
+	$(PY) analysis/breakpoint_sensitivity.py
+	$(PY) analysis/breakpoint_comparisons.py
+	$(PY) analysis/base_year_tradeoff.py
+	@# --- the figures ---
+	$(PY) figures/fig01_case_study_amritsar.py
+	$(PY) figures/fig02_data_summary.py
+	$(PY) figures/fig03_chhattisgarh_network.py
+	$(PY) figures/fig04_split_overview_map.py
+	$(PY) figures/fig09_breakpoint_rate.py
+	$(PY) figures/fig11_stable_boundary_map.py
+	$(PY) figures/fig12_base_year_tradeoff.py
+	$(PY) figures/fig13_rajasthan_merge_schematic.py
+	@# --- the macros and the crop table, then what differs from the paper checkout ---
+	$(PY) pipeline/07_paper_stats.py --strict
+	@if [ -d "$(PAPER)/section_tex" ]; then \
+	  for f in $(PAPER_TABLES); do \
+	    if cmp -s "$(OUT)/$$f" "$(PAPER)/section_tex/$$f"; then echo "  same     $$f"; \
+	    else echo "  DIFFERS  $$f  ($(OUT)/$$f vs $(PAPER)/section_tex/$$f)"; fi; \
+	  done; \
+	else echo "make paper: no $(PAPER)/section_tex/ to compare with"; fi
 
 notebooks: ## regenerate the .ipynb twins one-way and execute them headless
 	@# Only the jupytext-PAIRED files. analysis/national_cross_validation.py (a module of

@@ -26,7 +26,7 @@
 # grouping unites with a neighbour in the split map's highlight colour, and the base
 # year's stable boundary overdrawn in solid black for comparison. Black is this
 # record's colour throughout the paper; the counts go to `fig11_numbers.json`, which
-# `make paper-stats` turns into macros for the caption, so no number is typed in the
+# pipeline/07_paper_stats.py (run by `make paper`) turns into macros for the caption, so no number is typed in the
 # figure.
 #
 # **Where the inputs come from.** `out/06_stabilized/stable_<year>.geojson` (stage
