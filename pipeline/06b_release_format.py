@@ -19,15 +19,17 @@ This stage turns that file into the two files the deposit publishes:
                                      production_mt, yield_mt_ha side by side.
                                      Drops the per-indicator provenance except
                                      the yield row's constituent list and one
-                                     `complete_all` flag. The tidy file is
+                                     `complete_all` flag; `notes` is the union of
+                                     the three rows' codes. The tidy file is
                                      authoritative.
 
 WHAT THE COLUMNS MEAN
 ---------------------
     crop        the DES database name, e.g. "Rice", "Rapeseed &Mustard"
-    crop_code   the FEWS NET-adapted CPCv2 code, e.g. R01112AA. "Other Pulses"
-                carries a different code in Kharif (R01709XA) and Rabi (R01709XB),
-                which is why the code is joined on (crop, season).
+    crop_code   the FEWS NET-adapted CPCv2 code, e.g. R01112AA. The code is joined
+                on (crop, season) because a crop's code can differ by season
+                ("Other Pulses" did, R01709XA/XB, until stage 02b left it out on
+                2026-12-15).
     indicator   area | production | yield
     unit        ha | MT | MT/ha
     value       the number
@@ -40,9 +42,26 @@ from only the districts that reported BOTH production and area in that year and
 season, and the yield row's `constituent_ids` names exactly those districts. The
 area implied by a yield row can therefore be smaller than the cell's area row.
 
-THE `suspected_defect` COLUMN
------------------------------
-    suspected_defect   empty for every row except the cells that contain a
+THE COVERAGE COLUMNS (2026-12-16)
+--------------------------------
+    complete           True when every district of the stable group that was on
+                       that year's list reported this indicator
+    constituent_ids    the districts whose rows were summed into the value
+    missing_unit_ids   the districts on that year's list that did not report
+
+The package's count columns (n_constituents, n_in_group, completeness) are left out:
+they are counts of these two lists. So is late_reporting: stage 06 refuses to build
+if any row would come out late, and finish_tidy() checks again.
+
+THE `notes` COLUMN (2026-12-16; was `suspected_defect`)
+-------------------------------------------------------
+    notes              empty for most rows. Otherwise short codes joined with ";",
+                       each listed in the README's "Data notes". In this file the
+                       only code is `suspected_defect:<code>`; stage 04 writes the
+                       same codes, plus `shared_id`, into the district file.
+
+    suspected_defect:<code>
+                       the cells that contain a
                        source value this project has identified as a suspected
                        defect in the Ministry's tables. A short code names the
                        defect (several are joined with ";"). The values are
@@ -94,11 +113,33 @@ VARIABLE_RE = re.compile(r"^(?P<slug>.+)_(?P<indicator>area|production|yield)_(?
 
 UNIT_LABEL = {"ha": "ha", "mt": "MT", "mt_ha": "MT/ha"}
 
-COMPLETENESS_COLUMNS = ["n_constituents", "n_in_group", "completeness", "complete",
-                        "missing_unit_ids", "constituent_ids"]
+# --- One coverage record and one notes column (2026-12-16, Michael) ---
+# Why: the release carried eight flag-type columns (three counts derived from the two ID
+# lists, a late_reporting column that the 12-15 matcher fix left always empty, and a
+# suspected_defect column), and a user had to look in many places to learn what a row
+# means. Coverage is now `complete` plus the two ID lists the counts were derived from;
+# `notes` holds short codes, each listed in the README's "Data notes"; stage 06 refuses
+# to build if any row would come out late.
+COMPLETENESS_COLUMNS = ["complete", "missing_unit_ids", "constituent_ids"]
 
 TIDY_COLUMNS = ["stable_id", "year", "season", "crop", "crop_code", "indicator", "unit",
-                "value", *COMPLETENESS_COLUMNS, "late_reporting", "suspected_defect", "variable"]
+                "value", *COMPLETENESS_COLUMNS, "notes", "variable"]
+
+#: The prefix a suspected-defect code carries in `notes`, in this file and in stage 04's.
+DEFECT_NOTE_PREFIX = "suspected_defect:"
+
+
+def defect_notes(codes: pd.Series) -> pd.Series:
+    """'a;b' -> 'suspected_defect:a;suspected_defect:b'; '' stays ''."""
+    return codes.fillna("").astype(str).map(
+        lambda v: ";".join(DEFECT_NOTE_PREFIX + c for c in v.split(";") if c))
+
+
+def defect_codes_from_notes(notes: pd.Series) -> pd.Series:
+    """The inverse, for readers that need the bare codes: notes -> 'a;b' (other codes dropped)."""
+    return notes.fillna("").astype(str).map(
+        lambda v: ";".join(c[len(DEFECT_NOTE_PREFIX):] for c in v.split(";")
+                           if c.startswith(DEFECT_NOTE_PREFIX)))
 
 DEFECTS_DEFAULT = Path(__file__).resolve().parent / "suspected_defects.csv"
 
@@ -121,7 +162,8 @@ def neighbouring_source_years(source_year: str) -> tuple[str, str]:
     return (f"{start - 1}-{str(start)[-2:]}", f"{start + 1}-{str(start + 2)[-2:]}")
 
 
-def resolve_defects(defects: pd.DataFrame, with_ids: pd.DataFrame) -> pd.DataFrame:
+def resolve_defects(defects: pd.DataFrame, with_ids: pd.DataFrame,
+                    keep_rows: bool = False) -> pd.DataFrame:
     """One row per (code, class, unit_id, harvest year, season, crop, indicator) a defect covers.
 
     `with_ids` is stage 04 after `WITH_IDS_COLUMNS`: every reported row with its
@@ -129,6 +171,10 @@ def resolve_defects(defects: pd.DataFrame, with_ids: pd.DataFrame) -> pd.DataFra
     defect names a state, source year, season and crop as the source tables label
     them; its harvest year comes from stage 04's own rows, so the season-to-year
     convention is never restated here.
+
+    With `keep_rows=True` the result instead has one row per (stage-04 row, code,
+    indicator), with that row's index in `row`: stage 04 uses it to write the same
+    codes into the district file's `notes` (2026-12-16).
     """
     out = []
     for defect in defects.to_dict("records"):
@@ -167,6 +213,11 @@ def resolve_defects(defects: pd.DataFrame, with_ids: pd.DataFrame) -> pd.DataFra
                              f"{defect['source_year']} {defect['season']} {defect['crop']}; "
                              "the defect list and the record disagree")
         for indicator in str(defect["indicators"]).split(";"):
+            if keep_rows:
+                out.append(rows[["unit_id", "year", "season", "crop"]]
+                           .assign(row=rows.index, indicator=indicator.strip(),
+                                   code=defect["code"], defect_class=defect["class"]))
+                continue
             out.append(rows[["unit_id", "year", "season", "crop"]].drop_duplicates()
                        .assign(indicator=indicator.strip(), code=defect["code"],
                                defect_class=defect["class"]))
@@ -236,7 +287,17 @@ def build_tidy(aggregated: pd.DataFrame, lookup: pd.DataFrame) -> pd.DataFrame:
 
 
 def finish_tidy(tidy: pd.DataFrame) -> pd.DataFrame:
-    """Column order and row order of the released tidy file."""
+    """Column order and row order of the released tidy file.
+
+    Expects `suspected_defect` (bare codes, from attach_defects) and turns it into
+    `notes`. Refuses a late-reporting row: stage 06 already stops on one, and this
+    file no longer has a column to mark it.
+    """
+    late = tidy["late_reporting"].astype(str).str.lower().eq("true") if "late_reporting" in tidy else None
+    if late is not None and late.any():
+        raise SystemExit(f"{int(late.sum()):,} late-reporting rows reached stage 06b; "
+                         "stage 06 should have refused them (see its late-reporting check)")
+    tidy = tidy.assign(notes=defect_notes(tidy["suspected_defect"]))
     return tidy[TIDY_COLUMNS].sort_values(
         ["crop", "indicator", "year", "season", "stable_id"], kind="mergesort"
     ).reset_index(drop=True)
@@ -244,7 +305,7 @@ def finish_tidy(tidy: pd.DataFrame) -> pd.DataFrame:
 
 def build_wide(tidy: pd.DataFrame) -> pd.DataFrame:
     """One row per (stable_id, year, season, crop) with the three indicators."""
-    keys = ["stable_id", "year", "season", "crop", "crop_code", "late_reporting"]
+    keys = ["stable_id", "year", "season", "crop", "crop_code"]
     live = tidy.copy()
     live["column"] = live["indicator"].map(
         {"area": "area_ha", "production": "production_mt", "yield": "yield_mt_ha"})
@@ -259,20 +320,20 @@ def build_wide(tidy: pd.DataFrame) -> pd.DataFrame:
     # alive district), so its constituent list is the one worth carrying.
     complete = (live.assign(_c=live["complete"].map(lambda v: v is True or str(v) == "True"))
                 .groupby(keys)["_c"].all().rename("complete_all").reset_index())
-    yield_ids = (live[live["indicator"] == "yield"][keys + ["constituent_ids", "n_in_group"]]
+    yield_ids = (live[live["indicator"] == "yield"][keys + ["constituent_ids"]]
                  .rename(columns={"constituent_ids": "yield_constituent_ids"}))
-    # `suspected_defect`: the union of the codes on the cell's indicator rows, so
-    # a cell whose area is flagged and whose production is not still shows the flag.
-    defects = (live.groupby(keys)["suspected_defect"]
-                   .agg(lambda s: ";".join(sorted({c for v in s for c in str(v).split(";") if c})))
-                   .reset_index())
+    # `notes`: the union of the codes on the cell's indicator rows, so a cell whose
+    # area is flagged and whose production is not still shows the flag.
+    notes = (live.groupby(keys)["notes"]
+                 .agg(lambda s: ";".join(sorted({c for v in s for c in str(v).split(";")
+                                                 if c and c != "nan"})))
+                 .reset_index())
     wide = (values.merge(complete, on=keys, how="left")
                   .merge(yield_ids, on=keys, how="left")
-                  .merge(defects, on=keys, how="left"))
+                  .merge(notes, on=keys, how="left"))
     columns = ["stable_id", "year", "season", "crop", "crop_code",
                "area_ha", "production_mt", "yield_mt_ha",
-               "complete_all", "n_in_group", "yield_constituent_ids", "late_reporting",
-               "suspected_defect"]
+               "complete_all", "yield_constituent_ids", "notes"]
     return wide[columns].sort_values(["crop", "year", "season", "stable_id"],
                                      kind="mergesort").reset_index(drop=True)
 
@@ -312,7 +373,10 @@ def main() -> int:
     with_ids["year"] = with_ids["year"].astype(int)
     resolved = resolve_defects(defects, with_ids)
     tidy = finish_tidy(attach_defects(tidy, resolved))
-    flagged = tidy[tidy["suspected_defect"] != ""]
+    # The bare codes again, for the log and for suspected_defect_cells.csv (read by the
+    # figure scripts, keyed as stats_aggregated.csv is).
+    bare_codes = defect_codes_from_notes(tidy["notes"])
+    flagged = tidy[bare_codes != ""].assign(suspected_defect=bare_codes[bare_codes != ""])
     for code, group in flagged.groupby(flagged["suspected_defect"].str.split(";").explode()):
         by_indicator = group["indicator"].value_counts().to_dict()
         print(f"  {code}: {len(group):,} rows flagged, {by_indicator}")

@@ -148,10 +148,12 @@ def compute_invariants() -> dict[str, dict]:
                              low_memory=False)
     unmatched = pd.read_csv(OUTPUT_DIR / "04_matching" / "unmatched.csv")
     # The release's suspected-defect flags (stage 06b): rows per code. Read from the
-    # tidy release file because that is where the column lives.
-    release_flags = pd.read_csv(OUTPUT_DIR / "06_stabilized" / "crop_stats_stabilized.csv",
-                                usecols=["suspected_defect"], low_memory=False)["suspected_defect"]
-    flagged_rows_by_code = release_flags.dropna().astype(str).str.split(";").explode().value_counts().to_dict()
+    # tidy release file's `notes` (was `suspected_defect` until 2026-12-16).
+    release_notes = pd.read_csv(OUTPUT_DIR / "06_stabilized" / "crop_stats_stabilized.csv",
+                                usecols=["notes"], low_memory=False)["notes"]
+    note_codes = release_notes.dropna().astype(str).str.split(";").explode()
+    flagged_rows_by_code = (note_codes[note_codes.str.startswith("suspected_defect:")]
+                            .str.removeprefix("suspected_defect:").value_counts().to_dict())
 
     in_release_window = long_form["year"].between(RELEASE_START, RELEASE_END)
     in_analysis_window = long_form["year"].between(PUB_START, PUB_END)
@@ -290,6 +292,24 @@ def compute_invariants() -> dict[str, dict]:
     # a change to pipeline/suspected_defects.csv or to the resolver shows up here.
     # Every code in the list is pinned (was three named codes until 2026-12-15, which left
     # the Rajgarh defect and any later one unpinned); a code that reaches no row pins 0.
+    # The released layout (2026-12-16): one coverage record (`complete` and the two id
+    # lists), one `notes` column, no late_reporting. A column added, dropped or renamed in
+    # the long or wide file, or in the district file, shows up here by name.
+    for label, path in (("release_long_columns", "06_stabilized/crop_stats_stabilized.csv"),
+                        ("release_wide_columns", "06_stabilized/crop_stats_stabilized_wide.csv"),
+                        ("district_file_columns", "04_crop_stats_with_ids.csv")):
+        invariants[label] = {
+            "value": ",".join(pd.read_csv(OUTPUT_DIR / path, nrows=0).columns),
+            "means": f"the columns of {path} changed; the README's column lists and Data notes "
+                     "describe them",
+        }
+    district_notes = pd.read_csv(OUTPUT_DIR / "04_crop_stats_with_ids.csv", usecols=["notes"],
+                                 low_memory=False)["notes"].fillna("").astype(str)
+    invariants["district_rows_shared_id"] = {
+        "value": int(district_notes.str.split(";").map(lambda c: "shared_id" in c).sum()),
+        "means": "the number of district-file rows whose id carries more than one source district "
+                 "name that year changed: the matcher filed a district differently",
+    }
     defect_codes = pd.read_csv(REPO_ROOT / "pipeline" / "suspected_defects.csv")["code"]
     for code in defect_codes:
         invariants[f"flagged_rows_{code}"] = {

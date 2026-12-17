@@ -73,7 +73,7 @@
 #
 # ## The suspected defects
 #
-# The release carries a `suspected_defect` column (stage 06b; the closed list is
+# The release carries the defect codes in its `notes` column (stage 06b; the closed list is
 # `pipeline/suspected_defects.csv`). Every statistic here leaves out the national
 # totals those cells enter, by rule rather than by name:
 #
@@ -145,7 +145,7 @@ import _table_macros as M                      # noqa: E402  the LaTeX cell macr
 pd.set_option("display.width", 200)
 pd.set_option("display.max_rows", 200)
 
-# Inputs. The product is the released tidy file (it carries `suspected_defect`); the list of
+# Inputs. The product is the released tidy file (its `notes` carry the defect codes); the list of
 # crops no reference carries comes from the district-level cross-validation CLI.
 # The two reference files are found through pipeline/_paths.py like every other input.
 PRODUCT = REPO / "out" / "06_stabilized" / "crop_stats_stabilized.csv"
@@ -301,7 +301,10 @@ pc.lines_table(LINES)
 
 # %%
 DEFECT_CLASS = pd.read_csv(DEFECT_LIST, dtype=str).set_index("code")["class"]
-product = pd.read_csv(PRODUCT, usecols=["stable_id", "year", "season", "variable", "value", "suspected_defect"], low_memory=False)
+product = pd.read_csv(PRODUCT, usecols=["stable_id", "year", "season", "variable", "value", "notes"], low_memory=False)
+# The release's `notes` column (was `suspected_defect` until 2026-12-16): keep the bare defect codes.
+product["suspected_defect"] = product["notes"].fillna("").astype(str).map(
+    lambda v: ";".join(c.removeprefix("suspected_defect:") for c in v.split(";") if c.startswith("suspected_defect:")))
 parts = product["variable"].str.extract(r"^(?P<crop>.+)_(?P<measure>area_ha|production_mt)$")
 product["crop"] = parts["crop"]
 product["measure"] = parts["measure"].map({"area_ha": "area", "production_mt": "prod"})
@@ -333,7 +336,7 @@ product["label_moving_value"] = product["value"].where(product["label_defect"], 
 print("season-label rows: share that moves (Rabi+Summer share of the flagged groups in the years around):",
       {f"{c} {m}": round(v, 2) for (c, m), v in sorted(MOVING_SHARE.items()) if m == "area"})
 # --- season-label materiality by what moves (end) ---
-print(f"suspected defects in the release: {product['suspected_defect'].dropna().value_counts().to_dict()}")
+print(f"suspected defects in the release: {product.loc[product['suspected_defect'] != '', 'suspected_defect'].value_counts().to_dict()}")
 
 
 def totals_on(year_column, mask):

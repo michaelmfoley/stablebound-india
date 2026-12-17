@@ -41,7 +41,7 @@ REFERENCE_NAMES = {
     "02": "stats_combined",    # intermediates/02_crop_stats_merged.csv (years <= RELEASE_END)
     "03": "snapshots",         # intermediates/03_admin_snapshots.csv
     "04": "stats_fnid",        # intermediates/04_crop_stats_with_ids.csv (years <= RELEASE_END)
-    "06": "stats_aggregated",  # products/stats_aggregated.csv
+    "06": "stabilized_long",   # products/crop_stats_stabilized.csv (was stats_aggregated, 2026-12-16)
 }
 
 #: Inputs that live in this repository, not in the data root.
@@ -95,9 +95,11 @@ _DEPOSIT = {
     "beast_posteriors": "posteriors",
     "adaptive_out": "adaptive",
 
-    # The published stage 06 table. Used only as stage 06's --compare reference
-    # (see reference_for); the pipeline itself never reads it.
-    "stats_aggregated": "products/stats_aggregated.csv",
+    # The published long file, which carries stage 06's rows and its `variable`.
+    # Used only as stage 06's --compare reference (see reference_for); the pipeline
+    # itself never reads it. Until 2026-12-16 the reference was the package's
+    # stats_aggregated.csv, which no longer ships (package_deposit.TREE_EXCLUDE).
+    "stabilized_long": "products/crop_stats_stabilized.csv",
 }
 
 _CROPS = {

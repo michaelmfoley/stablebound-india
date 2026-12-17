@@ -262,13 +262,36 @@ file, `crop_stats_stabilized_wide.csv`, puts area, production and yield for one
 it is a convenience for plotting, not the record. Both files carry `base_year` as their first
 column (1997 for the release): the statistics belong to that year's boundary set and join to
 `stable_<base_year>.geojson` on `stable_id`; a join to another year's set silently drops the
-identifiers that set lacks, which the column makes checkable. Both also carry
-`suspected_defect`: empty for every row except the cells that contain a source value this
-project has identified as a suspected defect in the Ministry's tables (eight, listed in
-`pipeline/suspected_defects.csv` and under Known issues below), named by a short code. The
-values are published as reported; the column lets a user leave those cells out, which is what
-the paper's national comparison does. A yield row carries the flag of the area or production
-row it was computed from.
+identifiers that set lacks, which the column makes checkable. Both also carry `notes`, empty
+on almost every row; "Data notes" below lists its codes.
+
+## Data notes
+
+Everything a user needs to know about a single row is in that row, in at most four columns,
+and every code those columns can carry is listed here. (Until 2026-12-16 the same information
+was spread over eight columns; see "Changes to the data".)
+
+**Is the figure whole?** Each row of the long file says which districts its value came from
+(`constituent_ids`), which districts of the stable group were on that year's district list
+and did not report (`missing_unit_ids`), and whether that list is empty (`complete`). A
+missing district may simply not grow the crop; the source cannot tell the two apart. The
+wide file keeps one flag for its three measures, `complete_all` (every measure present was
+complete), and the yield's district list, `yield_constituent_ids`. In 809 of its 265,398 rows
+with a yield, area, production and yield do not all come from the same districts; the long
+file has the detail.
+
+**`notes`.** Empty, or short codes joined with `;`:
+
+| code | in | meaning | rows | the cases are listed in |
+|---|---|---|---|---|
+| `suspected_defect:<name>` | long, wide, district file | the cell contains a source value suspected to be wrong (Known issues below); the value is published as reported | 1,854 long, 659 wide, 849 district | `pipeline/suspected_defects.csv`, one row per defect with its evidence |
+| `shared_id` | district file | this row's `ADM2_ID` carries more than one source district name in this year: the source reported a new district before our list has it, so its rows are filed under the district it came from (Raipur, Baloda Bazar and Gariaband all under old Raipur in 2011). The stable statistics are unaffected, because every part lies in the same stable group; group the district file by `Admin 2`, not by `ADM2_ID`, around such years | 1,319 rows in 31 id-years | the district file itself (filter `notes`); `intermediates/04_matching/match_log.csv` gives each name's match |
+
+Two properties of the record are not marked row by row, because they cannot be told from a
+single row; both are under Known issues: in the year a district splits, the old district's
+own figure can be only the part not yet reported separately, and stage 05 drops the 405
+`Whole Year` rows whose district, crop and year also has season rows (listed in
+`dropped_whole_year.csv`).
 
 ## Changes to the data since the first release (2026-12-15)
 
@@ -326,6 +349,33 @@ fingerprint (`tests/fingerprint.py`) pins the new values.
   another part of the old district reported nothing for that crop (for example Medinipur 2002
   arhar: Paschim Medinipur reported 558 ha, Purba Medinipur nothing). Stage 05's long form has
   194 more rows, because the moved districts are no longer summed with the parent's rows.
+- **Chickpea (Gram) and "Other Pulses" are left out** (2026-12-15, Michael). Neither is in the
+  historical DES tables; both appear only in the 2021-24 workbook, so the release carried them
+  for 2021 and 2022 alone: 570 source rows (Gram 530, Other Pulses 40) in the release window,
+  2,603 with 2023-24. Stage 02b now removes both before assigning crop codes
+  (`EXCLUDED_CROPS` in `pipeline/02b_apply_crop_codes.py`) and lists every removed row in
+  `out/02b_crop_codes/excluded_crops.csv`; their three rows are gone from the crop code table
+  (`lineage/cpcv2_crosswalk_IN.csv`). The release has 48 crops (was 50) and 1,164 fewer
+  stabilized rows. No other value changed.
+- **Boundary changes the map does not show no longer merge districts** (2026-12-15, Michael).
+  The modern shapefile is dated 2024, but the relationship table also holds changes dated 2024
+  (Bichom and Keyi Panyor in Arunachal Pradesh, and the Rajasthan reorganisation of December
+  2024). Stage 06 used them all when deciding which districts must be grouped, so it merged
+  East and West Kameng for a split the map does not draw. It now leaves out territorial changes
+  dated in or after the map's own year (27 rows) when grouping; the relationship table ships
+  unchanged. West Kameng (`IN.ADM2.00035`) is again its own stable group (475 groups carry
+  statistics, was 474), East Kameng's values (`IN.ADM2.00028`) change accordingly, and
+  national totals are identical. The four Rajasthan merges the 2024 map itself forces
+  (Neem Ka Thana, Anupgarh, Beawar, Kotputli-Behror) remain.
+- **The flag columns were consolidated** (2026-12-16; no value changed). The long file drops
+  `n_constituents`, `n_in_group` and `completeness` (counts of the two id lists it keeps) and
+  `late_reporting` (always empty since the 2026-12-15 matcher fix; stage 06 now refuses to
+  build if any row would come out late); `suspected_defect` becomes `notes`, with each code
+  written `suspected_defect:<name>`. The wide file drops `n_in_group` and `late_reporting` and
+  renames its defect column the same way. The completeness report drops `mean_completeness`,
+  `min_completeness` and `n_late_reporting_rows`. The district file gains `notes`, with the
+  same defect codes and `shared_id` (see "Data notes"). `stats_aggregated.csv`, the package's
+  own long form of the same rows, is no longer in the deposit.
 
 The released dataset therefore has 713,431 district-level records (was 713,437 at the first
 release; 94 more than before the last change because rows that had shared a retired id are
@@ -367,12 +417,12 @@ Worth knowing before you plot anything:
   Kharif rice jumps from 28.56 to 40.73 million hectares between 2022 and 2023, a change of
   labels rather than of planting. Rather than ship that step, the release ends at 2022.
   Anyone extending it must re-express either side in the other's taxonomy.
-- **Gram (chickpea) is present only from 2021.** The twelve DES crop families the historical
-  record was built from do not include Gram; it enters with the 2021-24 workbook, so the
-  released product carries it for harvest years 2021–2022 only. India's largest pulse is
-  therefore absent from 1997–2020. No other crop is affected this way; Tur, Moong and Lentil
-  in the workbook are merged into Arhar/Tur, Moong (Green Gram) and Masoor by their CPCv2
-  code.
+- **Gram (chickpea) and "Other Pulses" are not in the release.** The twelve DES crop
+  families the historical record was built from include neither; both enter only with the
+  2021-24 workbook, so they could cover at most 2021–2022. Both are left out (see "Changes to
+  the data"), which makes India's largest pulse absent from the whole record. Tur, Moong and
+  Lentil in the workbook are merged into Arhar/Tur, Moong (Green Gram) and Masoor by their
+  CPCv2 code and have no such gap.
 - **The source statistics have real gaps.** Jharkhand reports nothing in 2000–2001, and in 1999-2000 the Autumn rice rows of Bihar and Jharkhand are absent (0.87 Mha of rice for the two against about 4.4 Mha in the years around, with every district and every other crop present); Delhi
   is absent for 13 of the 26 released years (1997–2007 and 2021–2022); J&K's rice series has
   four missing years. None of these are introduced by this pipeline. A blank unit on a map
@@ -398,7 +448,7 @@ Worth knowing before you plot anything:
   as tonnes (`hr_2020_kharif_cotton_production`), Madhya Pradesh's 2021-22 cotton at about six
   times its usual lint yield (`mp_2021_kharif_cotton_production`), and Madhya Pradesh's 2022-23
   Kharif rice, where the state's paddy figure appears to be filed as rice
-  (`mp_2022_kharif_rice_production`). All are reproduced as published; the `suspected_defect`
+  (`mp_2022_kharif_rice_production`). All are reproduced as published; the `notes`
   column of both statistics files names them, so a user can leave them out with one filter, and
   the paper's comparison does. The list is closed and short by design
   (`pipeline/suspected_defects.csv`, one row per defect with its evidence): it is not a quality

@@ -144,8 +144,12 @@ PIPELINE_OUTPUT_TREES = [
     ("out/06_stabilized", "products", True),
 ]
 #: Files under a shipped tree that are analysis by-products, not products.
+#: stats_aggregated.csv is the package's own long form, which stage 06b rewrites into the
+#: released long and wide files: shipping it too gave users the same numbers three times,
+#: with the coverage columns the release consolidates (decision 2026-12-16, Michael).
 TREE_EXCLUDE = {"cv_reduction_area.csv", "detrended_cv_reduction_area.csv",
-                "event_attribution_area.csv", "crop_stats_long_release_window.csv"}
+                "event_attribution_area.csv", "crop_stats_long_release_window.csv",
+                "stats_aggregated.csv"}
 
 #: Directories copied wholesale.
 TREES = [

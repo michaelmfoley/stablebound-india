@@ -43,7 +43,6 @@ CROP_DISPLAY = {
     "small_millets": "Small millets",
     "other_cereals": "Other cereals",
     # pulses
-    "gram": "Chickpea (gram)",
     "arhartur": "Pigeon pea (arhar)",
     "moonggreen_gram": "Mung bean (moong)",
     "urad": "Black gram (urad)",
@@ -54,7 +53,6 @@ CROP_DISPLAY = {
     "khesari": "Grass pea (khesari)",
     "moth": "Moth bean",
     "guar_seed": "Guar",
-    "other_pulses": "Other pulses",
     # oilseeds
     "groundnut": "Groundnut",
     "rapeseed_mustard": "Rapeseed & mustard",
@@ -96,9 +94,10 @@ CROP_DISPLAY = {
 CROP_GROUPS = {
     "Cereals": ["rice", "wheat", "maize", "jowar", "bajra", "ragi", "barley",
                 "small_millets", "other_cereals"],
-    "Pulses": ["gram", "arhartur", "moonggreen_gram", "urad", "masoor",
+    # gram and other_pulses left the product on 2026-12-15 (2021-22 only).
+    "Pulses": ["arhartur", "moonggreen_gram", "urad", "masoor",
                "peas__beans_pulses", "cowpealobia", "horsegram", "khesari", "moth",
-               "guar_seed", "other_pulses"],
+               "guar_seed"],
     "Oilseeds": ["groundnut", "rapeseed_mustard", "soyabean", "sesamum",
                  "castor_seed", "linseed", "safflower", "niger_seed"],
     "Fibres, sugar, tobacco": ["cottonlint", "jute", "mesta", "sannhamp",
@@ -136,7 +135,6 @@ SOURCE_TO_SLUG = {
     "Dry chillies": "dry_chillies",
     "Garlic": "garlic",
     "Ginger": "ginger",
-    "Gram": "gram",
     "Groundnut": "groundnut",
     "Guar seed": "guar_seed",
     "Horse-gram": "horsegram",
@@ -152,7 +150,6 @@ SOURCE_TO_SLUG = {
     "Niger seed": "niger_seed",
     "Onion": "onion",
     "Other Cereals": "other_cereals",
-    "Other Pulses": "other_pulses",
     "Peas & beans (Pulses)": "peas__beans_pulses",
     "Potato": "potato",
     "Ragi": "ragi",

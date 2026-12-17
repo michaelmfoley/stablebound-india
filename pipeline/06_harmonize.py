@@ -63,6 +63,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -78,6 +79,7 @@ from _window import BASE_YEAR, RELEASE_END  # noqa: E402
 ensure_proj()
 
 from stablebound import Lineage, StableBoundary  # noqa: E402
+from stablebound.lineage import TERRITORIAL_EVENT_TYPES  # noqa: E402
 from _lineage import india_facts  # noqa: E402
 
 #: Stage 05 outputs this stage cannot run without. Checked together, before any
@@ -160,10 +162,13 @@ def declare_intensives(stats_path: Path) -> dict[str, tuple[str, str]]:
 def compare(out_dir: Path, reference: Path) -> None:
     """Compare this run's aggregated statistics with the published copy.
 
-    The reference is the deposit's products/stats_aggregated.csv, copied
-    unfiltered from this stage's output (it already ends at RELEASE_END). With no
-    change, every count is zero; a nonzero count names the stable groups whose
-    cells changed. Accept a change with `make reference-capture`.
+    The reference is the deposit's products/crop_stats_stabilized.csv, the released
+    long file. It carries the same rows as this stage's stats_aggregated.csv, with the
+    package's `variable` kept so the two join on (stable_id, year, season, variable).
+    Until 2026-12-16 the reference was the deposit's stats_aggregated.csv, which no
+    longer ships: the release has one authoritative long file. With no change, every
+    count is zero; a nonzero count names the stable groups whose cells changed. Accept
+    a change with `make reference-capture`.
     """
     print("\ncomparing aggregated stats against the reference:")
     if not reference.exists():
@@ -171,7 +176,8 @@ def compare(out_dir: Path, reference: Path) -> None:
         return
 
     produced = pd.read_csv(out_dir / "stats_aggregated.csv")
-    canonical = pd.read_csv(reference)
+    canonical = pd.read_csv(reference, usecols=lambda c: c in (
+        "stable_id", "year", "season", "variable", "value", "late_reporting"), low_memory=False)
     print(f"  reference {len(canonical):,} rows   new {len(produced):,} rows")
 
     # `late_reporting` must be part of the key. Those rows carry stable_id equal to
@@ -261,16 +267,44 @@ def main() -> int:
     # 2022 and report 81 not-yet-in-force ids and 41 missing polygons, none real.
     # India's facts (district level, state lineage, 1991-2025, name rules) come
     # from the master's stablebound.json, since these files carry none of them.
-    lineage = Lineage(
-        "IN",
-        relationship_table_path=prepared_dir / "lineage.csv",
-        baseline_path=prepared_dir / "baseline.csv",
-        name_change_log_path=prepared_dir / "name_changes.csv",
-        **india_facts(root, layout),
-    )
-    # Attaching geometry lets the boundary builder dissolve polygons, not just ids.
-    lineage.attach_shapefile(shapefile_path)
-    print(f"  shapefile: {shapefile_path.name}")
+    def load_lineage(relationship_table: Path) -> Lineage:
+        return Lineage(
+            "IN",
+            relationship_table_path=relationship_table,
+            baseline_path=prepared_dir / "baseline.csv",
+            name_change_log_path=prepared_dir / "name_changes.csv",
+            **india_facts(root, layout),
+        )
+
+    # Attaching geometry lets the boundary builder dissolve polygons, not just ids. The full
+    # lineage is attached first: it dates the map and checks it against the districts in
+    # force that year.
+    full_lineage = load_lineage(prepared_dir / "lineage.csv")
+    full_lineage.attach_shapefile(shapefile_path)
+    map_year = full_lineage.shapefile_year
+    print(f"  shapefile: {shapefile_path.name}  (dated {map_year})")
+    if map_year is None:
+        raise SystemExit("could not date the modern shapefile; refusing to group without it")
+
+    # --- Leave out boundary changes the map does not show (2026-12-15, Michael) ---
+    # The map is the district set of its year Y, which already reflects every change dated
+    # Y-1 or earlier. A change dated Y or later is not on the map, yet grouping traced it
+    # and joined areas over it: the 2024 Bichom split (from East and West Kameng) merged
+    # the two Kamengs into one stable area that the map draws as two districts. Grouping
+    # therefore uses the lineage without territorial changes dated Y or later. The full
+    # lineage is still the one shipped and the one the map was checked against above; for
+    # years before Y the districts in force are identical either way.
+    relationship_table = pd.read_csv(prepared_dir / "lineage.csv")
+    after_map = (relationship_table["event_type"].isin(TERRITORIAL_EVENT_TYPES)
+                 & (relationship_table["event_year"] >= map_year))
+    print(f"  leaving out {int(after_map.sum())} territorial lineage rows dated {map_year} or "
+          f"later (not on the map): "
+          f"{sorted(set(relationship_table.loc[after_map, 'parent_name']))}")
+    scratch = tempfile.TemporaryDirectory()
+    trimmed_path = Path(scratch.name) / "lineage.csv"
+    relationship_table[~after_map].to_csv(trimmed_path, index=False)
+    lineage = load_lineage(trimmed_path)
+    lineage.attach_shapefile(shapefile_path, validate=False)   # validated above, on the full lineage
 
     stable_boundary = StableBoundary(lineage, target_year=args.base_year,
                                      max_year=args.max_year, output_dir=out_dir)
@@ -307,6 +341,26 @@ def main() -> int:
     print(f"  years:          {int(aggregated['year'].min())}-{int(aggregated['year'].max())}")
     print(f"  late-reporting: {int(aggregated['late_reporting'].sum()):,} rows")
 
+    # --- Refuse late-reporting rows (2026-12-16, Michael) ---
+    # Why: a late row is a district reported outside the years the lineage says it existed,
+    # filed under its own id outside any stable group. The 12-15 matcher fix removed all
+    # 424; the release no longer has a column to mark one, so one appearing again must stop
+    # the build rather than ship unmarked.
+    late = aggregated[aggregated["late_reporting"].astype(str).str.lower().eq("true")]
+    if len(late):
+        raise SystemExit(
+            f"{len(late):,} late-reporting rows (ids {sorted(late['stable_id'].unique())[:10]}); "
+            "find why the matcher gave these districts an id outside its listed years "
+            "(out/04_matching/match_log.csv) before building the release")
+
+    # --- The completeness report without the columns the release dropped (2026-12-16) ---
+    # Why: mean/min completeness summarise the per-row `completeness` share, which the
+    # release no longer carries, and the late count is now always 0 (checked above).
+    report_path = out_dir / "completeness_report.csv"
+    report = pd.read_csv(report_path)
+    report.drop(columns=[c for c in ("mean_completeness", "min_completeness", "n_late_reporting_rows")
+                         if c in report.columns]).to_csv(report_path, index=False)
+
     stale_alias = out_dir / STALE_ALIAS
     if stale_alias.exists() and stale_alias.stat().st_ino == (out_dir / "stats_aggregated.csv").stat().st_ino:
         stale_alias.unlink()
@@ -319,6 +373,7 @@ def main() -> int:
 
     if args.compare:
         compare(out_dir, reference_for("06", root, layout))
+    scratch.cleanup()
     return 0
 
 

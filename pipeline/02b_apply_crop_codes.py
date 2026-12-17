@@ -80,6 +80,16 @@ LOCATION_KEY = ["Admin 1", "Admin 2", "Year", "Season"]
 #: that would read as "values agree" when really neither side has a value.
 COMPARISON_COLUMN = "Area Planted: ha"
 
+# --- Crops left out of the release (2026-12-15, Michael) ---
+#: Gram (chickpea) and Other Pulses exist only in the 2021-24 DES workbook: the DES tables
+#: for 1997-2020 have no chickpea or Other Pulses table (checked in data/raw_statistics), so
+#: the release would carry them for 2021 and 2022 only. Two years of a crop is not a series,
+#: so both are dropped here, before coding, and every dropped row is written to
+#: out/02b_crop_codes/excluded_crops.csv. Their crosswalk rows were removed at the same time,
+#: so the crop code table lists only crops the release carries. (UPAG's own downloads,
+#: upag_stats/, do carry district chickpea from 2013-14; they are not part of this build.)
+EXCLUDED_CROPS = {"Gram", "Other Pulses"}
+
 
 def load_crosswalk(path: Path) -> pd.DataFrame:
     """Read the name-to-CPCv2-code table, checking it has the columns we need."""
@@ -208,6 +218,15 @@ def main() -> int:
     if "Crop" in stats.columns and stats["Crop"].notna().any():
         raise SystemExit("the Crop column already carries values; refusing to overwrite")
     stats = stats.drop(columns=["Crop"], errors="ignore")
+
+    excluded = stats["Source crop"].isin(EXCLUDED_CROPS)
+    print(f"  excluding {int(excluded.sum()):,} rows of {sorted(EXCLUDED_CROPS)} "
+          f"(years {sorted(stats.loc[excluded, 'Year'].unique().tolist())})")
+    if not args.report_only and excluded.any():
+        Path(args.out_dir).mkdir(parents=True, exist_ok=True)
+        stats[excluded].to_csv(Path(args.out_dir) / "excluded_crops.csv", index=False)
+        record(Path(args.out_dir) / "excluded_crops.csv", args.manifest, stage="02b_apply_crop_codes")
+    stats = stats[~excluded].copy()
 
     stats = assign_codes(stats, crosswalk)
 

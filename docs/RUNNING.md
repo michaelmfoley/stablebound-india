@@ -144,6 +144,8 @@ yield) — and has 800,180 rows covering 1997–2022. It is the authoritative fi
 companion, `crop_stats_stabilized_wide.csv` (268,794 rows), puts area, production and yield for one
 (stable group, year, season, crop) on a single row. Both are written by stage 06b from
 stage 06's `stats_aggregated.csv`, which is the same data keyed by the raw variable name.
+`stats_aggregated.csv` stays in `out/` for the analyses and figures that read it, but is not
+in the deposit (since 2026-12-16): the release has one authoritative long file.
 
 Other outputs worth knowing about:
 
@@ -175,18 +177,14 @@ Each row of the stabilized product is one measurement:
 | `year` | harvest year — see below |
 | `season` | Kharif, Rabi, Summer, Autumn, Winter, or Whole Year |
 | `crop` | the Ministry's crop name, for example `Rice` or `Moong(Green Gram)` |
-| `crop_code` | its CPCv2 code (`Other Pulses` carries one code per season) |
+| `crop_code` | its CPCv2 code |
 | `indicator` | `area`, `production` or `yield` |
 | `unit` | `ha`, `MT` or `MT/ha` |
 | `value` | the measurement in that unit |
-| `n_constituents` | how many districts reported into this figure |
-| `n_in_group` | how many districts the group contained that year |
-| `completeness` | share of those districts that reported |
 | `complete` | true when every district in the group reported |
 | `missing_unit_ids` | which districts did not report |
 | `constituent_ids` | which districts did |
-| `late_reporting` | see the note in section 6 |
-| `suspected_defect` | empty, or the code of a suspected defect in the source tables that this cell contains (section 6); the value is as published |
+| `notes` | empty, or short codes joined with `;`. In this file the only code is `suspected_defect:<code>`, a suspected defect in the source tables that this cell contains (section 6); the value is as published. README "Data notes" lists every code |
 | `variable` | the raw variable name, for example `rice_area_ha` |
 
 ### Yield
@@ -228,9 +226,9 @@ year earlier than a harvest-dated source.
 
 A stable group can contain several districts. If only some of them reported in a given year,
 the group's total is lower than it should be, and that will look like a decline. The
-completeness columns tell you when this is happening. For most analyses it is worth
-filtering to rows where `complete` is true, or where `completeness` is above a threshold you
-choose, and saying which you used.
+`complete`, `constituent_ids` and `missing_unit_ids` tell you when this is happening. For
+most analyses it is worth filtering to rows where `complete` is true, or allowing a number of
+missing districts you choose, and saying which you used.
 
 ---
 
@@ -257,11 +255,12 @@ single season sum is continuous everywhere: `Kharif + Autumn + Winter` through 2
 (their 2023-24 Rabi), so compare state by state, or use all seasons summed by agricultural
 year.
 
-**Gram (chickpea) is present only from 2021.** The twelve historical DES crop families do
-not include Gram; it arrives with the 2021-24 workbook. India's largest pulse is therefore
-absent from 1997–2020 in this release. The workbook's Tur, Moong and Lentil are merged into
-the historical Arhar/Tur, Moong (Green Gram) and Masoor series by CPCv2 code and have no
-such gap.
+**Gram (chickpea) and "Other Pulses" are not in the release.** The twelve historical DES crop
+families include neither; both arrive only with the 2021-24 workbook, so they could cover at
+most 2021–2022, and stage 02b leaves both out (README, "Changes to the data"). India's largest
+pulse is therefore absent from the whole record. The workbook's Tur, Moong and Lentil are
+merged into the historical Arhar/Tur, Moong (Green Gram) and Masoor series by CPCv2 code and
+have no such gap.
 
 **Eight source cells or tables are suspected to be wrong, and are published here unchanged but
 flagged.** Odisha's Summer rice area for 2012-13 is inflated roughly 32 times while its
@@ -279,14 +278,15 @@ values are right, their season label is not. Rajgarh's 1999-00 Kharif soybean re
 2020-21 cotton (310 t against a state figure of 308 kt), Madhya Pradesh's 2021-22 cotton
 (lint yield 1.43 t/ha against 0.22-0.33) and Madhya Pradesh's 2022-23 Kharif rice (13.13 Mt,
 district yields a median 1.52 times the year before, as if paddy were filed as rice). All are
-reproduced as published. The `suspected_defect` column names the cells they reach, by code
+reproduced as published. The `notes` column names the cells they reach, as
+`suspected_defect:<code>`
 (`odisha_2013_summer_rice_area`, `mh_2011_rabi_small_millets_total_row`,
 `mp_2009_whole_year_filing`, `mp_rajgarh_1999_kharif_soybean`,
 `gj_2021_kharif_cotton_production`, `hr_2020_kharif_cotton_production`,
 `mp_2021_kharif_cotton_production`, `mp_2022_kharif_rice_production`; the third covers only
 the 18 crops the state files seasonally in the neighbouring years, not the ones it always
 files as `Whole Year`), and a yield row carries the flag of the area or production it was computed
-from. Filter on it the way you filter on `late_reporting` if you want those cells out; the
+from. Filter on it (`notes` containing `suspected_defect:`) if you want those cells out; the
 paper's national comparison does. The list is closed and short by design
 (`pipeline/suspected_defects.csv`, one row per defect with its evidence): it names the defects
 large enough to show in a national series, and is not a quality audit of the record. The
@@ -321,13 +321,13 @@ crop you are plotting.
 for India, which reports paddy. The two are related by a conversion factor of about 0.6656.
 Area agrees closely.
 
-**`late_reporting` rows.** The column marks rows filed under an individual district
+**No late-reporting rows.** A late-reporting row was one filed under an individual district
 identifier rather than a stable group, because the district reported outside the years the
-lineage says it existed; such rows carry no completeness columns and will not join to a
-boundary file. The current release has none. Until 2026-12-15 it had 424 (142 area, 141
-production, 141 yield, from 7 retired district ids in 1998-1999); they came from a matching
-error, now fixed, and their values are now in the stable groups that contain those districts
-(README, "Changes to the data"). The column is kept so that code filtering on it still runs.
+lineage says it existed. Until 2026-12-15 the release had 424 (142 area, 141 production, 141
+yield, from 7 retired district ids in 1998-1999); they came from a matching error, now fixed,
+and their values are now in the stable groups that contain those districts (README, "Changes
+to the data"). Since 2026-12-16 the release has no `late_reporting` column, and stage 06
+refuses to build if any row would come out late.
 
 ---
 

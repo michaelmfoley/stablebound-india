@@ -34,7 +34,8 @@ INPUTS
 
 OUTPUTS
 -------
-  out/04_crop_stats_with_ids.csv     the statistics, plus ADM2_ID and FNID
+  out/04_crop_stats_with_ids.csv     the statistics, plus ADM2_ID, FNID and `notes`
+                                     (short codes; see district_notes below)
   out/04_matching/code_map.csv       the id encoding table
   out/04_matching/match_log.csv      every (state, district, year) with the id it
                                      resolved to and the match rule that fired
@@ -59,6 +60,7 @@ that read the same rows 34 times — is recorded in the commit history.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import os
 import sys
 import tempfile
@@ -306,6 +308,53 @@ def compare(new: pd.DataFrame, reference: Path) -> None:
             print(f"    {old_id} -> {new_id}   {n_rows:,} rows")
 
 
+def district_notes(with_ids: pd.DataFrame) -> pd.Series:
+    """The district file's `notes` column: short codes, joined with ";", empty for most rows.
+
+    Added 2026-12-16 (Michael), with the release's one-notes-column design; every code is
+    listed in the README's "Data notes".
+
+      shared_id                  this row's ADM2_ID carries more than one source district name
+                                 in this year. It happens when the source reports a new district
+                                 before our list has it (two or more years early, or an old name
+                                 alongside its new districts): the new district's rows are filed
+                                 under the district it came from, e.g. Raipur, Baloda Bazar and
+                                 Gariaband all under old Raipur (IN.ADM2.00686) in 2011. Every
+                                 row of such an id-year carries it, the old name's rows too,
+                                 because grouping by id is what it warns about. The stable
+                                 statistics are unaffected: every part lies in the same group.
+      suspected_defect:<code>    the same codes, resolved by the same rule, as stage 06b writes
+                                 into the stable files (pipeline/suspected_defects.csv).
+    """
+    resolved_id = with_ids["ADM2_ID"].notna() & (with_ids["ADM2_ID"] != DELIBERATELY_FILTERED)
+    codes = pd.Series([[] for _ in range(len(with_ids))], index=with_ids.index, dtype=object)
+
+    on_id = with_ids[resolved_id]
+    names_per_id_year = on_id.groupby(["ADM2_ID", "Year"])["Admin 2"].transform("nunique")
+    for row in names_per_id_year.index[names_per_id_year > 1]:
+        codes[row].append("shared_id")
+
+    # The defect resolver lives in stage 06b, which also applies it to the stable files;
+    # loading it from there keeps one rule for both files.
+    spec = importlib.util.spec_from_file_location(
+        "release_format", Path(__file__).resolve().parent / "06b_release_format.py")
+    release_format = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(release_format)
+    defects = pd.read_csv(release_format.DEFECTS_DEFAULT, dtype=str)
+    frame = (on_id[list(release_format.WITH_IDS_COLUMNS)]
+             .rename(columns=release_format.WITH_IDS_COLUMNS))
+    frame["year"] = frame["year"].astype(int)
+    hits = release_format.resolve_defects(defects, frame, keep_rows=True)
+    for row, code in sorted(set(zip(hits["row"], hits["code"]))):
+        codes[row].append(release_format.DEFECT_NOTE_PREFIX + code)
+
+    notes = codes.map(lambda c: ";".join(c))
+    print(f"  notes: {int(notes.str.contains('shared_id').sum()):,} rows shared_id, "
+          f"{int(notes.str.contains(release_format.DEFECT_NOTE_PREFIX).sum()):,} rows "
+          "with a suspected_defect code")
+    return notes
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-root")
@@ -418,6 +467,7 @@ def main() -> int:
     column_order = ([c for c in stats.columns if c not in ("ADM2_ID", "FNID")]
                     + ["ADM2_ID", "FNID"])
     with_ids = with_ids.reindex(columns=column_order)
+    with_ids["notes"] = district_notes(with_ids)
 
     out_path = out_dir / "04_crop_stats_with_ids.csv"
     with_ids.to_csv(out_path, index=False)

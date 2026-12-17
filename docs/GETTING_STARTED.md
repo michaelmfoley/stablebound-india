@@ -64,14 +64,7 @@ question you ask is a filter on the ledger followed by a sum.
 ```python
 stats = pd.read_csv(PRODUCTS / "crop_stats_stabilized.csv", low_memory=False)
 print(f"{len(stats):,} rows as published")
-
-# Rows filed under a single district rather than a stable group (a district reporting
-# outside the years the lineage says it existed) would carry no completeness columns and
-# join to no boundary. The current release has none; the filter is kept so the code stays
-# safe if a future build has some.
-stats = stats[~stats["late_reporting"]].copy()
 stats["complete"] = stats["complete"].astype(bool)
-print(f"{len(stats):,} rows after dropping late_reporting")
 ```
 
 ```python
@@ -104,10 +97,11 @@ that pair, Rabi and Summer crops in the second. So agricultural year 2012-13 con
 Kharif rice to `year == 2012` and Rabi wheat to `year == 2013`. If you compare against
 a source that keys on the agricultural year, shift by season, not by a constant.
 
-**`completeness` tells you whether the sum is whole.** A group with six districts, of
-which four reported, has `n_constituents == 4`, `n_in_group == 6` and
-`completeness == 0.67`. Its `value` is a sum over four districts and will look like a
-decline. Section 7 shows how much this matters in practice.
+**`complete` tells you whether the sum is whole.** A group with six districts, of
+which four reported, lists the four in `constituent_ids`, the two silent ones in
+`missing_unit_ids`, and has `complete == False`. Its `value` is a sum over four districts
+and will look like a decline. Section 7 shows how much this matters in practice. The
+`notes` column is empty on almost every row; README "Data notes" lists its codes.
 
 ---
 
@@ -380,7 +374,8 @@ print(share.round(2).to_string())
 The gap between the lines is area that sits in groups with at least one silent district.
 Neither line is "right": the black one includes partial sums, the blue one throws away
 whole groups for one missing member. What you should do depends on the question. A
-middle path is to weight or flag by `completeness` rather than filter on `complete`.
+middle path is to flag by how many districts are missing (count the ids in
+`missing_unit_ids`) rather than filter on `complete`.
 Whatever you choose, say so when you report the result.
 
 ---
@@ -417,9 +412,10 @@ GROUP = find("Amritsar")["stable_id"].iloc[0]
 
 g = stats[(stats["stable_id"] == GROUP) & (stats["crop"] == "Wheat")
           & (stats["indicator"] == "area")]
+n_ids = lambda s: s.fillna("").str.split(",").map(lambda ids: len([i for i in ids if i])).max()
 g = g.groupby("year").agg(value=("value", "sum"), complete=("complete", "all"),
-                          n_constituents=("n_constituents", "max"),
-                          n_in_group=("n_in_group", "max"))
+                          n_reporting=("constituent_ids", n_ids),
+                          n_missing=("missing_unit_ids", n_ids))
 
 fig, ax = plt.subplots(figsize=(8, 4))
 ax.plot(g.index, g["value"] / 1e3, color="black", lw=2)
@@ -495,7 +491,6 @@ row. The wide file makes the comparison easy.
 
 ```python
 wide = pd.read_csv(PRODUCTS / "crop_stats_stabilized_wide.csv", low_memory=False)
-wide = wide[~wide["late_reporting"]].copy()
 
 wide["ratio"] = wide["production_mt"] / wide["area_ha"]
 rel = ((wide["yield_mt_ha"] - wide["ratio"]).abs() / wide["yield_mt_ha"])
@@ -508,11 +503,10 @@ print(f"among rows flagged complete_all, differing by more than 1%: "
 ```
 
 The handful of `complete_all` rows where the two still differ have something in common:
-their area row has more reporters (`n_constituents`) than the group had members that year
-(`n_in_group`). That happens when a newly created district files its first return a year
-before the lineage counts it as a member. The area sum includes it, the completeness
-check does not know about it, and the yield is computed from the districts that reported
-both. If you want to see them, filter the tidy file on `n_constituents > n_in_group`.
+their area row's `constituent_ids` include a newly created district that filed its first
+return a year before the lineage counts it as a member. The area sum includes it, the
+completeness check does not know about it, and the yield is computed from the districts
+that reported both.
 
 Use `yield_mt_ha` as published. If you need a yield for a larger region, compute it
 from the region's own production and area sums, restricted to rows where both exist,
@@ -588,14 +582,12 @@ Each of these has caught someone. Details and numbers are in `RUNNING.md` sectio
   sit one year later than the agricultural year they belong to.
 - **Starting at 1997.** It has no Rabi or Summer rows. Start at 1998 for anything
   seasonal.
-- **Forgetting `late_reporting`.** Such rows would have no completeness columns and no
-  polygon. The current release has none; section 2 still filters on the column.
-- **Ignoring `completeness`.** A dip can be a silent district. Section 7.
+- **Ignoring `complete`.** A dip can be a silent district. Section 7.
 - **Dividing production by area and calling it yield.** Section 10.
 - **Comparing rice production with FAOSTAT.** This file is milled rice; FAOSTAT reports
   paddy. Area agrees, production sits about a third lower.
-- **Looking for chickpea (Gram) before 2021.** It is absent from the historical source
-  and enters with the 2021-24 workbook.
+- **Looking for chickpea (Gram).** It is not in the release: the historical source does not
+  carry it, and the two workbook years were left out (README, "Changes to the data").
 - **Reading a grey polygon as zero.** Missing is not zero. Delhi, Jharkhand and Jammu
   and Kashmir all have multi-year gaps.
 - **Running `jupytext --sync`.** It can overwrite a source file with a stale notebook.

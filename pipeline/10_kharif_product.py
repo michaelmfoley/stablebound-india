@@ -281,6 +281,24 @@ def as_bool(series: pd.Series) -> pd.Series:
     return series.map(lambda v: v is True or str(v) == "True")
 
 
+def with_package_provenance(tidy: pd.DataFrame, aggregated: pd.DataFrame) -> pd.DataFrame:
+    """Give the released tidy file back the columns this product's schema uses.
+
+    Since 2026-12-16 the released files carry `complete`, the two id lists and `notes`
+    only; the package's counts and `late_reporting` stay in stats_aggregated.csv, and
+    the defect codes moved into `notes`. This product was delivered with the earlier
+    schema, so it takes the counts from the package file (same rows, joined on the
+    package's `variable`) and the bare codes from `notes`.
+    """
+    keys = ["stable_id", "year", "season", "variable"]
+    counts = aggregated[keys + ["n_constituents", "n_in_group", "completeness", "late_reporting"]]
+    out = tidy.merge(counts, on=keys, how="left", validate="one_to_one")
+    out["suspected_defect"] = out["notes"].fillna("").astype(str).map(
+        lambda v: ";".join(c.removeprefix("suspected_defect:") for c in v.split(";")
+                           if c.startswith("suspected_defect:")))
+    return out
+
+
 def build_product(tidy: pd.DataFrame, sources: pd.DataFrame) -> pd.DataFrame:
     """One row per (stable_id, year, crop) with every indicator's provenance."""
     keys = ["stable_id", "year", "crop", "crop_code", "late_reporting"]
@@ -524,7 +542,8 @@ def step_product(manifest: Path) -> None:
         if stale.is_file():
             stale.unlink()
 
-    tidy = pd.read_csv(agg / "crop_stats_stabilized.csv", low_memory=False)
+    tidy = with_package_provenance(pd.read_csv(agg / "crop_stats_stabilized.csv", low_memory=False),
+                                   pd.read_csv(agg / "stats_aggregated.csv", low_memory=False))
     fold_report = pd.read_csv(BUILD / "fold_report.csv")
     product = build_product(tidy, fold_report)
     product.to_csv(PRODUCT / PRODUCT_FILE, index=False)
