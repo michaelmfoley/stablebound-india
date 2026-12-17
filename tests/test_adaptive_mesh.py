@@ -1,6 +1,6 @@
 """Pin the adaptive merge algorithm's behaviour.
 
-`analysis/adaptive/_mesh.py` consolidates two copies of this algorithm that were
+`analysis/_adaptive_mesh.py` consolidates two copies of this algorithm that were
 kept in step by hand, with a comment in one of them asking whoever edits the other
 to remember. They happened to still agree when merged -- verified by running both
 against these same inputs -- but nothing enforced it.
@@ -29,7 +29,7 @@ import pandas as pd
 import pytest
 
 _REPO = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(_REPO / "analysis" / "adaptive"))
+sys.path.insert(0, str(_REPO / "analysis"))
 sys.path.insert(0, str(_REPO / "pipeline"))
 
 # pyproj resolves its database at import time, so PROJ has to be configured before
@@ -43,7 +43,7 @@ ensure_proj()
 gpd = pytest.importorskip("geopandas")
 from shapely.geometry import box  # noqa: E402
 
-import _mesh  # noqa: E402
+import _adaptive_mesh as _mesh  # noqa: E402
 
 
 #: Group count after merging at each quantile threshold, on the grid below.

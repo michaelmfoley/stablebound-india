@@ -40,10 +40,6 @@
       "bytes": 31767,
       "sha256": "b64853b18789f3c7469499ca8739cf713b2265e3129653576db21b224ddf5875"
     },
-    "06_base_year/base_year_tradeoff.json": {
-      "bytes": 12273,
-      "sha256": "14d9118bd03192346095314eab6e251ac902603b3b54fcbe4666a012481b9392"
-    },
     "06_stabilized/crop_stats_stabilized.csv": {
       "bytes": 94791874,
       "sha256": "b2a40ee4a4d19556df4617d0c58ecc3bdc6266685f90beea983be7901381ebfb"
@@ -60,85 +56,89 @@
       "bytes": 320,
       "sha256": "a2dbe1a8f84573aede93055c6ec5b2fb4db56b9977707cd441a0ecf5e2a95b80"
     },
-    "09_breakpoint_attribution/numbers.json": {
+    "analysis/base_year_tradeoff/base_year_tradeoff.json": {
+      "bytes": 12273,
+      "sha256": "14d9118bd03192346095314eab6e251ac902603b3b54fcbe4666a012481b9392"
+    },
+    "analysis/breakpoint_attribution/numbers.json": {
       "bytes": 735,
       "sha256": "9df5a9d8f31adae94596a0a5b3ed67603099d646be1ff9ef4b082c3b084787e4"
     },
-    "09_breakpoint_comparisons/numbers.json": {
-      "bytes": 3192,
-      "sha256": "3207c175c70a37fd109ab57f238eafeec0e7503bf651571891747609f0f29697"
+    "analysis/breakpoint_sensitivity/production/breakpoint_enrichment_numbers.json": {
+      "bytes": 2650,
+      "sha256": "8ff7880ecafd799aac3bf205e08b8d52098331fea54418c0d8c2dde71e709aba"
     },
-    "09_breakpoint_sensitivity/production/fig08_enrichment_numbers.json": {
-      "bytes": 2644,
-      "sha256": "86d5c67b8f52d5eb46e7303bb2c616305ff755d7df47efc3e09ddc2b3beb7ac1"
+    "analysis/breakpoint_sensitivity/production/numbers.json": {
+      "bytes": 794,
+      "sha256": "3ee6e130794191a5652c7e053f3b6eb18f3e35c34066f59f6db5407c4c5c4594"
     },
-    "09_breakpoint_sensitivity/production/numbers.json": {
-      "bytes": 788,
-      "sha256": "5a2816e62752f875e7df95cbb718c03cb255bc1f7e276efa30dc5107f75f6e74"
-    },
-    "09_breakpoint_sensitivity/summary.json": {
+    "analysis/breakpoint_sensitivity/summary.json": {
       "bytes": 6538,
       "sha256": "81ac00018015ee726c5cfc08b2da472283824b82000bd9127ab8439a8e340a5e"
     },
-    "09_icrisat_comparison/numbers.json": {
-      "bytes": 41923,
-      "sha256": "6da4f4d133c05b05fcafc8fb55be52b852652d23f91e7cd35decdfeb4c8d153f"
-    },
-    "crop_table.tex": {
-      "bytes": 3001,
-      "sha256": "e7b25b7396581038dfd2f0c5e78d74f1951bcc10c9724b5ebe6c31e4b8b2753b"
-    },
-    "cross_validation/national_comparison.csv": {
-      "bytes": 5850,
-      "sha256": "3f27925ed4650447dafdd9efe95a36abc4673564ba1f9976cfee9f4802a80b81"
-    },
-    "cross_validation/national_comparison.json": {
-      "bytes": 10261,
-      "sha256": "9adb820f832b3d675d9bc8ee2359c45fa55953a90806b54b454480aa930709e5"
-    },
-    "faostat_table.tex": {
-      "bytes": 6987,
-      "sha256": "8797966ba66c2812446e3949e361ceb301aa1dfd5ba85bc61175634d76064f9c"
-    },
-    "figures/fig01_case_study_numbers.json": {
-      "bytes": 943,
-      "sha256": "5541b7a8a54fbe1d3f8afb61a45463facfd5e04480866fe6dc93988eb52c3051"
-    },
-    "figures/fig04_split_overview_numbers.json": {
-      "bytes": 361,
-      "sha256": "f0a2e52a01f2c8aa95b8beea74c6698f0a575c2f78a8eb852cb5499e38d9e6d3"
-    },
-    "figures/fig08_breakpoint_enrichment/fig08_enrichment_numbers.json": {
-      "bytes": 2579,
-      "sha256": "03650612a19688ab49d8a4b8d60727dcd05a42ee8e0bb9baf20d12110d3eb9f3"
-    },
-    "figures/fig09_breakpoint_rate/fig09_breakpoint_rate_numbers.json": {
-      "bytes": 3425,
-      "sha256": "910dad6e35916a3d36a018ff618aa14c54c8d693cc21cf3bb86839e64cdb8073"
-    },
-    "figures/fig11_stable_boundary_map/fig11_numbers.json": {
-      "bytes": 147,
-      "sha256": "41bdf5ff070acfab132693fe6584563ffa6b82efdce58f5e5cc0133b030ab364"
-    },
-    "icrisat_table.tex": {
+    "analysis/icrisat_comparison/icrisat_table.tex": {
       "bytes": 5801,
       "sha256": "912087dd06d702bf95d66680dd543263f5ae53dc5afcad5fc044b077f428042b"
     },
-    "shapefile_vintage/gadm_4.1.json": {
+    "analysis/icrisat_comparison/numbers.json": {
+      "bytes": 41923,
+      "sha256": "6da4f4d133c05b05fcafc8fb55be52b852652d23f91e7cd35decdfeb4c8d153f"
+    },
+    "analysis/matched_event_breakpoints/numbers.json": {
+      "bytes": 3192,
+      "sha256": "3207c175c70a37fd109ab57f238eafeec0e7503bf651571891747609f0f29697"
+    },
+    "analysis/national_comparison/faostat_table.tex": {
+      "bytes": 6987,
+      "sha256": "8797966ba66c2812446e3949e361ceb301aa1dfd5ba85bc61175634d76064f9c"
+    },
+    "analysis/national_comparison/national_comparison.csv": {
+      "bytes": 5850,
+      "sha256": "3f27925ed4650447dafdd9efe95a36abc4673564ba1f9976cfee9f4802a80b81"
+    },
+    "analysis/national_comparison/national_comparison.json": {
+      "bytes": 10261,
+      "sha256": "9adb820f832b3d675d9bc8ee2359c45fa55953a90806b54b454480aa930709e5"
+    },
+    "analysis/paper_macros/crop_table.tex": {
+      "bytes": 2999,
+      "sha256": "50b8cf1577f3d532a6966d1464709edbe41b577755e3b3420edef90da6bae76c"
+    },
+    "analysis/paper_macros/stats.tex": {
+      "bytes": 40225,
+      "sha256": "d8613e2ed324c6cd8f9854960bd425daff50b42aa3c92284447cf084dfc521ab"
+    },
+    "figures/adaptive_coarsening_rate/numbers.json": {
+      "bytes": 3425,
+      "sha256": "910dad6e35916a3d36a018ff618aa14c54c8d693cc21cf3bb86839e64cdb8073"
+    },
+    "figures/breakpoint_enrichment/numbers.json": {
+      "bytes": 2579,
+      "sha256": "03650612a19688ab49d8a4b8d60727dcd05a42ee8e0bb9baf20d12110d3eb9f3"
+    },
+    "figures/case_study_amritsar/numbers.json": {
+      "bytes": 943,
+      "sha256": "5541b7a8a54fbe1d3f8afb61a45463facfd5e04480866fe6dc93988eb52c3051"
+    },
+    "figures/split_overview_map/numbers.json": {
+      "bytes": 361,
+      "sha256": "f0a2e52a01f2c8aa95b8beea74c6698f0a575c2f78a8eb852cb5499e38d9e6d3"
+    },
+    "figures/stable_boundary_map/numbers.json": {
+      "bytes": 147,
+      "sha256": "41bdf5ff070acfab132693fe6584563ffa6b82efdce58f5e5cc0133b030ab364"
+    },
+    "tools/shapefile_vintage/gadm_4.1.json": {
       "bytes": 5482,
       "sha256": "41f47ba34e346d1e25214d236738d159e9ece1dab77c6b8725d1788872e46333"
     },
-    "shapefile_vintage/gaul_2025.json": {
+    "tools/shapefile_vintage/gaul_2025.json": {
       "bytes": 8601,
       "sha256": "4357867ba84c213e83c520223b23a3f29c8ab4120342767c526f66aaf0fbd2e8"
     },
-    "shapefile_vintage/geolocet_2024.json": {
+    "tools/shapefile_vintage/geolocet_2024.json": {
       "bytes": 1121,
       "sha256": "b1fcefaa6dda6338ac905b2a15c6ee9977c24162b83b684e462458509e4ea673"
-    },
-    "stats.tex": {
-      "bytes": 39209,
-      "sha256": "8dbc82301147f590febde666c5afcb73889313fa010800c8170c9d34ceb4dcb4"
     }
   },
   "invariants": {
@@ -227,1263 +227,1263 @@
       "value": 47.98572558
     },
     "paper_macro_AdaptiveGroupMedianQSeven": {
-      "means": "the paper macro \\AdaptiveGroupMedianQSeven changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AdaptiveGroupMedianQSeven changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "3"
     },
     "paper_macro_AdaptiveGroupMedianQThree": {
-      "means": "the paper macro \\AdaptiveGroupMedianQThree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AdaptiveGroupMedianQThree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2"
     },
     "paper_macro_AdaptiveGroupSizeQSeven": {
-      "means": "the paper macro \\AdaptiveGroupSizeQSeven changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AdaptiveGroupSizeQSeven changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "5.3"
     },
     "paper_macro_AdaptiveGroupSizeQThree": {
-      "means": "the paper macro \\AdaptiveGroupSizeQThree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AdaptiveGroupSizeQThree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2.9"
     },
     "paper_macro_AgreePct": {
-      "means": "the paper macro \\AgreePct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AgreePct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "5"
     },
     "paper_macro_AmritsarAreaDropPct": {
-      "means": "the paper macro \\AmritsarAreaDropPct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarAreaDropPct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "48"
     },
     "paper_macro_AmritsarAreaInflationPct": {
-      "means": "the paper macro \\AmritsarAreaInflationPct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarAreaInflationPct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "540"
     },
     "paper_macro_AmritsarProdDropPct": {
-      "means": "the paper macro \\AmritsarProdDropPct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarProdDropPct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "46"
     },
     "paper_macro_AmritsarProductionInflationPct": {
-      "means": "the paper macro \\AmritsarProductionInflationPct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarProductionInflationPct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "184"
     },
     "paper_macro_AmritsarSigmaAreaNaive": {
-      "means": "the paper macro \\AmritsarSigmaAreaNaive changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarSigmaAreaNaive changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.166"
     },
     "paper_macro_AmritsarSigmaAreaStable": {
-      "means": "the paper macro \\AmritsarSigmaAreaStable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarSigmaAreaStable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.026"
     },
     "paper_macro_AmritsarSigmaProdNaive": {
-      "means": "the paper macro \\AmritsarSigmaProdNaive changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarSigmaProdNaive changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.2103"
     },
     "paper_macro_AmritsarSigmaProdStable": {
-      "means": "the paper macro \\AmritsarSigmaProdStable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarSigmaProdStable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.0742"
     },
     "paper_macro_AmritsarYieldChangeSplitPct": {
-      "means": "the paper macro \\AmritsarYieldChangeSplitPct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarYieldChangeSplitPct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "4"
     },
     "paper_macro_AmritsarYieldGapLastPct": {
-      "means": "the paper macro \\AmritsarYieldGapLastPct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarYieldGapLastPct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "9"
     },
     "paper_macro_AmritsarYieldGapLastYear": {
-      "means": "the paper macro \\AmritsarYieldGapLastYear changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarYieldGapLastYear changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2022"
     },
     "paper_macro_AmritsarYieldGapSplitPct": {
-      "means": "the paper macro \\AmritsarYieldGapSplitPct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarYieldGapSplitPct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.8"
     },
     "paper_macro_AmritsarYieldInflationPct": {
-      "means": "the paper macro \\AmritsarYieldInflationPct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\AmritsarYieldInflationPct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.7"
     },
     "paper_macro_BajraAloneAreaOffset": {
-      "means": "the paper macro \\BajraAloneAreaOffset changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BajraAloneAreaOffset changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-20.5"
     },
     "paper_macro_BaseYear": {
-      "means": "the paper macro \\BaseYear changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BaseYear changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1997"
     },
     "paper_macro_BaseYearHalfDataPoints": {
-      "means": "the paper macro \\BaseYearHalfDataPoints changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BaseYearHalfDataPoints changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2014"
     },
     "paper_macro_BaseYearPeakDataPoints": {
-      "means": "the paper macro \\BaseYearPeakDataPoints changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BaseYearPeakDataPoints changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1999"
     },
     "paper_macro_BaseYearRangeFirst": {
-      "means": "the paper macro \\BaseYearRangeFirst changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BaseYearRangeFirst changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1997"
     },
     "paper_macro_BaseYearRangeLast": {
-      "means": "the paper macro \\BaseYearRangeLast changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BaseYearRangeLast changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2022"
     },
     "paper_macro_BgRateNaive": {
-      "means": "the paper macro \\BgRateNaive changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BgRateNaive changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.0102"
     },
     "paper_macro_BgRateNaiveProduction": {
-      "means": "the paper macro \\BgRateNaiveProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BgRateNaiveProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.008"
     },
     "paper_macro_BgRateStable": {
-      "means": "the paper macro \\BgRateStable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BgRateStable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.0108"
     },
     "paper_macro_BgRateStableProduction": {
-      "means": "the paper macro \\BgRateStableProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BgRateStableProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.0087"
     },
     "paper_macro_BreakpointEventCropPairs": {
-      "means": "the paper macro \\BreakpointEventCropPairs changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointEventCropPairs changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "504"
     },
     "paper_macro_BreakpointEventCropPairsProduction": {
-      "means": "the paper macro \\BreakpointEventCropPairsProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointEventCropPairsProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "504"
     },
     "paper_macro_BreakpointFlaggedYearsNaive": {
-      "means": "the paper macro \\BreakpointFlaggedYearsNaive changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointFlaggedYearsNaive changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "107"
     },
     "paper_macro_BreakpointFlaggedYearsStable": {
-      "means": "the paper macro \\BreakpointFlaggedYearsStable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointFlaggedYearsStable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "11"
     },
     "paper_macro_BreakpointPnaive": {
-      "means": "the paper macro \\BreakpointPnaive changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointPnaive changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "21.23"
     },
     "paper_macro_BreakpointPstable": {
-      "means": "the paper macro \\BreakpointPstable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointPstable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2.18"
     },
     "paper_macro_BreakpointReduction": {
-      "means": "the paper macro \\BreakpointReduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointReduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "91.59"
     },
     "paper_macro_BreakpointReductionNaNNative": {
-      "means": "the paper macro \\BreakpointReductionNaNNative changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointReductionNaNNative changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "94.29"
     },
     "paper_macro_BreakpointReductionProduction": {
-      "means": "the paper macro \\BreakpointReductionProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointReductionProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "87.5"
     },
     "paper_macro_BreakpointReductionSeedMax": {
-      "means": "the paper macro \\BreakpointReductionSeedMax changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointReductionSeedMax changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "92.52"
     },
     "paper_macro_BreakpointReductionSeedMin": {
-      "means": "the paper macro \\BreakpointReductionSeedMin changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointReductionSeedMin changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "91.59"
     },
     "paper_macro_BreakpointSeed": {
-      "means": "the paper macro \\BreakpointSeed changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointSeed changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1"
     },
     "paper_macro_BreakpointWindowYearsNaive": {
-      "means": "the paper macro \\BreakpointWindowYearsNaive changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointWindowYearsNaive changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1362"
     },
     "paper_macro_BreakpointWindowYearsStable": {
-      "means": "the paper macro \\BreakpointWindowYearsStable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointWindowYearsStable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1364"
     },
     "paper_macro_BreakpointsFixed": {
-      "means": "the paper macro \\BreakpointsFixed changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointsFixed changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "98"
     },
     "paper_macro_BreakpointsFound": {
-      "means": "the paper macro \\BreakpointsFound changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointsFound changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "107"
     },
     "paper_macro_BreakpointsFoundNaNNative": {
-      "means": "the paper macro \\BreakpointsFoundNaNNative changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointsFoundNaNNative changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "105"
     },
     "paper_macro_BreakpointsFoundProduction": {
-      "means": "the paper macro \\BreakpointsFoundProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointsFoundProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "32"
     },
     "paper_macro_BreakpointsFoundSeedMax": {
-      "means": "the paper macro \\BreakpointsFoundSeedMax changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointsFoundSeedMax changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "107"
     },
     "paper_macro_BreakpointsFoundSeedMin": {
-      "means": "the paper macro \\BreakpointsFoundSeedMin changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointsFoundSeedMin changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "106"
     },
     "paper_macro_BreakpointsNewUnderStable": {
-      "means": "the paper macro \\BreakpointsNewUnderStable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointsNewUnderStable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2"
     },
     "paper_macro_BreakpointsRemaining": {
-      "means": "the paper macro \\BreakpointsRemaining changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointsRemaining changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "9"
     },
     "paper_macro_BreakpointsRemainingNaNNative": {
-      "means": "the paper macro \\BreakpointsRemainingNaNNative changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointsRemainingNaNNative changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "6"
     },
     "paper_macro_BreakpointsRemainingProduction": {
-      "means": "the paper macro \\BreakpointsRemainingProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\BreakpointsRemainingProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "4"
     },
     "paper_macro_CoconutNutsPerTonneFao": {
-      "means": "the paper macro \\CoconutNutsPerTonneFao changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CoconutNutsPerTonneFao changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1,450"
     },
     "paper_macro_CropsAgreeBoth": {
-      "means": "the paper macro \\CropsAgreeBoth changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsAgreeBoth changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "Rice, Wheat, Cotton (lint), Soybean, Pearl millet (bajra), Maize, Sorghum (jowar), Groundnut, Sugarcane, Castor, Barley, Safflower"
     },
     "paper_macro_CropsDisagreeBoth": {
-      "means": "the paper macro \\CropsDisagreeBoth changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsDisagreeBoth changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "Onion"
     },
     "paper_macro_CropsFaoLabelLaterRecent": {
-      "means": "the paper macro \\CropsFaoLabelLaterRecent changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsFaoLabelLaterRecent changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "none"
     },
     "paper_macro_CropsFaoLabelLaterThroughout": {
-      "means": "the paper macro \\CropsFaoLabelLaterThroughout changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsFaoLabelLaterThroughout changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "none"
     },
     "paper_macro_CropsFaoLabelShifted": {
-      "means": "the paper macro \\CropsFaoLabelShifted changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsFaoLabelShifted changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "none"
     },
     "paper_macro_CropsFaoNextLabel": {
-      "means": "the paper macro \\CropsFaoNextLabel changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsFaoNextLabel changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "Arecanut, Banana, Black pepper, Cashew, Coconut, Garlic, Sugarcane, Cassava (tapioca)"
     },
     "paper_macro_CropsFaoNotIcrisat": {
-      "means": "the paper macro \\CropsFaoNotIcrisat changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsFaoNotIcrisat changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "Sesame (sesamum)"
     },
     "paper_macro_CropsFaoOnlyAgree": {
-      "means": "the paper macro \\CropsFaoOnlyAgree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsFaoOnlyAgree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "Lentil (masoor), Jute, Black pepper"
     },
     "paper_macro_CropsFaoOnlyDisagree": {
-      "means": "the paper macro \\CropsFaoOnlyDisagree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsFaoOnlyDisagree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "Coconut, Arecanut, Dry chillies, Banana, Cashew, Tobacco, Garlic, Ginger, Cassava (tapioca), Sweet potato"
     },
     "paper_macro_CropsIcrisatNotFao": {
-      "means": "the paper macro \\CropsIcrisatNotFao changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsIcrisatNotFao changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "Rapeseed \\& mustard, Pigeon pea (arhar), Potato, Linseed"
     },
     "paper_macro_CropsIcrisatOnlyAgree": {
-      "means": "the paper macro \\CropsIcrisatOnlyAgree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsIcrisatOnlyAgree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "none"
     },
     "paper_macro_CropsIcrisatOnlyDisagree": {
-      "means": "the paper macro \\CropsIcrisatOnlyDisagree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsIcrisatOnlyDisagree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "Finger millet (ragi)"
     },
     "paper_macro_CropsMostRecords": {
-      "means": "the paper macro \\CropsMostRecords changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsMostRecords changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "rice, maize, and mung bean"
     },
     "paper_macro_CropsNotCompared": {
-      "means": "the paper macro \\CropsNotCompared changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsNotCompared changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "Cowpea (lobia), Horse gram, Grass pea (khesari), Mung bean (moong), Moth bean, Peas and beans, Black gram (urad)"
     },
     "paper_macro_CropsSeasonLabelExcluded": {
-      "means": "the paper macro \\CropsSeasonLabelExcluded changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsSeasonLabelExcluded changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "Wheat, Barley, Rapeseed \\& mustard, Linseed, Lentil (masoor)"
     },
     "paper_macro_CropsUntestable": {
-      "means": "the paper macro \\CropsUntestable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsUntestable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "none"
     },
     "paper_macro_CropsUnvalidated": {
-      "means": "the paper macro \\CropsUnvalidated changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\CropsUnvalidated changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "Cardamom, Coriander, Guar, Mesta, Niger seed, Other cereals, Sunn hemp, Turmeric"
     },
     "paper_macro_DataPointsBaseFirst": {
-      "means": "the paper macro \\DataPointsBaseFirst changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\DataPointsBaseFirst changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "533896"
     },
     "paper_macro_DataPointsBaseLast": {
-      "means": "the paper macro \\DataPointsBaseLast changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\DataPointsBaseLast changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "32082"
     },
     "paper_macro_DataPointsBaseMeshTwentyTen": {
-      "means": "the paper macro \\DataPointsBaseMeshTwentyTen changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\DataPointsBaseMeshTwentyTen changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "282902"
     },
     "paper_macro_DataPointsBasePeak": {
-      "means": "the paper macro \\DataPointsBasePeak changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\DataPointsBasePeak changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "582019"
     },
     "paper_macro_DataPointsBaseTwentyTen": {
-      "means": "the paper macro \\DataPointsBaseTwentyTen changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\DataPointsBaseTwentyTen changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "356500"
     },
     "paper_macro_EnrichmentNaive": {
-      "means": "the paper macro \\EnrichmentNaive changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentNaive changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "4.15"
     },
     "paper_macro_EnrichmentNaiveHi": {
-      "means": "the paper macro \\EnrichmentNaiveHi changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentNaiveHi changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "5.1"
     },
     "paper_macro_EnrichmentNaiveLo": {
-      "means": "the paper macro \\EnrichmentNaiveLo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentNaiveLo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "3.4"
     },
     "paper_macro_EnrichmentNaiveMaxTau": {
-      "means": "the paper macro \\EnrichmentNaiveMaxTau changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentNaiveMaxTau changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "5.59"
     },
     "paper_macro_EnrichmentNaiveNaNNative": {
-      "means": "the paper macro \\EnrichmentNaiveNaNNative changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentNaiveNaNNative changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "4.6"
     },
     "paper_macro_EnrichmentNaiveProduction": {
-      "means": "the paper macro \\EnrichmentNaiveProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentNaiveProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "3"
     },
     "paper_macro_EnrichmentNaiveProductionHi": {
-      "means": "the paper macro \\EnrichmentNaiveProductionHi changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentNaiveProductionHi changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "3.9"
     },
     "paper_macro_EnrichmentNaiveProductionLo": {
-      "means": "the paper macro \\EnrichmentNaiveProductionLo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentNaiveProductionLo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2.4"
     },
     "paper_macro_EnrichmentNaiveSeedMax": {
-      "means": "the paper macro \\EnrichmentNaiveSeedMax changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentNaiveSeedMax changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "4.2"
     },
     "paper_macro_EnrichmentNaiveSeedMin": {
-      "means": "the paper macro \\EnrichmentNaiveSeedMin changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentNaiveSeedMin changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "4.1"
     },
     "paper_macro_EnrichmentStable": {
-      "means": "the paper macro \\EnrichmentStable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentStable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.27"
     },
     "paper_macro_EnrichmentStableHi": {
-      "means": "the paper macro \\EnrichmentStableHi changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentStableHi changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.7"
     },
     "paper_macro_EnrichmentStableLo": {
-      "means": "the paper macro \\EnrichmentStableLo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentStableLo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.9"
     },
     "paper_macro_EnrichmentStableNaNNative": {
-      "means": "the paper macro \\EnrichmentStableNaNNative changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentStableNaNNative changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.3"
     },
     "paper_macro_EnrichmentStableProduction": {
-      "means": "the paper macro \\EnrichmentStableProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentStableProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.6"
     },
     "paper_macro_EnrichmentStableProductionHi": {
-      "means": "the paper macro \\EnrichmentStableProductionHi changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentStableProductionHi changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2.2"
     },
     "paper_macro_EnrichmentStableProductionLo": {
-      "means": "the paper macro \\EnrichmentStableProductionLo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentStableProductionLo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.1"
     },
     "paper_macro_EnrichmentStableSeedMax": {
-      "means": "the paper macro \\EnrichmentStableSeedMax changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentStableSeedMax changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.3"
     },
     "paper_macro_EnrichmentStableSeedMin": {
-      "means": "the paper macro \\EnrichmentStableSeedMin changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EnrichmentStableSeedMin changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.3"
     },
     "paper_macro_EventRateNaive": {
-      "means": "the paper macro \\EventRateNaive changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EventRateNaive changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.0423"
     },
     "paper_macro_EventRateStable": {
-      "means": "the paper macro \\EventRateStable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\EventRateStable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.0137"
     },
     "paper_macro_FaoCoconutStepPct": {
-      "means": "the paper macro \\FaoCoconutStepPct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\FaoCoconutStepPct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "47"
     },
     "paper_macro_FaoLabelMinR": {
-      "means": "the paper macro \\FaoLabelMinR changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\FaoLabelMinR changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": ""
     },
     "paper_macro_FaoShiftFrom": {
-      "means": "the paper macro \\FaoShiftFrom changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\FaoShiftFrom changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "none"
     },
     "paper_macro_FaoShiftHelps": {
-      "means": "the paper macro \\FaoShiftHelps changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\FaoShiftHelps changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "none"
     },
     "paper_macro_FigEightPolygons": {
-      "means": "the paper macro \\FigEightPolygons changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\FigEightPolygons changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "116"
     },
     "paper_macro_FigEightPolygonsFourPlus": {
-      "means": "the paper macro \\FigEightPolygonsFourPlus changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\FigEightPolygonsFourPlus changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "25"
     },
     "paper_macro_FigEightPolygonsThree": {
-      "means": "the paper macro \\FigEightPolygonsThree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\FigEightPolygonsThree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "18"
     },
     "paper_macro_FigEightPolygonsTwo": {
-      "means": "the paper macro \\FigEightPolygonsTwo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\FigEightPolygonsTwo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "73"
     },
     "paper_macro_FigEightSingletons": {
-      "means": "the paper macro \\FigEightSingletons changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\FigEightSingletons changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_GadmPolygons": {
-      "means": "the paper macro \\GadmPolygons changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\GadmPolygons changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "676"
     },
     "paper_macro_GadmYear": {
-      "means": "the paper macro \\GadmYear changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\GadmYear changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2015"
     },
     "paper_macro_GaulPolygons": {
-      "means": "the paper macro \\GaulPolygons changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\GaulPolygons changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "701"
     },
     "paper_macro_GaulYear": {
-      "means": "the paper macro \\GaulYear changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\GaulYear changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2020"
     },
     "paper_macro_GeolocetPolygons": {
-      "means": "the paper macro \\GeolocetPolygons changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\GeolocetPolygons changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "786"
     },
     "paper_macro_GeolocetYear": {
-      "means": "the paper macro \\GeolocetYear changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\GeolocetYear changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2024"
     },
     "paper_macro_GurRatioMax": {
-      "means": "the paper macro \\GurRatioMax changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\GurRatioMax changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "10.3"
     },
     "paper_macro_GurRatioMin": {
-      "means": "the paper macro \\GurRatioMin changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\GurRatioMin changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "8.9"
     },
     "paper_macro_IcrAssamChirangShare": {
-      "means": "the paper macro \\IcrAssamChirangShare changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrAssamChirangShare changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "40"
     },
     "paper_macro_IcrBiasArea": {
-      "means": "the paper macro \\IcrBiasArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrBiasArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-0.7"
     },
     "paper_macro_IcrBiasAreaExclOrissa": {
-      "means": "the paper macro \\IcrBiasAreaExclOrissa changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrBiasAreaExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-0.2"
     },
     "paper_macro_IcrBiasProduction": {
-      "means": "the paper macro \\IcrBiasProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrBiasProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-0.7"
     },
     "paper_macro_IcrBiasProductionExclOrissa": {
-      "means": "the paper macro \\IcrBiasProductionExclOrissa changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrBiasProductionExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-0.4"
     },
     "paper_macro_IcrChangeRArea": {
-      "means": "the paper macro \\IcrChangeRArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrChangeRArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.97"
     },
     "paper_macro_IcrChangeRLowArea": {
-      "means": "the paper macro \\IcrChangeRLowArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrChangeRLowArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "15"
     },
     "paper_macro_IcrChangeRLowProduction": {
-      "means": "the paper macro \\IcrChangeRLowProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrChangeRLowProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "8"
     },
     "paper_macro_IcrChangeRProduction": {
-      "means": "the paper macro \\IcrChangeRProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrChangeRProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.98"
     },
     "paper_macro_IcrChangeRSugarcaneYield": {
-      "means": "the paper macro \\IcrChangeRSugarcaneYield changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrChangeRSugarcaneYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.92"
     },
     "paper_macro_IcrChangeRYield": {
-      "means": "the paper macro \\IcrChangeRYield changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrChangeRYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.00"
     },
     "paper_macro_IcrDefectCellsArea": {
-      "means": "the paper macro \\IcrDefectCellsArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrDefectCellsArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "350"
     },
     "paper_macro_IcrDefectCellsProduction": {
-      "means": "the paper macro \\IcrDefectCellsProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrDefectCellsProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "331"
     },
     "paper_macro_IcrFloor": {
-      "means": "the paper macro \\IcrFloor changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrFloor changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1000"
     },
     "paper_macro_IcrFloorShareCellsArea": {
-      "means": "the paper macro \\IcrFloorShareCellsArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrFloorShareCellsArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "32.5"
     },
     "paper_macro_IcrFloorShareCellsProduction": {
-      "means": "the paper macro \\IcrFloorShareCellsProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrFloorShareCellsProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "30.6"
     },
     "paper_macro_IcrFloorShareTotalArea": {
-      "means": "the paper macro \\IcrFloorShareTotalArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrFloorShareTotalArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.25"
     },
     "paper_macro_IcrFloorShareTotalProduction": {
-      "means": "the paper macro \\IcrFloorShareTotalProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrFloorShareTotalProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.10"
     },
     "paper_macro_IcrGujaratAsPrinted": {
-      "means": "the paper macro \\IcrGujaratAsPrinted changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrGujaratAsPrinted changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "13"
     },
     "paper_macro_IcrGujaratParents": {
-      "means": "the paper macro \\IcrGujaratParents changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrGujaratParents changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "6"
     },
     "paper_macro_IcrGujaratRecovered": {
-      "means": "the paper macro \\IcrGujaratRecovered changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrGujaratRecovered changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "85"
     },
     "paper_macro_IcrIcrisatOnlyCellsArea": {
-      "means": "the paper macro \\IcrIcrisatOnlyCellsArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrIcrisatOnlyCellsArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1606"
     },
     "paper_macro_IcrIcrisatOnlyCellsProduction": {
-      "means": "the paper macro \\IcrIcrisatOnlyCellsProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrIcrisatOnlyCellsProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "814"
     },
     "paper_macro_IcrIcrisatOnlyShareArea": {
-      "means": "the paper macro \\IcrIcrisatOnlyShareArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrIcrisatOnlyShareArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.60"
     },
     "paper_macro_IcrIcrisatOnlyShareProduction": {
-      "means": "the paper macro \\IcrIcrisatOnlyShareProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrIcrisatOnlyShareProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.37"
     },
     "paper_macro_IcrLeftOutArea": {
-      "means": "the paper macro \\IcrLeftOutArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrLeftOutArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.5"
     },
     "paper_macro_IcrLeftOutProduction": {
-      "means": "the paper macro \\IcrLeftOutProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrLeftOutProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.8"
     },
     "paper_macro_IcrMinChanges": {
-      "means": "the paper macro \\IcrMinChanges changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrMinChanges changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "8"
     },
     "paper_macro_IcrNcellsArea": {
-      "means": "the paper macro \\IcrNcellsArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrNcellsArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "49306"
     },
     "paper_macro_IcrNcellsProduction": {
-      "means": "the paper macro \\IcrNcellsProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrNcellsProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "44085"
     },
     "paper_macro_IcrNcrops": {
-      "means": "the paper macro \\IcrNcrops changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrNcrops changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "19"
     },
     "paper_macro_IcrOursOnlyCellsArea": {
-      "means": "the paper macro \\IcrOursOnlyCellsArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrOursOnlyCellsArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "304"
     },
     "paper_macro_IcrOursOnlyCellsProduction": {
-      "means": "the paper macro \\IcrOursOnlyCellsProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrOursOnlyCellsProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "204"
     },
     "paper_macro_IcrOursOnlyShareArea": {
-      "means": "the paper macro \\IcrOursOnlyShareArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrOursOnlyShareArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.13"
     },
     "paper_macro_IcrOursOnlyShareProduction": {
-      "means": "the paper macro \\IcrOursOnlyShareProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrOursOnlyShareProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.09"
     },
     "paper_macro_IcrRouteGeometryShare": {
-      "means": "the paper macro \\IcrRouteGeometryShare changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrRouteGeometryShare changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "7.9"
     },
     "paper_macro_IcrRouteNameShare": {
-      "means": "the paper macro \\IcrRouteNameShare changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrRouteNameShare changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "70.5"
     },
     "paper_macro_IcrRouteTableShare": {
-      "means": "the paper macro \\IcrRouteTableShare changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrRouteTableShare changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "20.1"
     },
     "paper_macro_IcrTamilNaduAsPrinted": {
-      "means": "the paper macro \\IcrTamilNaduAsPrinted changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrTamilNaduAsPrinted changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "61"
     },
     "paper_macro_IcrTamilNaduSwappedBack": {
-      "means": "the paper macro \\IcrTamilNaduSwappedBack changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrTamilNaduSwappedBack changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2"
     },
     "paper_macro_IcrWithinOneArea": {
-      "means": "the paper macro \\IcrWithinOneArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrWithinOneArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "81.3"
     },
     "paper_macro_IcrWithinOneAreaExclOrissa": {
-      "means": "the paper macro \\IcrWithinOneAreaExclOrissa changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrWithinOneAreaExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "83.5"
     },
     "paper_macro_IcrWithinOneProduction": {
-      "means": "the paper macro \\IcrWithinOneProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrWithinOneProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "78.6"
     },
     "paper_macro_IcrWithinOneProductionExclOrissa": {
-      "means": "the paper macro \\IcrWithinOneProductionExclOrissa changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrWithinOneProductionExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "81.1"
     },
     "paper_macro_IcrWithinOneYield": {
-      "means": "the paper macro \\IcrWithinOneYield changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrWithinOneYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "81.4"
     },
     "paper_macro_IcrWithinTenArea": {
-      "means": "the paper macro \\IcrWithinTenArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrWithinTenArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "89.2"
     },
     "paper_macro_IcrWithinTenAreaExclOrissa": {
-      "means": "the paper macro \\IcrWithinTenAreaExclOrissa changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrWithinTenAreaExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "91.6"
     },
     "paper_macro_IcrWithinTenProduction": {
-      "means": "the paper macro \\IcrWithinTenProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrWithinTenProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "88.0"
     },
     "paper_macro_IcrWithinTenProductionExclOrissa": {
-      "means": "the paper macro \\IcrWithinTenProductionExclOrissa changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrWithinTenProductionExclOrissa changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "90.7"
     },
     "paper_macro_IcrWithinTenYield": {
-      "means": "the paper macro \\IcrWithinTenYield changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrWithinTenYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "92.6"
     },
     "paper_macro_IcrisatProdRMin": {
-      "means": "the paper macro \\IcrisatProdRMin changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\IcrisatProdRMin changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.88"
     },
     "paper_macro_MaizeFaoR": {
-      "means": "the paper macro \\MaizeFaoR changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MaizeFaoR changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.72"
     },
     "paper_macro_MaizeIcrisatR": {
-      "means": "the paper macro \\MaizeIcrisatR changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MaizeIcrisatR changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.99"
     },
     "paper_macro_MatchedEventRatioIcrisat": {
-      "means": "the paper macro \\MatchedEventRatioIcrisat changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioIcrisat changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.8"
     },
     "paper_macro_MatchedEventRatioIcrisatHi": {
-      "means": "the paper macro \\MatchedEventRatioIcrisatHi changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioIcrisatHi changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2.8"
     },
     "paper_macro_MatchedEventRatioIcrisatLo": {
-      "means": "the paper macro \\MatchedEventRatioIcrisatLo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioIcrisatLo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.2"
     },
     "paper_macro_MatchedEventRatioIcrisatProduction": {
-      "means": "the paper macro \\MatchedEventRatioIcrisatProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioIcrisatProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.9"
     },
     "paper_macro_MatchedEventRatioIcrisatProductionHi": {
-      "means": "the paper macro \\MatchedEventRatioIcrisatProductionHi changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioIcrisatProductionHi changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.6"
     },
     "paper_macro_MatchedEventRatioIcrisatProductionLo": {
-      "means": "the paper macro \\MatchedEventRatioIcrisatProductionLo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioIcrisatProductionLo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.3"
     },
     "paper_macro_MatchedEventRatioNameMatched": {
-      "means": "the paper macro \\MatchedEventRatioNameMatched changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioNameMatched changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "7.3"
     },
     "paper_macro_MatchedEventRatioNameMatchedHi": {
-      "means": "the paper macro \\MatchedEventRatioNameMatchedHi changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioNameMatchedHi changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "10.1"
     },
     "paper_macro_MatchedEventRatioNameMatchedLo": {
-      "means": "the paper macro \\MatchedEventRatioNameMatchedLo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioNameMatchedLo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "4.9"
     },
     "paper_macro_MatchedEventRatioNameMatchedProduction": {
-      "means": "the paper macro \\MatchedEventRatioNameMatchedProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioNameMatchedProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "4.7"
     },
     "paper_macro_MatchedEventRatioNameMatchedProductionHi": {
-      "means": "the paper macro \\MatchedEventRatioNameMatchedProductionHi changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioNameMatchedProductionHi changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "6.9"
     },
     "paper_macro_MatchedEventRatioNameMatchedProductionLo": {
-      "means": "the paper macro \\MatchedEventRatioNameMatchedProductionLo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioNameMatchedProductionLo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "3"
     },
     "paper_macro_MatchedEventRatioStable": {
-      "means": "the paper macro \\MatchedEventRatioStable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioStable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.2"
     },
     "paper_macro_MatchedEventRatioStableHi": {
-      "means": "the paper macro \\MatchedEventRatioStableHi changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioStableHi changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2"
     },
     "paper_macro_MatchedEventRatioStableLo": {
-      "means": "the paper macro \\MatchedEventRatioStableLo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioStableLo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.7"
     },
     "paper_macro_MatchedEventRatioStableProduction": {
-      "means": "the paper macro \\MatchedEventRatioStableProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioStableProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.7"
     },
     "paper_macro_MatchedEventRatioStableProductionHi": {
-      "means": "the paper macro \\MatchedEventRatioStableProductionHi changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioStableProductionHi changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.6"
     },
     "paper_macro_MatchedEventRatioStableProductionLo": {
-      "means": "the paper macro \\MatchedEventRatioStableProductionLo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedEventRatioStableProductionLo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.1"
     },
     "paper_macro_MatchedNameOverStable": {
-      "means": "the paper macro \\MatchedNameOverStable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedNameOverStable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "5.9"
     },
     "paper_macro_MatchedNameOverStableHi": {
-      "means": "the paper macro \\MatchedNameOverStableHi changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedNameOverStableHi changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "10.4"
     },
     "paper_macro_MatchedNameOverStableLo": {
-      "means": "the paper macro \\MatchedNameOverStableLo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedNameOverStableLo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "3.5"
     },
     "paper_macro_MatchedNameOverStableProduction": {
-      "means": "the paper macro \\MatchedNameOverStableProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedNameOverStableProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "6.7"
     },
     "paper_macro_MatchedNameOverStableProductionHi": {
-      "means": "the paper macro \\MatchedNameOverStableProductionHi changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedNameOverStableProductionHi changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "34.7"
     },
     "paper_macro_MatchedNameOverStableProductionLo": {
-      "means": "the paper macro \\MatchedNameOverStableProductionLo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MatchedNameOverStableProductionLo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2.7"
     },
     "paper_macro_MergedMeanConstituents": {
-      "means": "the paper macro \\MergedMeanConstituents changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MergedMeanConstituents changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2.8"
     },
     "paper_macro_MergedMedianConstituents": {
-      "means": "the paper macro \\MergedMedianConstituents changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MergedMedianConstituents changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2"
     },
     "paper_macro_MilletSumAreaOffset": {
-      "means": "the paper macro \\MilletSumAreaOffset changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MilletSumAreaOffset changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-1.4"
     },
     "paper_macro_MilletSumProdOffset": {
-      "means": "the paper macro \\MilletSumProdOffset changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MilletSumProdOffset changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-0.8"
     },
     "paper_macro_MisattributedArea": {
-      "means": "the paper macro \\MisattributedArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MisattributedArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "28.55"
     },
     "paper_macro_MisattributedOnly": {
-      "means": "the paper macro \\MisattributedOnly changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\MisattributedOnly changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "24.72"
     },
     "paper_macro_NareaRows": {
-      "means": "the paper macro \\NareaRows changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NareaRows changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "268498"
     },
     "paper_macro_NbaselineUnits": {
-      "means": "the paper macro \\NbaselineUnits changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NbaselineUnits changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "467"
     },
     "paper_macro_NcropCodes": {
-      "means": "the paper macro \\NcropCodes changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropCodes changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "48"
     },
     "paper_macro_Ncrops": {
-      "means": "the paper macro \\Ncrops changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\Ncrops changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "48"
     },
     "paper_macro_NcropsAgreeBoth": {
-      "means": "the paper macro \\NcropsAgreeBoth changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsAgreeBoth changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "12"
     },
     "paper_macro_NcropsCompared": {
-      "means": "the paper macro \\NcropsCompared changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsCompared changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "32"
     },
     "paper_macro_NcropsDisagreeBoth": {
-      "means": "the paper macro \\NcropsDisagreeBoth changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsDisagreeBoth changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1"
     },
     "paper_macro_NcropsFaoLabelLaterRecent": {
-      "means": "the paper macro \\NcropsFaoLabelLaterRecent changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsFaoLabelLaterRecent changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NcropsFaoLabelLaterThroughout": {
-      "means": "the paper macro \\NcropsFaoLabelLaterThroughout changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsFaoLabelLaterThroughout changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NcropsFaoLabelShifted": {
-      "means": "the paper macro \\NcropsFaoLabelShifted changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsFaoLabelShifted changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NcropsFaoNextLabel": {
-      "means": "the paper macro \\NcropsFaoNextLabel changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsFaoNextLabel changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "8"
     },
     "paper_macro_NcropsFaoNotIcrisat": {
-      "means": "the paper macro \\NcropsFaoNotIcrisat changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsFaoNotIcrisat changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1"
     },
     "paper_macro_NcropsFaoOnlyAgree": {
-      "means": "the paper macro \\NcropsFaoOnlyAgree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsFaoOnlyAgree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "3"
     },
     "paper_macro_NcropsFaoOnlyDisagree": {
-      "means": "the paper macro \\NcropsFaoOnlyDisagree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsFaoOnlyDisagree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "10"
     },
     "paper_macro_NcropsFaoShiftHelps": {
-      "means": "the paper macro \\NcropsFaoShiftHelps changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsFaoShiftHelps changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NcropsIcrisatNotFao": {
-      "means": "the paper macro \\NcropsIcrisatNotFao changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsIcrisatNotFao changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "4"
     },
     "paper_macro_NcropsIcrisatOnlyAgree": {
-      "means": "the paper macro \\NcropsIcrisatOnlyAgree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsIcrisatOnlyAgree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NcropsIcrisatOnlyDisagree": {
-      "means": "the paper macro \\NcropsIcrisatOnlyDisagree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsIcrisatOnlyDisagree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1"
     },
     "paper_macro_NcropsMpSeasonLabel": {
-      "means": "the paper macro \\NcropsMpSeasonLabel changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsMpSeasonLabel changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "18"
     },
     "paper_macro_NcropsNotCompared": {
-      "means": "the paper macro \\NcropsNotCompared changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsNotCompared changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "7"
     },
     "paper_macro_NcropsUntestable": {
-      "means": "the paper macro \\NcropsUntestable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsUntestable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NcropsUnvalidated": {
-      "means": "the paper macro \\NcropsUnvalidated changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NcropsUnvalidated changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "8"
     },
     "paper_macro_NdataYearFirst": {
-      "means": "the paper macro \\NdataYearFirst changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NdataYearFirst changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1997"
     },
     "paper_macro_NdataYearLast": {
-      "means": "the paper macro \\NdataYearLast changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NdataYearLast changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2022"
     },
     "paper_macro_NdistrictsAfterNinetyOne": {
-      "means": "the paper macro \\NdistrictsAfterNinetyOne changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NdistrictsAfterNinetyOne changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "478"
     },
     "paper_macro_NdistrictsTwentyEleven": {
-      "means": "the paper macro \\NdistrictsTwentyEleven changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NdistrictsTwentyEleven changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "641"
     },
     "paper_macro_NdistrictsTwentyTwelve": {
-      "means": "the paper macro \\NdistrictsTwentyTwelve changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NdistrictsTwentyTwelve changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "646"
     },
     "paper_macro_NdistrictsTwentyTwentyFive": {
-      "means": "the paper macro \\NdistrictsTwentyTwentyFive changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NdistrictsTwentyTwentyFive changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "778"
     },
     "paper_macro_NdistrictsTwentyTwentyFour": {
-      "means": "the paper macro \\NdistrictsTwentyTwentyFour changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NdistrictsTwentyTwentyFour changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "785"
     },
     "paper_macro_NdistrictsTwentyTwentyOne": {
-      "means": "the paper macro \\NdistrictsTwentyTwentyOne changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NdistrictsTwentyTwentyOne changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "736"
     },
     "paper_macro_NdistrictsTwoThousandOne": {
-      "means": "the paper macro \\NdistrictsTwoThousandOne changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NdistrictsTwoThousandOne changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "592"
     },
     "paper_macro_NdistrictsTwoThousandTwo": {
-      "means": "the paper macro \\NdistrictsTwoThousandTwo changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NdistrictsTwoThousandTwo changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "599"
     },
     "paper_macro_NdistrictsUnitedInBase": {
-      "means": "the paper macro \\NdistrictsUnitedInBase changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NdistrictsUnitedInBase changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "467"
     },
     "paper_macro_NhierarchyChanges": {
-      "means": "the paper macro \\NhierarchyChanges changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NhierarchyChanges changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "247"
     },
     "paper_macro_NlateReportingArea": {
-      "means": "the paper macro \\NlateReportingArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NlateReportingArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NlateReportingProd": {
-      "means": "the paper macro \\NlateReportingProd changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NlateReportingProd changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NlateReportingRows": {
-      "means": "the paper macro \\NlateReportingRows changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NlateReportingRows changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NlateReportingUnits": {
-      "means": "the paper macro \\NlateReportingUnits changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NlateReportingUnits changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NlateReportingYield": {
-      "means": "the paper macro \\NlateReportingYield changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NlateReportingYield changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NlineageCoverageLast": {
-      "means": "the paper macro \\NlineageCoverageLast changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NlineageCoverageLast changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2025"
     },
     "paper_macro_NlineageErrors": {
-      "means": "the paper macro \\NlineageErrors changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NlineageErrors changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NlineageEventYearLast": {
-      "means": "the paper macro \\NlineageEventYearLast changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NlineageEventYearLast changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2024"
     },
     "paper_macro_NlineageFindings": {
-      "means": "the paper macro \\NlineageFindings changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NlineageFindings changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "45"
     },
     "paper_macro_NlineageWarnings": {
-      "means": "the paper macro \\NlineageWarnings changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NlineageWarnings changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_NlineageYearFirst": {
-      "means": "the paper macro \\NlineageYearFirst changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NlineageYearFirst changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1991"
     },
     "paper_macro_NmatchedEvents": {
-      "means": "the paper macro \\NmatchedEvents changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NmatchedEvents changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "82"
     },
     "paper_macro_NmatchedEventsProduction": {
-      "means": "the paper macro \\NmatchedEventsProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NmatchedEventsProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "82"
     },
     "paper_macro_NmatchedPairs": {
-      "means": "the paper macro \\NmatchedPairs changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NmatchedPairs changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "990"
     },
     "paper_macro_NmatchedPairsProduction": {
-      "means": "the paper macro \\NmatchedPairsProduction changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NmatchedPairsProduction changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "842"
     },
     "paper_macro_NnameChanges": {
-      "means": "the paper macro \\NnameChanges changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NnameChanges changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "50"
     },
     "paper_macro_NproductionRows": {
-      "means": "the paper macro \\NproductionRows changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NproductionRows changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "265398"
     },
     "paper_macro_NsameNameSplits": {
-      "means": "the paper macro \\NsameNameSplits changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NsameNameSplits changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "244"
     },
     "paper_macro_NseedsSwept": {
-      "means": "the paper macro \\NseedsSwept changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NseedsSwept changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "4"
     },
     "paper_macro_NsourceYearLast": {
-      "means": "the paper macro \\NsourceYearLast changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NsourceYearLast changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2024"
     },
     "paper_macro_NsplitKeepingParentName": {
-      "means": "the paper macro \\NsplitKeepingParentName changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NsplitKeepingParentName changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "206"
     },
     "paper_macro_NsplitKeepingParentNameSerial": {
-      "means": "the paper macro \\NsplitKeepingParentNameSerial changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NsplitKeepingParentNameSerial changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "29"
     },
     "paper_macro_NstabilizedRows": {
-      "means": "the paper macro \\NstabilizedRows changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NstabilizedRows changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "533896"
     },
     "paper_macro_NstableGroupsBase": {
-      "means": "the paper macro \\NstableGroupsBase changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NstableGroupsBase changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "478"
     },
     "paper_macro_NstableGroupsLastBase": {
-      "means": "the paper macro \\NstableGroupsLastBase changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NstableGroupsLastBase changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "732"
     },
     "paper_macro_NstableGroupsWithData": {
-      "means": "the paper macro \\NstableGroupsWithData changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NstableGroupsWithData changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "475"
     },
     "paper_macro_NstablePolygonsBase": {
-      "means": "the paper macro \\NstablePolygonsBase changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NstablePolygonsBase changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "479"
     },
     "paper_macro_NstablePolygonsMerged": {
-      "means": "the paper macro \\NstablePolygonsMerged changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NstablePolygonsMerged changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "145"
     },
     "paper_macro_NstablePolygonsMergedAll": {
-      "means": "the paper macro \\NstablePolygonsMergedAll changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NstablePolygonsMergedAll changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "160"
     },
     "paper_macro_NstatRecords": {
-      "means": "the paper macro \\NstatRecords changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NstatRecords changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "712485"
     },
     "paper_macro_NstatRecordsAnalysis": {
-      "means": "the paper macro \\NstatRecordsAnalysis changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NstatRecordsAnalysis changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "700745"
     },
     "paper_macro_NstatRecordsInternal": {
-      "means": "the paper macro \\NstatRecordsInternal changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NstatRecordsInternal changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "741809"
     },
     "paper_macro_NstatYearFirst": {
-      "means": "the paper macro \\NstatYearFirst changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NstatYearFirst changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1998"
     },
     "paper_macro_NstatYearLast": {
-      "means": "the paper macro \\NstatYearLast changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NstatYearLast changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2022"
     },
     "paper_macro_NsuspectedDefects": {
-      "means": "the paper macro \\NsuspectedDefects changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NsuspectedDefects changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "8"
     },
     "paper_macro_NterritorialChanges": {
-      "means": "the paper macro \\NterritorialChanges changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NterritorialChanges changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "734"
     },
     "paper_macro_NterritorialEvents": {
-      "means": "the paper macro \\NterritorialEvents changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NterritorialEvents changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "271"
     },
     "paper_macro_NterritorialEventsRelease": {
-      "means": "the paper macro \\NterritorialEventsRelease changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NterritorialEventsRelease changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "197"
     },
     "paper_macro_NtotalChanges": {
-      "means": "the paper macro \\NtotalChanges changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NtotalChanges changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1031"
     },
     "paper_macro_NwholeYearRowsDropped": {
-      "means": "the paper macro \\NwholeYearRowsDropped changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NwholeYearRowsDropped changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "405"
     },
     "paper_macro_NyieldRows": {
-      "means": "the paper macro \\NyieldRows changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NyieldRows changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "265398"
     },
     "paper_macro_NyieldRowsNarrower": {
-      "means": "the paper macro \\NyieldRowsNarrower changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\NyieldRowsNarrower changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "809"
     },
     "paper_macro_OdishaRiceAreaRatio": {
-      "means": "the paper macro \\OdishaRiceAreaRatio changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\OdishaRiceAreaRatio changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "32"
     },
     "paper_macro_OdishaRiceNationalExcessPct": {
-      "means": "the paper macro \\OdishaRiceNationalExcessPct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\OdishaRiceNationalExcessPct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "19"
     },
     "paper_macro_OverlapBoundArea": {
-      "means": "the paper macro \\OverlapBoundArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\OverlapBoundArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.25"
     },
     "paper_macro_OverlapBoundProd": {
-      "means": "the paper macro \\OverlapBoundProd changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\OverlapBoundProd changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.28"
     },
     "paper_macro_OverlapCleanSharePct": {
-      "means": "the paper macro \\OverlapCleanSharePct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\OverlapCleanSharePct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "68.3"
     },
     "paper_macro_OverlapEvents": {
-      "means": "the paper macro \\OverlapEvents changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\OverlapEvents changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "104"
     },
     "paper_macro_OverlapRows": {
-      "means": "the paper macro \\OverlapRows changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\OverlapRows changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2711"
     },
     "paper_macro_OverlapRowsSharePct": {
-      "means": "the paper macro \\OverlapRowsSharePct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\OverlapRowsSharePct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.51"
     },
     "paper_macro_PairedRiceQSeven": {
-      "means": "the paper macro \\PairedRiceQSeven changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\PairedRiceQSeven changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-73"
     },
     "paper_macro_PairedRiceQThree": {
-      "means": "the paper macro \\PairedRiceQThree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\PairedRiceQThree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-51"
     },
     "paper_macro_PairedSugarcaneQSeven": {
-      "means": "the paper macro \\PairedSugarcaneQSeven changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\PairedSugarcaneQSeven changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "+16"
     },
     "paper_macro_PairedSugarcaneQThree": {
-      "means": "the paper macro \\PairedSugarcaneQThree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\PairedSugarcaneQThree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "+4"
     },
     "paper_macro_PairedWheatQSeven": {
-      "means": "the paper macro \\PairedWheatQSeven changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\PairedWheatQSeven changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-43"
     },
     "paper_macro_PairedWheatQThree": {
-      "means": "the paper macro \\PairedWheatQThree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\PairedWheatQThree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-19"
     },
     "paper_macro_PctIncomplete": {
-      "means": "the paper macro \\PctIncomplete changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\PctIncomplete changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "7.61"
     },
     "paper_macro_PolygonsBaseFirst": {
-      "means": "the paper macro \\PolygonsBaseFirst changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\PolygonsBaseFirst changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "475"
     },
     "paper_macro_PolygonsBaseLast": {
-      "means": "the paper macro \\PolygonsBaseLast changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\PolygonsBaseLast changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "706"
     },
     "paper_macro_PolygonsBaseTwentyTen": {
-      "means": "the paper macro \\PolygonsBaseTwentyTen changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\PolygonsBaseTwentyTen changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "601"
     },
     "paper_macro_RiceMillingRate": {
-      "means": "the paper macro \\RiceMillingRate changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\RiceMillingRate changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.67"
     },
     "paper_macro_SeasonLabelMaterialityPct": {
-      "means": "the paper macro \\SeasonLabelMaterialityPct changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\SeasonLabelMaterialityPct changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "5"
     },
     "paper_macro_ShareAreaAgreeBoth": {
-      "means": "the paper macro \\ShareAreaAgreeBoth changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaAgreeBoth changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "78.3"
     },
     "paper_macro_ShareAreaDisagreeBoth": {
-      "means": "the paper macro \\ShareAreaDisagreeBoth changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaDisagreeBoth changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.3"
     },
     "paper_macro_ShareAreaFaoLabelLaterRecent": {
-      "means": "the paper macro \\ShareAreaFaoLabelLaterRecent changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaFaoLabelLaterRecent changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_ShareAreaFaoLabelLaterThroughout": {
-      "means": "the paper macro \\ShareAreaFaoLabelLaterThroughout changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaFaoLabelLaterThroughout changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_ShareAreaFaoLabelShifted": {
-      "means": "the paper macro \\ShareAreaFaoLabelShifted changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaFaoLabelShifted changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_ShareAreaFaoNotIcrisat": {
-      "means": "the paper macro \\ShareAreaFaoNotIcrisat changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaFaoNotIcrisat changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1"
     },
     "paper_macro_ShareAreaFaoOnlyAgree": {
-      "means": "the paper macro \\ShareAreaFaoOnlyAgree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaFaoOnlyAgree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.3"
     },
     "paper_macro_ShareAreaFaoOnlyDisagree": {
-      "means": "the paper macro \\ShareAreaFaoOnlyDisagree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaFaoOnlyDisagree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2.6"
     },
     "paper_macro_ShareAreaIcrisatNotFao": {
-      "means": "the paper macro \\ShareAreaIcrisatNotFao changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaIcrisatNotFao changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "6.7"
     },
     "paper_macro_ShareAreaIcrisatOnlyAgree": {
-      "means": "the paper macro \\ShareAreaIcrisatOnlyAgree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaIcrisatOnlyAgree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_ShareAreaIcrisatOnlyDisagree": {
-      "means": "the paper macro \\ShareAreaIcrisatOnlyDisagree changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaIcrisatOnlyDisagree changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0.8"
     },
     "paper_macro_ShareAreaUntestable": {
-      "means": "the paper macro \\ShareAreaUntestable changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaUntestable changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "0"
     },
     "paper_macro_ShareAreaValidated": {
-      "means": "the paper macro \\ShareAreaValidated changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareAreaValidated changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "91"
     },
     "paper_macro_SharePointsSingleDistrict": {
-      "means": "the paper macro \\SharePointsSingleDistrict changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\SharePointsSingleDistrict changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "65"
     },
     "paper_macro_ShareValueIncompleteArea": {
-      "means": "the paper macro \\ShareValueIncompleteArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareValueIncompleteArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1.94"
     },
     "paper_macro_ShareValueIncompleteProd": {
-      "means": "the paper macro \\ShareValueIncompleteProd changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\ShareValueIncompleteProd changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2.59"
     },
     "paper_macro_SingletonIdenticalMin": {
-      "means": "the paper macro \\SingletonIdenticalMin changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\SingletonIdenticalMin changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "95"
     },
     "paper_macro_SplitWindowFirst": {
-      "means": "the paper macro \\SplitWindowFirst changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\SplitWindowFirst changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "1997"
     },
     "paper_macro_SplitWindowLast": {
-      "means": "the paper macro \\SplitWindowLast changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\SplitWindowLast changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "2023"
     },
     "paper_macro_SugarcaneGurOffset": {
-      "means": "the paper macro \\SugarcaneGurOffset changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\SugarcaneGurOffset changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "-1.3"
     },
     "paper_macro_UnmatchedArea": {
-      "means": "the paper macro \\UnmatchedArea changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\UnmatchedArea changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "3.82"
     },
     "paper_macro_WheatFaoAreaLate": {
-      "means": "the paper macro \\WheatFaoAreaLate changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\WheatFaoAreaLate changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "13.2"
     },
     "paper_macro_WholeYearShareMin": {
-      "means": "the paper macro \\WholeYearShareMin changed (out/stats.tex); the manuscript prints it",
+      "means": "the paper macro \\WholeYearShareMin changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
       "value": "85"
     },
     "release_long_columns": {

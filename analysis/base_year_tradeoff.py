@@ -14,7 +14,7 @@ product and count.
 HOW
 ---
 For each base year in [first, last] this runs `pipeline/06_harmonize.py --base-year B`
-into its own folder with its own manifest (`out/06_base_year/manifest.json`), so the
+into its own folder with its own manifest (`out/analysis/base_year_tradeoff/manifest.json`), so the
 shipped product's `out/manifest.json` is never touched. It counts each product, then
 deletes the folder (about 150 MB a base year, 3.9 GB in all) unless --keep-products.
 Every run builds every base year afresh: until 2026-12-16 a base year whose product was
@@ -32,9 +32,9 @@ counts, per base year:
   n_data_points_base_mesh  the FIRST base year's product restricted to years >= B, so the
                            gain from the finer mesh can be told from the loss of years
 
-OUTPUT   base_year_tradeoff.csv and .json in out/06_base_year/ (read by
-         figures/fig12_base_year_tradeoff.py and pipeline/07_paper_stats.py); with
-         --keep-products also out/06_base_year/<B>/, one full stage-06 product per base year
+OUTPUT   base_year_tradeoff.csv and .json in out/analysis/base_year_tradeoff/ (read by
+         figures/base_year_tradeoff_plot.py and analysis/paper_macros.py); with
+         --keep-products also out/analysis/base_year_tradeoff/<B>/, one full stage-06 product per base year
 
     python analysis/base_year_tradeoff.py                    # 1997-2022, about 35 s per base year
     python analysis/base_year_tradeoff.py --keep-products    # also keep every base year's product
@@ -62,7 +62,7 @@ sys.path.insert(0, str(REPO / "pipeline"))
 from _window import BASE_YEAR, RELEASE_END  # noqa: E402
 
 STAGE06 = REPO / "pipeline" / "06_harmonize.py"
-OUT = REPO / "out" / "06_base_year"
+OUT = REPO / "out" / "analysis" / "base_year_tradeoff"   # this script's own folder (out/analysis/base_year_tradeoff until 2026-12-16)
 SUMMARY_CSV = OUT / "base_year_tradeoff.csv"
 SUMMARY_JSON = OUT / "base_year_tradeoff.json"
 
@@ -86,7 +86,7 @@ def run_stage06(base_year: int, out_dir: Path, python: str) -> float:
 
 
 def count_product(stats: pd.DataFrame) -> dict:
-    """Count one stable product's rows and polygons (the definitions of 07_paper_stats.py)."""
+    """Count one stable product's rows and polygons (the definitions of analysis/paper_macros.py)."""
     variable = stats["variable"].astype(str)
     is_area = variable.str.endswith("_area_ha")
     is_prod = variable.str.endswith("_production_mt")
@@ -176,7 +176,7 @@ def main() -> None:
     parser.add_argument("--end-year", type=int, default=RELEASE_END, help="last harvest year of every product")
     parser.add_argument("--python", default=sys.executable)
     parser.add_argument("--keep-products", action="store_true",
-                        help="keep each base year's stage-06 product in out/06_base_year/<B>/ (3.9 GB in all)")
+                        help="keep each base year's stage-06 product in out/analysis/base_year_tradeoff/<B>/ (3.9 GB in all)")
     parser.add_argument("--summarise-only", action="store_true",
                         help="count the products kept on disk by an earlier --keep-products run; build nothing")
     args = parser.parse_args()

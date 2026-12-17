@@ -55,9 +55,10 @@ FILES_DIR = BASE_DIR / "files"      # copies of the baseline images, for pixel d
 DIFF_DIR = BASE_DIR / "diffs"
 
 #: Directories the notebooks write into (recursively hashed).
-ROOTS = [OUT / "figures", OUT / "cross_validation", OUT / "09_breakpoint_attribution"]   # case_audit archived 2026-12-16
-#: Single files outside those directories that a notebook writes.
-EXTRA_FILES = [OUT / "06_stabilized" / "event_attribution_area.csv"]
+ROOTS = [OUT / "figures", OUT / "analysis"]   # every figure and analysis script's own folder (2026-12-16)
+#: Single files outside those directories that a notebook writes (none since 2026-12-16, when
+#: breakpoint_attribution stopped writing event_attribution_area.csv into out/06_stabilized/).
+EXTRA_FILES = []
 EXECUTED = OUT / "executed"
 HASHED_SUFFIXES = {".png", ".pdf", ".csv", ".json", ".tex", ".graphml", ".txt", ".md"}
 #: Path parts that are never hashed: archived inputs, this tool's own files.

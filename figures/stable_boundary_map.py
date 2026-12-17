@@ -16,7 +16,7 @@
 # %% [markdown]
 # # The stable boundary product on the map
 #
-# **What this makes.** `StableBoundaryMap.{png,pdf}`: one map of the present-day
+# **What this makes.** `stable_boundary_map.{png,pdf}`: one map of the present-day
 # districts at the resolution of the reference shapefile with the stable boundary of
 # the base year the released statistics use overdrawn, so a reader sees what the
 # product looks like and where it is coarse.
@@ -25,8 +25,8 @@
 # grey, its edges as faint dashed black lines, the districts that the base year's
 # grouping unites with a neighbour in the split map's highlight colour, and the base
 # year's stable boundary overdrawn in solid black for comparison. Black is this
-# record's colour throughout the paper; the counts go to `fig11_numbers.json`, which
-# pipeline/07_paper_stats.py (run by `make paper`) turns into macros for the caption, so no number is typed in the
+# record's colour throughout the paper; the counts go to `numbers.json`, which
+# analysis/paper_macros.py (run by `make paper`) turns into macros for the caption, so no number is typed in the
 # figure.
 #
 # **Where the inputs come from.** `out/06_stabilized/stable_<year>.geojson` (stage
@@ -72,7 +72,7 @@ import _plot_config as pc                   # noqa: E402  the shared figure styl
 _ROOT0, _LAYOUT0 = resolve_root(os.environ.get("SBI_DATA_ROOT"))
 DISTRICTS_GEOJSON = Path(os.environ.get("SBI_MODERN_SHP", path_for("modern_shapefile", _ROOT0, _LAYOUT0)))
 STABLE_DIR = REPO / "out" / "06_stabilized"
-OUT_DIR = REPO / "out" / "figures" / "fig11_stable_boundary_map"
+OUT_DIR = REPO / "out" / "figures" / "stable_boundary_map"   # this script's own folder
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # %% [markdown]
@@ -88,7 +88,7 @@ LEGEND_LOC = "upper right"         # one entry per row, in the empty corner besi
                                    # "outside ..." loc would stack it above the map instead)
 
 # One switch per drawn layer. show=False removes the layer from the map and from the legend.
-# Colours are the split map's (fig04): grey for a district, its highlight for one the
+# Colours are the split map's (split_overview_map): grey for a district, its highlight for one the
 # grouping touches; the stable boundary is black, this record's colour everywhere.
 LINES = {
     "district":      pc.Line("present-day district (Geolocet, 2024)", color=pc.C_GREY),          # the fill
@@ -115,7 +115,7 @@ numbers = {"base_year": BASE_YEAR, "n_districts": int(len(districts)), "n_distri
            "largest_group": int(stable["n_modern"].max())}
 print(f"present-day districts: {numbers['n_districts']}, of which {numbers['n_districts_merged']} sit in a merged {BASE_YEAR} polygon")
 print(f"base year {BASE_YEAR}: {numbers['n_polygons']} stable polygons, {numbers['n_merged_polygons']} merged; largest unites {numbers['largest_group']}")
-(OUT_DIR / "fig11_numbers.json").write_text(json.dumps(numbers, indent=2) + "\n")
+(OUT_DIR / "numbers.json").write_text(json.dumps(numbers, indent=2) + "\n")
 
 # %% [markdown]
 # ## 4. Draw the map; save
@@ -150,5 +150,5 @@ handles = [(Patch(facecolor=LINES["district"].color, edgecolor=LINES["district_e
 handles = [(h, l) for (h, l), key in zip(handles, ("district", "merged", "stable_edge", "district_edge")) if LINES[key].show]
 fig.legend([h for h, _ in handles], [l for _, l in handles], loc=LEGEND_LOC, ncol=1)
 
-pc.save_figure(fig, "fig11_stable_boundary_map", fig_dir=OUT_DIR, lines=LINES)   # + the manuscript copy
+pc.save_figure(fig, "stable_boundary_map", fig_dir=OUT_DIR, lines=LINES)   # panel a of the Keynote composite
 plt.show()

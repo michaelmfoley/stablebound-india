@@ -1,4 +1,4 @@
-"""analysis/base_year_tradeoff.py: the data-point count, and the outputs fig12 reads.
+"""analysis/base_year_tradeoff.py: the data-point count, and the outputs base_year_tradeoff_plot reads.
 
 The count is checked on a toy product written the way stage 06 writes it; the
 outputs are checked when the runner has been run (they are skipped otherwise).

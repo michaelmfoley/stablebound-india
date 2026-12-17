@@ -74,7 +74,7 @@ import matplotlib.pyplot as plt
 # Find the repo without depending on the working directory. `__file__` exists
 # when this file runs as a script; a notebook cell has none, so fall back to the
 # cwd and walk up until the marker is found. That makes this work run as
-# `python figures/fig08_breakpoint_enrichment.py` from the repo root, as a notebook executed in
+# `python figures/breakpoint_enrichment.py` from the repo root, as a notebook executed in
 # place, or from any other directory.
 try:
     _START = Path(__file__).resolve().parent
@@ -126,10 +126,8 @@ if _cache_stamp.get('inputs') != _inputs_now or _cache_stamp.get('variable') != 
                      f'(or not for {BEAST_VARIABLE}): run analysis/breakpoint_attribution.py first')
 # --- refuse posteriors computed from other inputs (end) ---
 
-OUT_DIR = REPO / 'out' / 'figures' / 'fig08_breakpoint_enrichment'
+OUT_DIR = REPO / 'out' / 'figures' / 'breakpoint_enrichment'   # this script's own folder
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-FIG_DIR = REPO / 'out' / 'figures'
-FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 # %% [markdown]
 # ## Parameters you may want to change
@@ -461,7 +459,7 @@ ax.set_ylabel('Breakpoint rate at events / background')
 ax.set_ylim(bottom=0)
 ax.legend(loc=LEGEND_LOC)
 
-pc.save_figure(fig, 'breakpoint_enrichment_sensitivity', fig_dir=OUT_DIR, lines=LINES)   # + the paper copy
+pc.save_figure(fig, 'breakpoint_enrichment', fig_dir=OUT_DIR, lines=LINES)   # the paper figure
 plt.show()
 
 
@@ -561,8 +559,8 @@ print(f"stable universe: {numbers['stable_universe']['n_polygons']} polygons, "
 # file keeps its exact bytes.
 if BEAST_VARIABLE != 'area':
     numbers['variable'] = BEAST_VARIABLE
-(OUT_DIR / 'fig08_enrichment_numbers.json').write_text(json.dumps(numbers, indent=2) + '\n')
-print(f"wrote {OUT_DIR / 'fig08_enrichment_numbers.json'}: "
+(OUT_DIR / 'numbers.json').write_text(json.dumps(numbers, indent=2) + '\n')
+print(f"wrote {OUT_DIR / 'numbers.json'}: "
       f"naive {numbers['naive_enrichment_at_0_9']:.2f}x, "
       f"stable {numbers['stable_enrichment_at_0_9']:.2f}x at tau=0.9")
 

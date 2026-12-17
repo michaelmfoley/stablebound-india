@@ -60,7 +60,7 @@ Three pieces, deliberately separated.
 path: `data/India_modern_with_ids.geojson` (6.9 MB, derived from Geolocet district
 boundaries and redistributed with their permission; see `data/README.md`) and
 `upag_stats/` (18 MB). Because the shapefile is here,
-`figures/fig02_data_summary.py` and `figures/fig04_split_overview_map.py` redraw
+`figures/data_coverage.py` and `figures/split_overview_map.py` redraw
 their maps from a bare clone with **no environment variable and no download**.
 
 **In the deposit**, roughly half raw inputs and half derived intermediates:
@@ -93,17 +93,18 @@ and it does, byte for byte. Build a smaller deposit with
 `make all` but not `make all-from-raw`.
 
 **What needs the deposit:** the pipeline itself, and the figures and analyses that
-read ICRISAT, FAOSTAT or the BEAST posteriors (`fig08`, `breakpoint_attribution`,
+read ICRISAT, FAOSTAT or the BEAST posteriors (`breakpoint_enrichment`, `breakpoint_attribution`,
 `icrisat_comparison` and `national_comparison`). They fail
 with an error naming the environment variable to set, not a stack trace.
 
 The comparison with the two references is two notebooks (since 2026-11-22).
 `analysis/national_comparison.py` compares this record's national totals with
-FAOSTAT: it writes `out/cross_validation/national_comparison.{csv,json}`, the
-FAOSTAT table body `out/faostat_table.tex` and the appendix grids, which overlay
-ICRISAT and FAOSTAT; `make paper` runs it. `analysis/icrisat_comparison.py`
-compares with ICRISAT district by district, on ICRISAT's 1966 districts, and
-writes `out/icrisat_table.tex`.
+FAOSTAT and ICRISAT: it writes `national_comparison.{csv,json}`, the FAOSTAT table
+body `faostat_table.tex` and the appendix grids, which overlay ICRISAT and FAOSTAT,
+all in `out/analysis/national_comparison/`; `make paper` runs it.
+`analysis/icrisat_comparison.py` compares with ICRISAT district by district, on
+ICRISAT's 1966 districts, and writes `icrisat_table.tex` and the ECDF figure into
+`out/analysis/icrisat_comparison/`.
 
 **Turning lines on and off.** Every notebook declares its drawn series once, in
 its "Parameters you may want to change" cell, as a `LINES` dict of
@@ -155,19 +156,66 @@ python package_deposit.py --out ~/deposit --verify-only
 ## Layout
 
 ```
-pipeline/     01..09, one stage per file, run in order by the Makefile
+pipeline/     the product: 01..09, one stage per file, run in order by the Makefile
+analysis/     the paper's evidence: the comparisons with ICRISAT and FAOSTAT, the breakpoint
+              analyses, the base-year trade-off, adaptive coarsening, the UPAG portal check,
+              and paper_macros.py, which writes every number the paper prints (stats.tex)
 figures/      one notebook per manuscript figure, jupytext-paired
-analysis/     breakpoint attribution; national / ICRISAT / FAOSTAT cross-validation and
-              the national comparison (national_comparison.py); shapefile dating against the
-              lineage (shapefile_vintage.py); adaptive coarsening under analysis/adaptive/
+tools/        utilities a maintainer runs on their own inputs: preparing the boundary file,
+              dating a shapefile against the lineage (shapefile_vintage.py)
 viewer/       builds the interactive explorer as one self-contained HTML file
 tests/        pytest; no data root needed
-out/          everything generated, plus manifest.json with a sha256 per output
+out/          everything generated, plus manifest.json with a sha256 per output. Each
+              analysis/<name>.py writes to out/analysis/<name>/, each figures/<name>.py to
+              out/figures/<name>/, tools/shapefile_vintage.py to out/tools/shapefile_vintage/
 ```
 
 The `.py` twins are the committed source and the `.ipynb` are regenerated from them
 one way (`jupytext --to ipynb`, never `--sync`), so diffs stay readable and no outputs
 are stored in git. `make notebooks` regenerates and executes them headless.
+
+## Where each paper figure and table comes from
+
+In the order they appear in the paper. `make paper` runs every script below, then
+`analysis/paper_macros.py`. "Output" is under `out/`; upload a figure to Overleaf under
+its file name, and copy a table into `section_tex/` under its file name. Stage 05 means
+`out/05_model_inputs/`, stage 06 `out/06_stabilized/`; the modern shapefile is
+`data/India_modern_with_ids.geojson`; ICRISAT and FAOSTAT come from the data root.
+
+| Paper item | Made by | Output | Reads |
+|---|---|---|---|
+| Fig. `case_study_amritsar` | `figures/case_study_amritsar.py` | `figures/case_study_amritsar/case_study_amritsar.png` | stage 05 baseline, lineage and statistics; stage 06 `stats_aggregated.csv`, `remap.json` |
+| Fig. `DistrictReporting` | `figures/data_coverage.py` | `figures/data_coverage/district_reporting.png` | stage 05 statistics, the lineage, the modern shapefile |
+| Fig. `chhattisgarh` | `figures/chhattisgarh_lineage_network.py` | `figures/chhattisgarh_lineage_network/chhattisgarh_lineage_network.png` | stage 05 `lineage.csv` |
+| Fig. `split_overview` | `figures/split_overview_map.py` | `figures/split_overview_map/split_overview_map.png` | stage 05 `lineage.csv`, `03_admin_snapshots.csv`, the modern shapefile |
+| Fig. `stable_boundary_map` | assembled by hand in Keynote from two panels (`fig13_rajasthan_all_india_1997.png` in the paper) | a) `figures/stable_boundary_map/stable_boundary_map.png` from `figures/stable_boundary_map.py`; b) `figures/rajasthan_merge_schematic/rajasthan_merge_schematic.png` from `figures/rajasthan_merge_schematic.py` | stage 06 `stable_1997.geojson` and the modern shapefile; panel b also `name_history.csv` and `03_admin_snapshots.csv` |
+| Table `data_records` | typed in the paper | | |
+| Fig. `resolution_volume_tradeoff` | `figures/base_year_tradeoff_plot.py` | `figures/base_year_tradeoff_plot/base_year_tradeoff.png` | `analysis/base_year_tradeoff/base_year_tradeoff.csv`, from `analysis/base_year_tradeoff.py` (one stage-06 run per base year 1997-2022) |
+| Fig. `sensitivity` | `figures/breakpoint_enrichment.py` | `figures/breakpoint_enrichment/breakpoint_enrichment.png` | the BEAST posteriors in `analysis/posteriors/` (written by `analysis/breakpoint_attribution.py`), stage 05 `lineage.csv`, stage 06 `remap.json`, `stable_1997.geojson` |
+| Fig. `icrisat_ecdf` | `analysis/icrisat_comparison.py` | `analysis/icrisat_comparison/icrisat_ecdf.png` | ICRISAT's district statistics and 1966 districts, stages 03-05, the modern shapefile |
+| Table `icrisat_headline` | typed in the paper; the values are the `\Icr...` macros | `analysis/icrisat_comparison/numbers.json` | as above |
+| Table `faostat_headline` | typed in the paper; the values are in `faostat_headline` of `national_comparison.json` | `analysis/national_comparison/national_comparison.json` | as for `faostat` below |
+| Table `dictionary` (appendix) | typed in the paper | | |
+| Table `crop_names` (appendix) | `analysis/paper_macros.py` | `analysis/paper_macros/crop_table.tex` | the CPCv2 crosswalk, `02b_crop_stats_coded.csv` |
+| Table `lineage_types` (appendix) | typed in the paper | | |
+| Table `icrisat` (appendix) | `analysis/icrisat_comparison.py` | `analysis/icrisat_comparison/icrisat_table.tex` | as for Fig. `icrisat_ecdf` |
+| Table `faostat` (appendix) | `analysis/national_comparison.py` | `analysis/national_comparison/faostat_table.tex` | stage 06b `crop_stats_stabilized.csv`, FAOSTAT, ICRISAT's national totals, `pipeline/suspected_defects.csv` |
+| Figs. `comparison_area`, `comparison_production` (appendix) | `analysis/national_comparison.py` | `analysis/national_comparison/national_comparison_area.png`, `..._production.png` | as for Table `faostat` |
+| Fig. `breakpoint_rate` (appendix) | `figures/adaptive_coarsening_rate.py` | `figures/adaptive_coarsening_rate/adaptive_coarsening_rate.png` | the stored counts `analysis/adaptive/breakpoint_counts_1997_2022.csv`, kept as a frozen input until the move to the 1998 window (`analysis/adaptive_coarsening.py` rebuilds them, seeded) |
+| Fig. `season_breakdown` (appendix) | `figures/data_coverage.py` | `figures/data_coverage/crop_seasons.png` | stage 05 statistics |
+| Fig. `stable_boundary_viewer` (appendix) | a screenshot of the viewer (`make viewer`), taken by hand | `viewer/stable_boundary_viewer.html` | stage 06 |
+| Every `\Macro` in the text | `analysis/paper_macros.py` | `analysis/paper_macros/stats.tex` | the files in its `PAPER_INPUTS` list (`--strict` stops if one is missing) |
+
+Paper items are named by their LaTeX label (`\label{fig:...}`, `\label{tab:...}`). The
+figure scripts have no figure numbers in their names because the paper's order changes.
+Until 2026-12-16 they were `fig01`-`fig13`, and the paper's image files had other names
+(old -> new): `part1_case_study_amritsar` -> `case_study_amritsar`; `fig04_temporal_coverage`
+-> `district_reporting`; `fig03b_top_crops_seasons` -> `crop_seasons`; `chhattisgarh_network`
+-> `chhattisgarh_lineage_network`; `Split_overview_map` -> `split_overview_map`;
+`fig12_base_year_tradeoff` -> `base_year_tradeoff`; `breakpoint_enrichment_sensitivity` ->
+`breakpoint_enrichment`; `ICRISAT_ECDF` -> `icrisat_ecdf`; `Comparison_area` /
+`Comparison_production` -> `national_comparison_area` / `national_comparison_production`;
+`BreakpointRate` -> `adaptive_coarsening_rate`.
 
 ## Two paths through the pipeline
 
@@ -217,8 +265,8 @@ statistics were harmonised onto a different year, rather than silently omitting 
 they do not share.
 
 The whole curve, one product per base year from 1997 to 2022, is drawn by
-`figures/fig12_base_year_tradeoff.py` from the counts that `analysis/base_year_tradeoff.py`
-writes (`out/06_base_year/base_year_tradeoff.csv`; about 35 s of stage 06 per base year,
+`figures/base_year_tradeoff_plot.py` from the counts that `analysis/base_year_tradeoff.py`
+writes (`out/analysis/base_year_tradeoff/base_year_tradeoff.csv`; about 35 s of stage 06 per base year,
 each into its own folder with its own manifest). The count that matters is data points,
 not polygons times years: a group that must be pooled from 1997 reports once where its
 districts report separately from a later base year, so the count can rise for the first
@@ -482,22 +530,22 @@ hand carry an `# EDIT:` tag.
 make fonts           # once per Mac: split Avenir Next into per-face files matplotlib can weight
 make paper           # every paper number, table and figure, from raw (about 50 min)
 make notebooks       # regenerate and execute every .ipynb twin (overwrites the twins)
-make figures-check   # widths/dpi test + out/figures/_contact_sheet.png at print scale
+make figures-check   # widths/dpi test + out/figures/_contact_sheet/contact_sheet.png at print scale
 ```
 
 Without the font step the figures render in Helvetica or DejaVu Sans and
 `save_figure` says so; the layout is otherwise identical.
 
-The stable boundary itself is drawn by `figures/fig11_stable_boundary_map.py`
-(`StableBoundaryMap.{png,pdf}`): one map of the present-day districts at the reference
+The stable boundary itself is drawn by `figures/stable_boundary_map.py`
+(`stable_boundary_map.{png,pdf}`): one map of the present-day districts at the reference
 shapefile's resolution, the districts the 1997 grouping unites tinted and the 1997 stable
-boundary overdrawn; the counts go to `fig11_numbers.json` for the caption.
+boundary overdrawn; the counts go to its `numbers.json` for the caption.
 
-One state close up, `figures/fig13_rajasthan_merge_schematic.py`
-(`StableBoundaryRajasthan.{png,pdf}`): Rajasthan's present-day districts beside its 1997
+One state close up, `figures/rajasthan_merge_schematic.py`
+(`rajasthan_merge_schematic.{png,pdf}`): Rajasthan's present-day districts beside its 1997
 stable polygons, a few groups filled in the same colour on both panels so a reader sees
 which districts the stable boundary unites and into what. The state and the highlighted
-groups are parameters; the counts go to `fig13_numbers.json`.
+groups are parameters; the counts go to its `numbers.json`.
 
 ## Data
 

@@ -1,4 +1,7 @@
-"""Stage 07 — generate the manuscript's numbers from the data, and check the typed ones.
+"""The paper's macros — generate the manuscript's numbers from the data, and check the typed ones.
+
+(Until 2026-12-16 this was pipeline/07_paper_stats.py, "stage 07". It makes paper evidence, not
+the product, so it lives in analysis/.)
 
 This stage generates every number reported in the paper. It computes what the pipeline can compute, writes
 LaTeX macros, and reports each value against what the manuscript currently claims.
@@ -14,11 +17,11 @@ Everything in the paper has been fully resolved, but checks exist for if this ch
 
 OUTPUTS
 -------
-  out/stats.tex       the macros
-  out/crop_table.tex  the appendix crop table, generated from the crosswalk
+  out/analysis/paper_macros/stats.tex       the macros
+  out/analysis/paper_macros/crop_table.tex  the appendix crop table, generated from the crosswalk
 
-    python pipeline/07_paper_stats.py
-    python pipeline/07_paper_stats.py --tex out/stats.tex
+    python analysis/paper_macros.py
+    python analysis/paper_macros.py --strict    # stop if any input in PAPER_INPUTS is missing
 """
 
 from __future__ import annotations
@@ -30,7 +33,8 @@ from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "pipeline"))
 from _paths import record, require, reset_stage, resolve_root  # noqa: E402
 from _window import (BASE_YEAR, PUB_END, PUB_START, RELEASE_END, RELEASE_START,  # noqa: E402
                      in_window, label,
@@ -50,12 +54,12 @@ SHAPEFILE_VINTAGE = (1997, 2023)
 #: several places in compute() and is still written as one block.
 S_LINEAGE = "Relationship table and administrative snapshots (lineage master, stage 03)"
 S_STATS = "Source crop statistics and their processing (stages 01-05)"
-S_MATCH = "Name matching, misattribution and shapefile dating (stages 04 and 08, shapefile_vintage, fig04)"
-S_STABLE = "Stable boundary product (stages 06 and 06b, base-year trade-off, fig11, fig12)"
-S_CASE = "Case study: Amritsar (fig01)"
-S_BREAK = "Breakpoint analysis (stage 09, fig08, breakpoint sensitivity)"
-S_ADAPT = "Adaptive coarsening (fig09)"
-S_ICR = "ICRISAT comparison (icrisat_comparison, breakpoint_comparisons)"
+S_MATCH = "Name matching, misattribution and shapefile dating (stages 04 and 08, shapefile_vintage, split_overview_map)"
+S_STABLE = "Stable boundary product (stages 06 and 06b, base-year trade-off, stable_boundary_map, base_year_tradeoff_plot)"
+S_CASE = "Case study: Amritsar (case_study_amritsar)"
+S_BREAK = "Breakpoint analysis (breakpoint_attribution, breakpoint_enrichment, breakpoint_sensitivity)"
+S_ADAPT = "Adaptive coarsening (adaptive_coarsening_rate)"
+S_ICR = "ICRISAT comparison (icrisat_comparison, matched_event_breakpoints)"
 S_NAT = "National comparison with the FAOSTAT and ICRISAT series (national_comparison)"
 SECTION_ORDER = [S_LINEAGE, S_STATS, S_MATCH, S_STABLE, S_CASE, S_BREAK, S_ADAPT, S_ICR, S_NAT]
 _MARK = "__section__"
@@ -75,7 +79,7 @@ PAPER_SETTINGS = [
     ("essd: 0.18 for jute and mesta bales", "pipeline/_standardize.py", "conversion_map.jute.factor", 0.18),
     ("essd: 0.18 for jute and mesta bales", "pipeline/_standardize.py", "conversion_map.mesta.factor", 0.18),
     ("essd: dividing by 1,563 for coconut nuts", "pipeline/_standardize.py", "COCONUT_NUTS_PER_TONNE", 1563),
-    ("essd fig:DistrictReporting caption: the seven crops", "figures/fig02_data_summary.py", "TOP_N_COVERAGE", 7),
+    ("essd fig:DistrictReporting caption: the seven crops", "figures/data_coverage.py", "TOP_N_COVERAGE", 7),
     ("essd abstract: the three largest crops by area in each district", "analysis/breakpoint_attribution.py",
      "TOP_N_HEADLINE", 3),
 ]
@@ -140,18 +144,19 @@ PAPER_INPUTS = (
     "02b_crop_stats_coded.csv", "03_admin_snapshots.csv", "04_crop_stats_with_ids.csv",
     "05_model_inputs/crop_stats_long.csv", "05_model_inputs/dropped_whole_year.csv",
     f"06_stabilized/stable_{BASE_YEAR}.geojson", "06_stabilized/crop_stats_stabilized.csv",
-    "06_base_year/base_year_tradeoff.json",
+    "analysis/base_year_tradeoff/base_year_tradeoff.json",
     "08_misattribution/numbers.json",
-    "09_breakpoint_attribution/numbers.json", "09_breakpoint_comparisons/numbers.json",
-    "09_breakpoint_sensitivity/summary.json", "09_breakpoint_sensitivity/production/numbers.json",
-    "09_breakpoint_sensitivity/production/fig08_enrichment_numbers.json",
-    "09_icrisat_comparison/numbers.json",
-    "cross_validation/national_comparison.csv", "cross_validation/national_comparison.json",
-    "shapefile_vintage/geolocet_2024.json", "shapefile_vintage/gadm_4.1.json", "shapefile_vintage/gaul_2025.json",
-    "figures/fig01_case_study_numbers.json", "figures/fig04_split_overview_numbers.json",
-    "figures/fig08_breakpoint_enrichment/fig08_enrichment_numbers.json",
-    "figures/fig09_breakpoint_rate/fig09_breakpoint_rate_numbers.json",
-    "figures/fig11_stable_boundary_map/fig11_numbers.json",
+    "analysis/breakpoint_attribution/numbers.json", "analysis/matched_event_breakpoints/numbers.json",
+    "analysis/breakpoint_sensitivity/summary.json", "analysis/breakpoint_sensitivity/production/numbers.json",
+    "analysis/breakpoint_sensitivity/production/breakpoint_enrichment_numbers.json",
+    "analysis/icrisat_comparison/numbers.json",
+    "analysis/national_comparison/national_comparison.csv", "analysis/national_comparison/national_comparison.json",
+    "tools/shapefile_vintage/geolocet_2024.json", "tools/shapefile_vintage/gadm_4.1.json",
+    "tools/shapefile_vintage/gaul_2025.json",
+    "figures/case_study_amritsar/numbers.json", "figures/split_overview_map/numbers.json",
+    "figures/breakpoint_enrichment/numbers.json",
+    "figures/adaptive_coarsening_rate/numbers.json",
+    "figures/stable_boundary_map/numbers.json",
 )
 # --- every file under out/ that feeds a macro or table (end) ---
 
@@ -176,18 +181,14 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         return json.loads(path.read_text()) if path.exists() else {}
 
     misattrib = _numbers("08_misattribution")
-    breakpoints = _numbers("09_breakpoint_attribution")
+    breakpoints = _numbers("analysis/breakpoint_attribution")
 
-    def _figure_numbers(rel: str) -> dict:
-        path = out / "figures" / rel
-        return json.loads(path.read_text()) if path.exists() else {}
-
-    # fig04 writes its own count. Read it rather than re-walking the name-keeper
+    # split_overview_map writes its own count. Read it rather than re-walking the name-keeper
     # chains here: two implementations of the same definition is how they drift.
-    split_map = _figure_numbers("fig04_split_overview_numbers.json")
-    amritsar = _figure_numbers("fig01_case_study_numbers.json").get("Amritsar", {})
-    enrichment = _figure_numbers("fig08_breakpoint_enrichment/fig08_enrichment_numbers.json")
-    bp_rate = _figure_numbers("fig09_breakpoint_rate/fig09_breakpoint_rate_numbers.json")
+    split_map = _numbers("figures/split_overview_map")
+    amritsar = _numbers("figures/case_study_amritsar").get("Amritsar", {})
+    enrichment = _numbers("figures/breakpoint_enrichment")
+    bp_rate = _numbers("figures/adaptive_coarsening_rate")
 
     # The released product: the package's long form from stage 06, trimmed to the
     # release window by construction. Late-reporting rows are excluded from the
@@ -244,7 +245,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         == splits.CHILD_NAME.astype(str).str.strip().str.lower()]
     # NOT the publication window. This counts LINEAGE EVENTS against the shipped
     # shapefile's 2023/24 vintage, so it is pinned to the shapefile, not to which
-    # years of statistics we release. Same distinction as fig04's WINDOW_END.
+    # years of statistics we release. Same distinction as split_overview_map's WINDOW_END.
     kept_name_in_vintage = kept_parent_name[
         (kept_parent_name.EVENT_YEAR >= SHAPEFILE_VINTAGE[0])
         & (kept_parent_name.EVENT_YEAR <= SHAPEFILE_VINTAGE[1])]
@@ -373,34 +374,34 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
              "stage 08: unmatchable share of land area at 1997"),
         ]
 
-    # fig01 -- the Amritsar case study: log-detrended residual sigma of the
+    # case_study_amritsar -- the Amritsar case study: log-detrended residual sigma of the
     # name-matched and stable series, and the inflation the split causes.
     if amritsar:
         m = amritsar["metrics"]
         quantities += [
             section(S_CASE),
             ("AmritsarAreaInflationPct", round(m["area"]["inflation_pct"]), "-",
-             "fig01: area residual sigma inflation, name-matched vs stable (%)"),
+             "case_study_amritsar: area residual sigma inflation, name-matched vs stable (%)"),
             ("AmritsarProductionInflationPct", round(m["production"]["inflation_pct"]), "-",
-             "fig01: production residual sigma inflation (%)"),
+             "case_study_amritsar: production residual sigma inflation (%)"),
             ("AmritsarYieldInflationPct", round(m["yield"]["inflation_pct"], 1), "-",
-             "fig01: yield residual sigma inflation (%)"),
-            ("AmritsarSigmaAreaNaive", m["area"]["sigma_naive"], "-", "fig01"),
-            ("AmritsarSigmaAreaStable", m["area"]["sigma_stable"], "-", "fig01"),
-            ("AmritsarSigmaProdNaive", m["production"]["sigma_naive"], "-", "fig01"),
-            ("AmritsarSigmaProdStable", m["production"]["sigma_stable"], "-", "fig01"),
+             "case_study_amritsar: yield residual sigma inflation (%)"),
+            ("AmritsarSigmaAreaNaive", m["area"]["sigma_naive"], "-", "case_study_amritsar"),
+            ("AmritsarSigmaAreaStable", m["area"]["sigma_stable"], "-", "case_study_amritsar"),
+            ("AmritsarSigmaProdNaive", m["production"]["sigma_naive"], "-", "case_study_amritsar"),
+            ("AmritsarSigmaProdStable", m["production"]["sigma_stable"], "-", "case_study_amritsar"),
         ]
 
-    # fig04 -- modern districts whose name survived a split, so name-matching
+    # split_overview_map -- modern districts whose name survived a split, so name-matching
     # silently attaches a parent's statistics to a smaller successor.
     if split_map:
         quantities += [
             section(S_MATCH),
             ("NsplitKeepingParentName", split_map["kept_parent_name"], "206",
-             "fig04: modern districts that kept a parent name through a split, "
+             "split_overview_map: modern districts that kept a parent name through a split, "
              f"{split_map['window'][0]}-{split_map['window'][1]}"),
             ("NsplitKeepingParentNameSerial", split_map["kept_parent_name_serial"], "-",
-             "fig04: of those, districts that did it more than once"),
+             "split_overview_map: of those, districts that did it more than once"),
         ]
 
     # Stage 09 -- BEAST breakpoints, naive vs stable. Only meaningful from
@@ -426,33 +427,33 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
              "BEAST MCMC seed the posteriors were generated with"),
         ]
 
-    # fig08 -- breakpoint-rate enrichment at boundary changes vs background.
+    # breakpoint_enrichment -- breakpoint-rate enrichment at boundary changes vs background.
     if enrichment:
         quantities += [
             section(S_BREAK),
             ("EnrichmentNaive", round(enrichment["naive_enrichment_at_0_9"], 2), "-",
-             "fig08: breakpoint rate at events / background, name matching, tau=0.9"),
+             "breakpoint_enrichment: breakpoint rate at events / background, name matching, tau=0.9"),
             ("EnrichmentStable", round(enrichment["stable_enrichment_at_0_9"], 2), "-",
-             "fig08: same under the stable boundary, tau=0.9"),
+             "breakpoint_enrichment: same under the stable boundary, tau=0.9"),
             ("EnrichmentNaiveMaxTau", round(enrichment["naive_enrichment_at_max_tau"], 2), "-",
-             f"fig08: name matching at tau={enrichment['thresholds'][-1]}"),
+             f"breakpoint_enrichment: name matching at tau={enrichment['thresholds'][-1]}"),
         ]
         if "naive_rate_bg_at_0_9" in enrichment:
             quantities += [
                 ("BgRateNaive", enrichment["naive_rate_bg_at_0_9"], "-",
-                 "fig08: breakpoints per data point outside event windows, name matching, tau=0.9"),
+                 "breakpoint_enrichment: breakpoints per data point outside event windows, name matching, tau=0.9"),
                 ("BgRateStable", enrichment["stable_rate_bg_at_0_9"], "-",
-                 "fig08: same under the stable boundary (the smoothing gauge)"),
+                 "breakpoint_enrichment: same under the stable boundary (the smoothing gauge)"),
                 ("EventRateNaive", enrichment["naive_rate_event_at_0_9"], "-",
-                 "fig08: breakpoints per data point within +-1 year of an event, name matching, tau=0.9"),
+                 "breakpoint_enrichment: breakpoints per data point within +-1 year of an event, name matching, tau=0.9"),
                 ("EventRateStable", enrichment["stable_rate_event_at_0_9"], "-",
-                 "fig08: same under the stable boundary"),
+                 "breakpoint_enrichment: same under the stable boundary"),
                 ("EnrichmentNaiveLo", round(enrichment["naive_ci_at_0_9"][0], 1), "-",
-                 "fig08: 95% bootstrap interval of the name-matching enrichment at tau=0.9, low"),
-                ("EnrichmentNaiveHi", round(enrichment["naive_ci_at_0_9"][1], 1), "-", "fig08: same, high"),
+                 "breakpoint_enrichment: 95% bootstrap interval of the name-matching enrichment at tau=0.9, low"),
+                ("EnrichmentNaiveHi", round(enrichment["naive_ci_at_0_9"][1], 1), "-", "breakpoint_enrichment: same, high"),
                 ("EnrichmentStableLo", round(enrichment["stable_ci_at_0_9"][0], 1), "-",
-                 "fig08: 95% bootstrap interval of the stable-boundary enrichment at tau=0.9, low"),
-                ("EnrichmentStableHi", round(enrichment["stable_ci_at_0_9"][1], 1), "-", "fig08: same, high"),
+                 "breakpoint_enrichment: 95% bootstrap interval of the stable-boundary enrichment at tau=0.9, low"),
+                ("EnrichmentStableHi", round(enrichment["stable_ci_at_0_9"][1], 1), "-", "breakpoint_enrichment: same, high"),
             ]
 
     # Stable polygons that pool more than one district, and the share of the record in them.
@@ -471,8 +472,8 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     # The national comparison (analysis/national_comparison.py, run by `make paper`):
     # one CSV with a row per crop and one JSON with the scalars. Every macro of the
     # validation section's national part comes from these two files.
-    nc_csv = out / "cross_validation" / "national_comparison.csv"
-    nc_json = out / "cross_validation" / "national_comparison.json"
+    nc_csv = out / "analysis" / "national_comparison" / "national_comparison.csv"
+    nc_json = out / "analysis" / "national_comparison" / "national_comparison.json"
     if nc_csv.exists() and nc_json.exists():
         nc = pd.read_csv(nc_csv).set_index("crop")
         national = json.loads(nc_json.read_text())
@@ -730,33 +731,33 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     # (Until 2026-12-16 a block here wrote NstableLowCoverage and ShareAreaLowCoverage from fig06's
     # outputs; the paper used neither, and fig06 is archived with the ICRISAT extension.)
 
-    # fig11: the stable boundary map's counts, so its caption types none.
-    map_numbers_path = out / "figures" / "fig11_stable_boundary_map" / "fig11_numbers.json"
+    # stable_boundary_map: the stable boundary map's counts, so its caption types none.
+    map_numbers_path = out / "figures" / "stable_boundary_map" / "numbers.json"
     if map_numbers_path.exists():
         mp = json.loads(map_numbers_path.read_text())
         quantities += [
             section(S_STABLE),
             ("NdistrictsUnitedInBase", int(mp["n_districts_merged"]), "-",
-             "fig11: present-day districts that the 1997 stable boundary unites with a neighbour"),
+             "stable_boundary_map: present-day districts that the 1997 stable boundary unites with a neighbour"),
             ("NstablePolygonsMergedAll", int(mp["n_merged_polygons"]), "-",
-             "fig11: 1997 stable polygons uniting two or more present-day districts, by geometry (NstablePolygonsMerged counts those carrying statistics)"),
+             "stable_boundary_map: 1997 stable polygons uniting two or more present-day districts, by geometry (NstablePolygonsMerged counts those carrying statistics)"),
         ]
 
-    # fig08's stable universe (the polygons the enrichment test scores on the stable side).
+    # breakpoint_enrichment's stable universe (the polygons the enrichment test scores on the stable side).
     universe = enrichment.get("stable_universe", {})
     if universe:
         counts = universe.get("n_modern_counts", {})
         quantities += [
             section(S_BREAK),
-            ("FigEightPolygons", universe["n_polygons"], "-", "fig08: stable polygons scored on the stable side (those that absorbed a name-preserving split)"),
-            ("FigEightSingletons", universe["n_singletons"], "-", "fig08: of those, single-district polygons"),
-            ("FigEightPolygonsTwo", int(counts.get("2", 0)), "-", "fig08: of those, polygons uniting two present-day districts"),
-            ("FigEightPolygonsThree", int(counts.get("3", 0)), "-", "fig08: uniting three"),
-            ("FigEightPolygonsFourPlus", int(sum(v for k, v in counts.items() if int(k) >= 4)), "-", "fig08: uniting four or more"),
+            ("FigEightPolygons", universe["n_polygons"], "-", "breakpoint_enrichment: stable polygons scored on the stable side (those that absorbed a name-preserving split)"),
+            ("FigEightSingletons", universe["n_singletons"], "-", "breakpoint_enrichment: of those, single-district polygons"),
+            ("FigEightPolygonsTwo", int(counts.get("2", 0)), "-", "breakpoint_enrichment: of those, polygons uniting two present-day districts"),
+            ("FigEightPolygonsThree", int(counts.get("3", 0)), "-", "breakpoint_enrichment: uniting three"),
+            ("FigEightPolygonsFourPlus", int(sum(v for k, v in counts.items() if int(k) >= 4)), "-", "breakpoint_enrichment: uniting four or more"),
         ]
 
     # Stage 09's accounting rows (posterior years and flagged years in the windows).
-    bp_numbers_path = out / "09_breakpoint_attribution" / "numbers.json"
+    bp_numbers_path = out / "analysis" / "breakpoint_attribution" / "numbers.json"
     if bp_numbers_path.exists():
         bpn = json.loads(bp_numbers_path.read_text())
         quantities.append(section(S_BREAK))
@@ -791,7 +792,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     # The breakpoint sensitivity runner (analysis/breakpoint_sensitivity.py): BEAST's
     # native missing-value handling at the shipped seed, and a sweep of seeds with the
     # shipped handling. Absent until it has been run; then the text can report both.
-    sensitivity_path = out / "09_breakpoint_sensitivity" / "summary.json"
+    sensitivity_path = out / "analysis" / "breakpoint_sensitivity" / "summary.json"
     if sensitivity_path.exists():
         sens = json.loads(sensitivity_path.read_text())
         quantities.append(section(S_BREAK))
@@ -824,16 +825,16 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
 
     # --- ICRISAT reference (begin) ---------------------------------------------
     # Why: the paper's sentence on name matching, StableBound-India and ICRISAT scored on one
-    # matched sample (analysis/breakpoint_comparisons.py section 2b, 2026-11-22). Every block is
+    # matched sample (analysis/matched_event_breakpoints.py section 2b, 2026-11-22). Every block is
     # skipped when its file is absent.
-    #   out/09_breakpoint_comparisons/numbers.json: [variable]["event_ratio_matched"].
-    #   out/09_breakpoint_sensitivity/ (analysis/breakpoint_sensitivity.py, `production` variant):
-    #     the attribution 2x2 and fig08's event-to-background ratio scored on production.
+    #   out/analysis/matched_event_breakpoints/numbers.json: [variable]["event_ratio_matched"].
+    #   out/analysis/breakpoint_sensitivity/ (analysis/breakpoint_sensitivity.py, `production` variant):
+    #     the attribution 2x2 and breakpoint_enrichment's event-to-background ratio scored on production.
     # Until 2026-12-16 this block also wrote macros for breakpoint rates against ICRISAT, ICRISAT's
-    # event-to-background ratio, the extension seam, the overlay counts and production on fig09's
-    # adaptive polygons. The paper used none of them; their sections of breakpoint_comparisons were
+    # event-to-background ratio, the extension seam, the overlay counts and production on adaptive_coarsening_rate's
+    # adaptive polygons. The paper used none of them; their sections of breakpoint_comparisons (now matched_event_breakpoints) were
     # removed with the ICRISAT extension (archive/README.md).
-    comparisons = _numbers("09_breakpoint_comparisons")
+    comparisons = _numbers("analysis/matched_event_breakpoints")
 
     def with_interval(stem, entry, key, description):
         """Three macros: a value, rounded to one decimal, and its 95% interval (Lo, Hi)."""
@@ -860,11 +861,11 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                      f"matched event ratio, {variable}: (event, crop) pairs in the matched sample"),
                 ]
 
-    # The attribution 2x2 and fig08's ratio scored on production, from the sensitivity runner.
-    production_dir = out / "09_breakpoint_sensitivity" / "production"
-    if (production_dir / "numbers.json").exists() and (production_dir / "fig08_enrichment_numbers.json").exists():
+    # The attribution 2x2 and breakpoint_enrichment's ratio scored on production, from the sensitivity runner.
+    production_dir = out / "analysis" / "breakpoint_sensitivity" / "production"
+    if (production_dir / "numbers.json").exists() and (production_dir / "breakpoint_enrichment_numbers.json").exists():
         attribution = json.loads((production_dir / "numbers.json").read_text())
-        enrichment_p = json.loads((production_dir / "fig08_enrichment_numbers.json").read_text())
+        enrichment_p = json.loads((production_dir / "breakpoint_enrichment_numbers.json").read_text())
         quantities.append(section(S_BREAK))
         quantities += [
             ("BreakpointEventCropPairsProduction", int(attribution["n_event_crop_pairs"]), "-",
@@ -885,9 +886,9 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             quantities += with_interval(stem, entry, "ratio", f"production: {side} event-to-background ratio at 0.9")
     # --- ICRISAT reference (end) -----------------------------------------------
 
-    # The base-year trade-off (analysis/base_year_tradeoff.py, fig12): data points and
+    # The base-year trade-off (analysis/base_year_tradeoff.py, base_year_tradeoff_plot): data points and
     # polygons in the product built at every base year. Absent until it has been run.
-    tradeoff_path = out / "06_base_year" / "base_year_tradeoff.json"
+    tradeoff_path = out / "analysis" / "base_year_tradeoff" / "base_year_tradeoff.json"
     if tradeoff_path.exists():
         tr = json.loads(tradeoff_path.read_text())
         quantities.append(section(S_STABLE))
@@ -895,31 +896,31 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         mid = str(2010)
         quantities += [
             ("DataPointsBaseFirst", int(tr["n_data_points_first"]), "-",
-             f"fig12: area+production values in the product built at base year {tr['first_base_year']}"),
+             f"base_year_tradeoff_plot: area+production values in the product built at base year {tr['first_base_year']}"),
             ("DataPointsBaseLast", int(tr["n_data_points_last"]), "-",
-             f"fig12: the same at base year {tr['last_base_year']}"),
+             f"base_year_tradeoff_plot: the same at base year {tr['last_base_year']}"),
             ("PolygonsBaseFirst", int(tr["n_polygons_first"]), "-",
-             f"fig12: stable polygons carrying statistics at base year {tr['first_base_year']}"),
+             f"base_year_tradeoff_plot: stable polygons carrying statistics at base year {tr['first_base_year']}"),
             ("PolygonsBaseLast", int(tr["n_polygons_last"]), "-",
-             f"fig12: the same at base year {tr['last_base_year']}"),
+             f"base_year_tradeoff_plot: the same at base year {tr['last_base_year']}"),
             ("BaseYearPeakDataPoints", int(tr["peak_base_year"]), "-",
-             "fig12: base year whose product carries the most data points"),
+             "base_year_tradeoff_plot: base year whose product carries the most data points"),
             ("DataPointsBasePeak", int(tr["n_data_points_peak"]), "-",
-             "fig12: area+production values in that product"),
+             "base_year_tradeoff_plot: area+production values in that product"),
             ("BaseYearHalfDataPoints", tr["base_year_half_data_points"], "-",
-             "fig12: first base year whose product carries at most half the data points of the first base year's"),
+             "base_year_tradeoff_plot: first base year whose product carries at most half the data points of the first base year's"),
         ]
         if mid in by_year:
             quantities += [
                 ("DataPointsBaseTwentyTen", int(by_year[mid]["n_data_points"]), "-",
-                 "fig12: area+production values in the product built at base year 2010"),
+                 "base_year_tradeoff_plot: area+production values in the product built at base year 2010"),
                 ("PolygonsBaseTwentyTen", int(by_year[mid]["n_polygons_with_stats"]), "-",
-                 "fig12: stable polygons carrying statistics at base year 2010"),
+                 "base_year_tradeoff_plot: stable polygons carrying statistics at base year 2010"),
                 ("DataPointsBaseMeshTwentyTen", int(by_year[mid]["n_data_points_base_mesh"]), "-",
-                 f"fig12: area+production values in the base-{tr['first_base_year']} product restricted to 2010 onward"),
+                 f"base_year_tradeoff_plot: area+production values in the base-{tr['first_base_year']} product restricted to 2010 onward"),
             ]
 
-    # fig09 -- composition vs smoothing in the adaptive-coarsening experiment.
+    # adaptive_coarsening_rate -- composition vs smoothing in the adaptive-coarsening experiment.
     paired = bp_rate.get("paired_same_territory", {})
     if paired:
         quantities.append(section(S_ADAPT))
@@ -927,27 +928,27 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         for crop, by_q in paired.items():
             for q, row in by_q.items():
                 quantities.append((f"Paired{crop.capitalize()}Q{words[q]}", f"{row['change_pct']:+.0f}", "-",
-                                   f"fig09: merged groups' breakpoint rate vs their own constituents at q=0, {crop}, q={q} (% change)"))
+                                   f"adaptive_coarsening_rate: merged groups' breakpoint rate vs their own constituents at q=0, {crop}, q={q} (% change)"))
         quantities.append(("SingletonIdenticalMin",
                            int(min(v for by_q in bp_rate["singleton_identical_pct"].values() for v in by_q.values())),
-                           "-", "fig09: least share of unmerged polygons whose count is identical to q=0 (%)"))
+                           "-", "adaptive_coarsening_rate: least share of unmerged polygons whose count is identical to q=0 (%)"))
         for q, size in bp_rate["merged_group_mean_constituents"].items():
             quantities.append((f"AdaptiveGroupSizeQ{words[q]}", size, "-",
-                               f"fig09: mean constituents per merged group, all crops, q={q}"))
+                               f"adaptive_coarsening_rate: mean constituents per merged group, all crops, q={q}"))
         # The like-for-like number for the text: the stable product reports a MEDIAN
         # (MergedMedianConstituents), so the adaptive meshes report one too.
         for q, size in bp_rate.get("merged_group_median_constituents", {}).items():
             if size is not None:
                 value = int(size) if float(size).is_integer() else round(float(size), 1)
                 quantities.append((f"AdaptiveGroupMedianQ{words[q]}", value, "-",
-                                   f"fig09: median constituents per merged group, all crops, q={q}"))
+                                   f"adaptive_coarsening_rate: median constituents per merged group, all crops, q={q}"))
 
     # --- ICRISAT comparison macros (begin, 2026-12-09) --- why: the paper's \Icr... macros were pasted
-    # into Overleaf's stats.tex by hand on 11-22 (STAGE_A_REPORT.md section 6), so a copy of out/stats.tex
+    # into Overleaf's stats.tex by hand on 11-22 (STAGE_A_REPORT.md section 6), so a copy of the generated stats.tex
     # would have removed them. Same names; values from analysis/icrisat_comparison.py's numbers.json,
     # formatted from its "unrounded" key so nothing is rounded twice. Strings, so 88.0 and 0.10 keep
     # their digits.
-    icr_path = out / "09_icrisat_comparison" / "numbers.json"
+    icr_path = out / "analysis" / "icrisat_comparison" / "numbers.json"
     if icr_path.exists():
         icr = json.loads(icr_path.read_text())
         quantities.append(section(S_ICR))
@@ -1012,7 +1013,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     # Source statistics: the number of flagged defects, the Odisha 2012-13 defect at state and
     # national scale, and the crops with the most reporting rows.
     quantities.append(section(S_STATS))
-    defects = pd.read_csv(Path(__file__).resolve().parent / "suspected_defects.csv")
+    defects = pd.read_csv(REPO / "pipeline" / "suspected_defects.csv")
     quantities.append(("NsuspectedDefects", len(defects), "-",
                        "pipeline/suspected_defects.csv: suspected source defects flagged in the release"))
     odisha = defects.set_index("code").loc["odisha_2013_summer_rice_area"]
@@ -1037,7 +1038,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                                    & long_form["year"].between(RELEASE_START, RELEASE_END)]
     top_slugs = (area_rows_released.groupby("variable").size().sort_values(ascending=False)
                  .head(3).index.str.replace("_area_ha", "", regex=False).tolist())
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "figures"))
+    sys.path.insert(0, str(REPO / "figures"))
     from _crops import display  # noqa: E402  the printed crop names the figures use
     import re
     top_names = [re.sub(r"\s*\(.*\)$", "", display(s)).lower() for s in top_slugs]
@@ -1046,14 +1047,14 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                        f"{RELEASE_START}-{RELEASE_END} (fig:season_breakdown orders crops by district-years instead)"))
 
     # Name matching and shapefile dating: the reference shapefile and the two global layers,
-    # as dated by InferYear (analysis/shapefile_vintage.py), and the split window of fig04.
+    # as dated by InferYear (tools/shapefile_vintage.py), and the split window of split_overview_map.
     quantities.append(section(S_MATCH))
     for stem, file_stem, polygons_typed, year_typed in (("Geolocet", "geolocet_2024", "786", "2024"),
                                                          ("Gadm", "gadm_4.1", "676", "2015"),
                                                          ("Gaul", "gaul_2025", "701", "2020")):
-        vintage_path = out / "shapefile_vintage" / f"{file_stem}.json"
+        vintage_path = out / "tools" / "shapefile_vintage" / f"{file_stem}.json"
         if not vintage_path.exists():
-            print(f"note: {vintage_path} absent; run analysis/shapefile_vintage.py (its macros are skipped)")
+            print(f"note: {vintage_path} absent; run tools/shapefile_vintage.py (its macros are skipped)")
             continue
         vintage = json.loads(vintage_path.read_text())
         quantities += [
@@ -1066,8 +1067,8 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                                  vintage["mismatch_at_inferred_year"] == 0))
     if split_map:
         quantities += [
-            ("SplitWindowFirst", int(split_map["window"][0]), "1997", "fig04: first year of the name-keeping split window"),
-            ("SplitWindowLast", int(split_map["window"][1]), "2023", "fig04: last year of the name-keeping split window"),
+            ("SplitWindowFirst", int(split_map["window"][0]), "1997", "split_overview_map: first year of the name-keeping split window"),
+            ("SplitWindowLast", int(split_map["window"][1]), "2023", "split_overview_map: last year of the name-keeping split window"),
         ]
 
     # Stable boundary product: the base year, the range of base years released, the groups in the
@@ -1104,22 +1105,22 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
              f"lineage: district territorial events dated {RELEASE_START}-{RELEASE_END} (the denominator of OverlapEvents)"),
         ]
 
-    # Case study: the shifts the text quotes, from fig01's numbers JSON.
+    # Case study: the shifts the text quotes, from case_study_amritsar's numbers JSON.
     shifts = amritsar.get("shifts", {}) if amritsar else {}
     if shifts:
         quantities.append(section(S_CASE))
         quantities += [
             ("AmritsarAreaDropPct", round(abs(shifts["naive_area_change_pct"])), "48",
-             f"fig01: name-matched Kharif rice area change at the {shifts['split_year']} split (%, magnitude)"),
+             f"case_study_amritsar: name-matched Kharif rice area change at the {shifts['split_year']} split (%, magnitude)"),
             ("AmritsarProdDropPct", round(abs(shifts["naive_production_change_pct"])), "46",
-             "fig01: name-matched Kharif rice production change at the split (%, magnitude)"),
+             "case_study_amritsar: name-matched Kharif rice production change at the split (%, magnitude)"),
             ("AmritsarYieldGapSplitPct", round(abs(shifts["yield_gap_at_split_pct"]), 1), "-",
-             "fig01: gap between the name-matched and stable yield in the split year (%, magnitude)"),
+             "case_study_amritsar: gap between the name-matched and stable yield in the split year (%, magnitude)"),
             ("AmritsarYieldChangeSplitPct", round(abs(shifts["naive_yield_change_pct"]), 1), "-",
-             "fig01: name-matched yield change from the year before the split (%, magnitude)"),
+             "case_study_amritsar: name-matched yield change from the year before the split (%, magnitude)"),
             ("AmritsarYieldGapLastPct", round(abs(shifts["yield_gap_last_year_pct"])), "9",
-             "fig01: gap between the name-matched and stable yield in the last year (%, magnitude)"),
-            ("AmritsarYieldGapLastYear", int(shifts["last_year"]), "2022", "fig01: last year of the case-study series"),
+             "case_study_amritsar: gap between the name-matched and stable yield in the last year (%, magnitude)"),
+            ("AmritsarYieldGapLastYear", int(shifts["last_year"]), "2022", "case_study_amritsar: last year of the case-study series"),
         ]
         CLAIM_CHECKS.extend([
             ("essd:143 the area drop is 'a step larger than any other year-to-year change in the record'",
@@ -1159,14 +1160,14 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     names = [row["macro"] for row in reported]
     duplicates = sorted({n for n in names if names.count(n) > 1})
     if duplicates:
-        raise SystemExit(f"07: macros defined twice: {duplicates}")
+        raise SystemExit(f"paper_macros: macros defined twice: {duplicates}")
     return reported
 
 
 def write_tex(rows: list[dict], path: Path) -> None:
     """Write the macro definitions, one per computed quantity."""
     lines = [
-        "% Generated by pipeline/07_paper_stats.py -- do not edit by hand.",
+        "% Generated by analysis/paper_macros.py -- do not edit by hand.",
         "% Every number here comes from the pipeline outputs. Use the macros in",
         "% the manuscript so a value cannot drift between the text and the data.",
         "%",
@@ -1244,7 +1245,7 @@ def write_crop_table(root: Path, layout: str, out: Path, coded_stats: Path) -> i
 
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(
-        "% Generated by pipeline/07_paper_stats.py from the pinned CPCv2 crosswalk.\n"
+        "% Generated by analysis/paper_macros.py from the pinned CPCv2 crosswalk.\n"
         "% Do not edit by hand. \\input this between the longtable header and \\end{longtable}\n"
         # --- crop count (2026-12-09) --- Other Pulses of Kharif and Rabi counted as two crops (Overleaf wording)
         f"% {len(table_rows)} rows covering {len(crops_present) + max(int(table_rows['Source crop'].eq('Other Pulses').sum()) - 1, 0)} crops"
@@ -1258,13 +1259,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-root")
     parser.add_argument("--out-dir", default="out")
-    parser.add_argument("--tex", default="out/stats.tex")
+    parser.add_argument("--tex", default="out/analysis/paper_macros/stats.tex")
     parser.add_argument("--manifest", default="out/manifest.json")
-    parser.add_argument("--crop-table", default="out/crop_table.tex")
+    parser.add_argument("--crop-table", default="out/analysis/paper_macros/crop_table.tex")
     parser.add_argument("--strict", action="store_true",
                         help="stop if any input in PAPER_INPUTS is missing, instead of skipping its macros")
     args = parser.parse_args()
-    reset_stage(args.manifest, "07_paper_stats")
+    reset_stage(args.manifest, "paper_macros")
 
     root, layout = resolve_root(args.data_root)
     out_dir = Path(args.out_dir)
@@ -1301,7 +1302,7 @@ def main() -> int:
 
     tex_path = Path(args.tex)
     write_tex(rows, tex_path)
-    record(tex_path, args.manifest, stage="07_paper_stats")
+    record(tex_path, args.manifest, stage="paper_macros")
     print(f"\nwrote {tex_path}")
 
     # The crop table needs stage 02b's output. Skip rather than fail if it is
@@ -1310,16 +1311,15 @@ def main() -> int:
     if coded_stats.exists():
         crop_table_path = Path(args.crop_table)
         n_table_rows = write_crop_table(root, layout, crop_table_path, coded_stats)
-        record(crop_table_path, args.manifest, stage="07_paper_stats")
+        record(crop_table_path, args.manifest, stage="paper_macros")
         print(f"wrote {crop_table_path}  ({n_table_rows} rows)")
     else:
         print(f"skipped the crop table: {coded_stats} not found (run stage 02b)")
 
     # The typed settings and the asserted patterns. Printed every run; a failure exits non-zero
     # (after the outputs are written) so a stale sentence stops `make`, not just a stale number.
-    repo = Path(__file__).resolve().parents[1]
-    checks = [(f"{where} = {typed} ({file}: {name} = {_setting(repo / file, name)})",
-               _setting(repo / file, name) == typed) for where, file, name, typed in PAPER_SETTINGS]
+    checks = [(f"{where} = {typed} ({file}: {name} = {_setting(REPO / file, name)})",
+               _setting(REPO / file, name) == typed) for where, file, name, typed in PAPER_SETTINGS]
     checks += CLAIM_CHECKS
     print(f"\n{len(checks)} typed settings and asserted claims checked:")
     for claim, holds in checks:

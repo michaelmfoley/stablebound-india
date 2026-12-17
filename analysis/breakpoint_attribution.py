@@ -77,8 +77,8 @@
 # > **The cached BEAST posteriors are seeded** (`DEFAULT_MCMC_SEED = 1`, stamped in
 # > `_provenance.json` beside them). Delete the two cached CSVs after any change to
 # > the stable product to force a fresh run; the numbers above are then rewritten
-# > to `out/09_breakpoint_attribution/numbers.json` (Section 7b), which stage 07
-# > reads. The table of paper values above is historical (the pre-release draft).
+# > to `out/analysis/breakpoint_attribution/numbers.json` (Section 7b), which
+# > analysis/paper_macros.py reads. The table of paper values above is historical (the pre-release draft).
 #
 
 # %%
@@ -132,7 +132,7 @@ from stablebound import analyze_breakpoints
 # Pipeline outputs (stages 05 and 06).
 PREPARED = REPO / 'out' / '05_model_inputs'
 OUT      = REPO / 'out' / '06_stabilized'
-ANALYSIS_OUT = REPO / 'out' / '09_breakpoint_attribution'
+ANALYSIS_OUT = REPO / 'out' / 'analysis' / 'breakpoint_attribution'   # this script's own folder
 ANALYSIS_OUT.mkdir(parents=True, exist_ok=True)
 
 # Cached BEAST posteriors. Regenerating them is a real BEAST run (~6 min), so
@@ -718,7 +718,7 @@ PROVENANCE_JSON = POSTERIORS / '_provenance.json'
 # day before. The stamp now records the sha256 of the four files the series are built from
 # (BEAST_INPUTS); the cache is reused only when those, the seed, the missing-value mode, the
 # variable and the stablebound version all match this run. Otherwise both posteriors are
-# recomputed together (they must come from one run). figures/fig08_breakpoint_enrichment.py
+# recomputed together (they must come from one run). figures/breakpoint_enrichment.py
 # refuses a cache whose stamp does not match the same files.
 BEAST_INPUTS = {'lineage.csv': PREPARED / 'lineage.csv',
                 'crop_stats_long.csv': PREPARED / 'crop_stats_long.csv',
@@ -912,10 +912,11 @@ for naive_id, crop in naive_event_crop_keys:
 
 classification = pd.DataFrame(classification_rows)
 print(f'classification: {len(classification):,} (event, crop) rows')
-# The full classification is saved beside the stable product for the area run only. A
-# production run keeps it in memory, so it leaves no extra file in out/06_stabilized/.
+# The full classification is saved for the area run only; a production run keeps it in
+# memory. (Until 2026-12-16 this and the two CV tables below were written into the product
+# folder out/06_stabilized/; they now go to this script's own folder.)
 if BEAST_VARIABLE == 'area':
-    ATTRIBUTION_CSV = OUT / 'event_attribution_area.csv'
+    ATTRIBUTION_CSV = ANALYSIS_OUT / 'event_attribution_area.csv'
     classification.to_csv(ATTRIBUTION_CSV, index=False)
     print(f'saved to {ATTRIBUTION_CSV.name}')
 display(classification.head())
@@ -1369,7 +1370,7 @@ print()
 print('Distribution of CV reduction:')
 print(variance_df['reduction'].describe().to_string())
 
-variance_df.to_csv(OUT / 'cv_reduction_area.csv', index=False)
+variance_df.to_csv(ANALYSIS_OUT / 'cv_reduction_area.csv', index=False)
 print(f'\nsaved to cv_reduction_area.csv')
 
 
@@ -1636,7 +1637,7 @@ print(f'\nrows after restricting to top {TOP_N_CROPS} crops per unit: '
 print('Distribution of detrended-CV reduction (top-N crops only):')
 print(top_n['reduction'].describe().to_string())
 
-detrended_df.to_csv(OUT / 'detrended_cv_reduction_area.csv', index=False)
+detrended_df.to_csv(ANALYSIS_OUT / 'detrended_cv_reduction_area.csv', index=False)
 print(f'\nsaved to detrended_cv_reduction_area.csv')
 
 

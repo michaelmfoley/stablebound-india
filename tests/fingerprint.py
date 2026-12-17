@@ -84,25 +84,26 @@ CHECKSUMMED_OUTPUTS = [
 # 2026-12 cleanup) regenerates every number, table and figure the manuscript uses, and the
 # checks above stopped at the product. Two more layers:
 #  - PAPER_FILES join the checksums: the four LaTeX files the manuscript \inputs or pastes, and
-#    every numbers file pipeline/07_paper_stats.py reads (its PAPER_INPUTS .json files).
-#  - every macro in out/stats.tex is an invariant, compared by value, so a failure names the
+#    every numbers file analysis/paper_macros.py reads (its PAPER_INPUTS .json files).
+#  - every macro in the generated stats.tex is an invariant, compared by value, so a failure names the
 #    macro. All 315 are pinned, not only the ones the live text uses: which ones it uses is
 #    known only with the paper checkout, and an unused macro moving still means its source moved.
 # After a fast-path build without `make paper` they are reported as not built, not as failures.
-PAPER_TABLES = ["stats.tex", "crop_table.tex", "icrisat_table.tex", "faostat_table.tex"]
+PAPER_TABLES = ["analysis/paper_macros/stats.tex", "analysis/paper_macros/crop_table.tex",
+                "analysis/icrisat_comparison/icrisat_table.tex", "analysis/national_comparison/faostat_table.tex"]
 PAPER_NUMBERS = [
-    "08_misattribution/numbers.json", "09_breakpoint_attribution/numbers.json",
-    "09_breakpoint_comparisons/numbers.json", "09_breakpoint_sensitivity/summary.json",
-    "09_breakpoint_sensitivity/production/numbers.json",
-    "09_breakpoint_sensitivity/production/fig08_enrichment_numbers.json",
-    "09_icrisat_comparison/numbers.json", "06_base_year/base_year_tradeoff.json",
-    "cross_validation/national_comparison.json", "cross_validation/national_comparison.csv",
-    "shapefile_vintage/geolocet_2024.json", "shapefile_vintage/gadm_4.1.json",
-    "shapefile_vintage/gaul_2025.json",
-    "figures/fig01_case_study_numbers.json", "figures/fig04_split_overview_numbers.json",
-    "figures/fig08_breakpoint_enrichment/fig08_enrichment_numbers.json",
-    "figures/fig09_breakpoint_rate/fig09_breakpoint_rate_numbers.json",
-    "figures/fig11_stable_boundary_map/fig11_numbers.json",
+    "08_misattribution/numbers.json", "analysis/breakpoint_attribution/numbers.json",
+    "analysis/matched_event_breakpoints/numbers.json", "analysis/breakpoint_sensitivity/summary.json",
+    "analysis/breakpoint_sensitivity/production/numbers.json",
+    "analysis/breakpoint_sensitivity/production/breakpoint_enrichment_numbers.json",
+    "analysis/icrisat_comparison/numbers.json", "analysis/base_year_tradeoff/base_year_tradeoff.json",
+    "analysis/national_comparison/national_comparison.json", "analysis/national_comparison/national_comparison.csv",
+    "tools/shapefile_vintage/geolocet_2024.json", "tools/shapefile_vintage/gadm_4.1.json",
+    "tools/shapefile_vintage/gaul_2025.json",
+    "figures/case_study_amritsar/numbers.json", "figures/split_overview_map/numbers.json",
+    "figures/breakpoint_enrichment/numbers.json",
+    "figures/adaptive_coarsening_rate/numbers.json",
+    "figures/stable_boundary_map/numbers.json",
 ]
 PAPER_FILES = PAPER_TABLES + PAPER_NUMBERS
 CHECKSUMMED_OUTPUTS += PAPER_FILES
@@ -110,9 +111,9 @@ MACRO_PREFIX = "paper_macro_"
 
 
 def paper_macros() -> dict[str, str] | None:
-    """Every macro out/stats.tex defines, name -> value; None when stats.tex is not built."""
+    """Every macro the generated stats.tex defines, name -> value; None when it is not built."""
     import re
-    path = OUTPUT_DIR / "stats.tex"
+    path = OUTPUT_DIR / "analysis" / "paper_macros" / "stats.tex"
     if not path.exists():
         return None
     return dict(re.findall(r"^\\newcommand\{\\([A-Za-z]+)\}\{(.*?)\}(?:%|\s*$)",
@@ -361,7 +362,7 @@ def compute_invariants() -> dict[str, dict]:
         for name, value in macros.items():
             invariants[MACRO_PREFIX + name] = {
                 "value": value,
-                "means": f"the paper macro \\{name} changed (out/stats.tex); the manuscript prints it",
+                "means": f"the paper macro \\{name} changed (out/analysis/paper_macros/stats.tex); the manuscript prints it",
             }
     return invariants
 
@@ -463,7 +464,7 @@ def check() -> int:
             broken.append(name)
 
     if not macros_built:
-        print("  not built  the paper macros (out/stats.tex; `make paper` builds it)")
+        print("  not built  the paper macros (out/analysis/paper_macros/stats.tex; `make paper` builds it)")
     new_macros = [n for n in current_invariants if n.startswith(MACRO_PREFIX) and n not in baseline["invariants"]]
     if new_macros:
         names = ", ".join(n.removeprefix(MACRO_PREFIX) for n in new_macros)

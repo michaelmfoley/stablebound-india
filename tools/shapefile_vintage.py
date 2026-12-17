@@ -15,10 +15,10 @@ pipeline uses (2024 vintage) is checked on every run by stage 09; the GADM 4.1
 and GAUL comparisons were originally done by hand. This script makes all three
 a command.
 
-    python analysis/shapefile_vintage.py --preset geolocet
-    python analysis/shapefile_vintage.py --preset gadm41
-    python analysis/shapefile_vintage.py --preset gaul2025
-    python analysis/shapefile_vintage.py --shapefile any.shp --name-column NAME --state-column STATE --label mine
+    python tools/shapefile_vintage.py --preset geolocet
+    python tools/shapefile_vintage.py --preset gadm41
+    python tools/shapefile_vintage.py --preset gaul2025
+    python tools/shapefile_vintage.py --shapefile any.shp --name-column NAME --state-column STATE --label mine
 
 WHERE THE INPUTS COME FROM
 --------------------------
@@ -29,7 +29,7 @@ neither ships in the deposit. The presets look for them under the data root at
 the paths below and say so if they are absent. These are demonstrations of the
 capability, not inputs to the product.
 
-OUTPUTS  out/shapefile_vintage/<label>.json and <label>.md
+OUTPUTS  out/tools/shapefile_vintage/<label>.json and <label>.md
 """
 
 from __future__ import annotations
@@ -214,7 +214,7 @@ def main() -> int:
     parser.add_argument("--id-column", help="column already holding lineage ids (skips matching)")
     parser.add_argument("--where", help="pyogrio attribute filter, e.g. \"ISO3_CODE = 'IND'\"")
     parser.add_argument("--label")
-    parser.add_argument("--out-dir", default="out/shapefile_vintage")
+    parser.add_argument("--out-dir", default="out/tools/shapefile_vintage")
     parser.add_argument("--manifest", default="out/manifest.json")
     args = parser.parse_args()
 

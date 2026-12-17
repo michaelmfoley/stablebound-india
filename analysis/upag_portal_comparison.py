@@ -165,12 +165,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--upag", default=str(REPO / "upag_stats"))
     parser.add_argument("--old", default=str(REPO / "out" / "02_crop_stats_merged.csv"))
-    parser.add_argument("--out-dir", default=str(REPO / "out" / "upag_comparison"))
+    parser.add_argument("--out-dir", default=str(REPO / "out" / "analysis" / "upag_portal_comparison"))
     parser.add_argument("--manifest", default=str(REPO / "out" / "manifest.json"))
     parser.add_argument("--tol", type=float, default=0.005,
                     help="relative tolerance for calling two values equal")
     args = parser.parse_args()
-    reset_stage(args.manifest, "upag_comparison")
+    reset_stage(args.manifest, "upag_portal_comparison")
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -270,7 +270,7 @@ def main() -> int:
 
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, default=str) + "\n")
     for filename in ("summary.json", "differing_area_cells.csv", "unmatched_cells.csv"):
-        record(out_dir / filename, args.manifest, stage="upag_comparison")
+        record(out_dir / filename, args.manifest, stage="upag_portal_comparison")
     print(f"\nwrote {out_dir}/")
     return 0
 

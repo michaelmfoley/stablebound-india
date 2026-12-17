@@ -2,7 +2,7 @@
 
 The manuscript never scales a figure, so an 8 pt label prints at 8 pt only if
 the PNG's physical width equals the placement width. This reads the PNGs
-`make notebooks` wrote and checks them against PAPER_FIGURES. Skips (does not
+`make paper` wrote and checks them against PAPER_FIGURES. Skips (does not
 fail) for figures that have not been rendered yet.
 """
 
@@ -21,10 +21,10 @@ PIL = pytest.importorskip("PIL.Image")
 LOW, HIGH = 0.94, 1.02
 
 
-@pytest.mark.parametrize("source,target", sorted(pc.PAPER_FIGURES.items()))
-def test_paper_png_is_at_placement_width(source, target):
-    name, width_in = target
-    path = pc.FIG_DIR / f"{name}.png"
+@pytest.mark.parametrize("name", sorted(pc.PAPER_FIGURES))
+def test_paper_png_is_at_placement_width(name):
+    width_in = pc.PAPER_FIGURES[name][1]
+    path = pc.paper_figure_path(name, "png")
     if not path.exists():
         pytest.skip(f"{path.name} not rendered yet")
     im = PIL.open(path)
@@ -36,13 +36,12 @@ def test_paper_png_is_at_placement_width(source, target):
         f"({width_in * 2.54:.1f} cm); the notebook's figsize has drifted")
 
 
-@pytest.mark.parametrize("source,target", sorted(pc.PAPER_FIGURES.items()))
-def test_paper_pdf_exists_beside_png(source, target):
-    name, _ = target
-    png = pc.FIG_DIR / f"{name}.png"
+@pytest.mark.parametrize("name", sorted(pc.PAPER_FIGURES))
+def test_paper_pdf_exists_beside_png(name):
+    png = pc.paper_figure_path(name, "png")
     if not png.exists():
         pytest.skip(f"{png.name} not rendered yet")
-    assert (pc.FIG_DIR / f"{name}.pdf").exists()
+    assert pc.paper_figure_path(name, "pdf").exists()
 
 
 def test_body_font_resolves_to_first_choice_on_this_machine():

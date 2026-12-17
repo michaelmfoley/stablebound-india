@@ -3,7 +3,7 @@
 The notebook is linear and loads the two reference files, so these tests check
 two things: the two year sums on a toy long form, written here the way the
 notebook writes them (a change to the convention must change this file too), and
-the OUTPUTS pipeline/07_paper_stats.py reads, when they exist
+the OUTPUTS analysis/paper_macros.py reads, when they exist
 (`make paper` writes them; the tests skip otherwise).
 """
 
@@ -14,7 +14,7 @@ import pandas as pd
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-XV = REPO / "out" / "cross_validation"
+XV = REPO / "out" / "analysis" / "national_comparison"
 TABLE_CSV, TABLE_JSON = XV / "national_comparison.csv", XV / "national_comparison.json"
 
 #: The columns the tests below read: every number, mark and group of a crop's row.
@@ -30,10 +30,10 @@ TABLE_COLUMNS = [
     "faostat_area_letter", "faostat_prod_letter", "faostat_r_letter", "faostat_next_label_join",
     "excluded_years",
 ]
-#: The columns pipeline/07_paper_stats.py reads (its reads of icrisat_district_r sit behind
+#: The columns analysis/paper_macros.py reads (its reads of icrisat_district_r sit behind
 #: `if district:`, which the Stage B JSON no longer triggers).
 STATS_COLUMNS = ["name", "faostat_n_years", "faostat_area_offset_pct_late", "icrisat_prod_offset_pct", "icrisat_r"]
-#: The JSON keys 07_paper_stats.py reads (label_test, fao_shift_helps and district_r are
+#: The JSON keys paper_macros.py reads (label_test, fao_shift_helps and district_r are
 #: read with .get and a default, and are no longer written).
 STATS_KEYS = ["millet_sum_vs_faostat_pct", "sugarcane_gur", "groups",
               "area_share_pct", "agree_pct", "validated_area_share_pct", "n_unvalidated", "unvalidated",
@@ -107,10 +107,10 @@ def summary():
     return json.loads(TABLE_JSON.read_text())
 
 
-def test_csv_has_the_columns_the_tests_and_paper_stats_read(table, summary):
+def test_csv_has_the_columns_the_tests_and_paper_macros_read(table, summary):
     missing = [c for c in TABLE_COLUMNS + STATS_COLUMNS if c not in table.columns]
     assert not missing, f"national_comparison.csv lacks {missing}"
-    assert not [k for k in STATS_KEYS if k not in summary], "national_comparison.json lacks keys 07_paper_stats reads"
+    assert not [k for k in STATS_KEYS if k not in summary], "national_comparison.json lacks keys paper_macros reads"
 
 
 def test_groups_follow_the_agreement_rule_on_the_csv_own_offsets(table, summary):

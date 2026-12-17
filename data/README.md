@@ -12,7 +12,7 @@ lineage and a `state` column.
 in the `stablebound` repository: the raw Geolocet file is joined to the official 2021 state
 boundaries to add the `state` column, then matched to the lineage on (name, state) to
 attach `unit_id`, and reduced to the columns above (4.3 MB of geometry against the raw
-file's 28 MB). `analysis/shapefile_vintage.py` dates the result against the lineage and
+file's 28 MB). `tools/shapefile_vintage.py` dates the result against the lineage and
 finds vintage 2024 with zero mismatches.
 
 **Terms.** Redistributed with Geolocet's permission (cleared August 2026). The licence

@@ -116,17 +116,25 @@ misattribution: ## naive-name-match misattribution (share of land area at 1997)
 # macros. Nothing is written into the paper checkout; the last step only reports which
 # generated files differ from $(PAPER)/section_tex/ (copy them by hand, through Overleaf).
 #
-# Not rerun: fig09 reads the stored adaptive-coarsening counts
+# Each analysis/<name>.py writes to out/analysis/<name>/, each figures/<name>.py to
+# out/figures/<name>/ and tools/shapefile_vintage.py to out/tools/shapefile_vintage/; the four
+# tables are in their scripts' folders (PAPER_TABLES below). README.md's figure map says which
+# script makes which paper figure.
+#
+# Not rerun: adaptive_coarsening_rate reads the stored adaptive-coarsening counts
 # (analysis/adaptive/breakpoint_counts_1997_2022.csv), kept as a frozen input until the
 # move of the analysis window to 1998. The Rajasthan figure is a Keynote composite of
-# fig11 and fig13, and the viewer figure a screenshot; both are assembled by hand.
+# stable_boundary_map and rajasthan_merge_schematic, and the viewer figure a screenshot;
+# both are assembled by hand.
 #
 # About 50 minutes from an empty out/ (measured 2026-12-16; most of it BEAST in breakpoint_sensitivity and the
 # 26 stage-06 runs of base_year_tradeoff).
-PAPER_TABLES := stats.tex crop_table.tex icrisat_table.tex faostat_table.tex
+#: Each generated table, as its path under out/ (the paper keeps them in section_tex/ by file name).
+PAPER_TABLES := analysis/paper_macros/stats.tex analysis/paper_macros/crop_table.tex \
+                analysis/icrisat_comparison/icrisat_table.tex analysis/national_comparison/faostat_table.tex
 
 paper: export MPLBACKEND = Agg
-paper: ## rebuild every paper number, table and figure from the raw downloads (about 75 min)
+paper: ## rebuild every paper number, table and figure from the raw downloads (about 50 min)
 	@$(PY) -c "import stablebound" 2>/dev/null || { echo "make paper: '$(PY)' cannot import stablebound; activate the stablebound-india environment or pass PY=..."; exit 2; }
 	@# --- the product (stages 01-06b) and the checks and analyses that read it ---
 	$(PY_RAW) pipeline/01_parse_raw_tables.py --out $(OUT)/01_crop_stats_parsed.csv
@@ -141,31 +149,32 @@ paper: ## rebuild every paper number, table and figure from the raw downloads (a
 	$(PY)     pipeline/09_check_geometry_ids.py --out-dir $(OUT)/09_geometry_ids --strict
 	$(PY)     pipeline/08_misattribution.py
 	@# --- the analyses ---
-	$(PY) analysis/shapefile_vintage.py --preset geolocet
-	$(PY) analysis/shapefile_vintage.py --preset gadm41
-	$(PY) analysis/shapefile_vintage.py --preset gaul2025
+	$(PY) tools/shapefile_vintage.py --preset geolocet
+	$(PY) tools/shapefile_vintage.py --preset gadm41
+	$(PY) tools/shapefile_vintage.py --preset gaul2025
 	$(PY) analysis/icrisat_comparison.py
 	$(PY) analysis/national_comparison.py
 	$(PY) analysis/breakpoint_attribution.py
-	$(PY) figures/fig08_breakpoint_enrichment.py
+	$(PY) figures/breakpoint_enrichment.py
 	$(PY) analysis/breakpoint_sensitivity.py
-	$(PY) analysis/breakpoint_comparisons.py
+	$(PY) analysis/matched_event_breakpoints.py
 	$(PY) analysis/base_year_tradeoff.py
 	@# --- the figures ---
-	$(PY) figures/fig01_case_study_amritsar.py
-	$(PY) figures/fig02_data_summary.py
-	$(PY) figures/fig03_chhattisgarh_network.py
-	$(PY) figures/fig04_split_overview_map.py
-	$(PY) figures/fig09_breakpoint_rate.py
-	$(PY) figures/fig11_stable_boundary_map.py
-	$(PY) figures/fig12_base_year_tradeoff.py
-	$(PY) figures/fig13_rajasthan_merge_schematic.py
+	$(PY) figures/case_study_amritsar.py
+	$(PY) figures/data_coverage.py
+	$(PY) figures/chhattisgarh_lineage_network.py
+	$(PY) figures/split_overview_map.py
+	$(PY) figures/adaptive_coarsening_rate.py
+	$(PY) figures/stable_boundary_map.py
+	$(PY) figures/base_year_tradeoff_plot.py
+	$(PY) figures/rajasthan_merge_schematic.py
 	@# --- the macros and the crop table, then what differs from the paper checkout ---
-	$(PY) pipeline/07_paper_stats.py --strict
+	$(PY) analysis/paper_macros.py --strict
 	@if [ -d "$(PAPER)/section_tex" ]; then \
 	  for f in $(PAPER_TABLES); do \
-	    if cmp -s "$(OUT)/$$f" "$(PAPER)/section_tex/$$f"; then echo "  same     $$f"; \
-	    else echo "  DIFFERS  $$f  ($(OUT)/$$f vs $(PAPER)/section_tex/$$f)"; fi; \
+	    name=$$(basename $$f); \
+	    if cmp -s "$(OUT)/$$f" "$(PAPER)/section_tex/$$name"; then echo "  same     $$name"; \
+	    else echo "  DIFFERS  $$name  ($(OUT)/$$f vs $(PAPER)/section_tex/$$name)"; fi; \
 	  done; \
 	else echo "make paper: no $(PAPER)/section_tex/ to compare with"; fi
 
@@ -201,7 +210,7 @@ pages: viewer ## write the built viewer to the gh-pages branch (then: git push -
 	PY=$(PY) viewer/publish_pages.sh out/viewer/stable_boundary_viewer.html gh-pages
 
 # Every paper figure at the width it is placed at, at 300 dpi, plus a contact
-# sheet at print scale for an eye check (out/figures/_contact_sheet.png).
+# sheet at print scale for an eye check (out/figures/_contact_sheet/contact_sheet.png).
 figures-check: ## check rendered figure widths/dpi and build the contact sheet
 	$(PY) -m pytest tests/test_figure_dims.py -q
 	$(PY) figures/_contact_sheet.py

@@ -17,14 +17,14 @@
 # # Breakpoint comparisons: name matching, StableBound-India and ICRISAT on the same events
 #
 # This notebook computes one measurement for the paper, for planted area and for production:
-# fig08's event-to-background ratio for three records scored on one matched sample of events,
+# breakpoint_enrichment's event-to-background ratio for three records scored on one matched sample of events,
 # crops and agricultural years (1998-2017). The records are name-matched series,
 # StableBound-India's 1997 stable groups, and ICRISAT's 1966 districts. Only the handling of
 # boundary change differs between them. The method is described in section 2b below.
 #
 # 2026-12-16: sections 1 (breakpoint rate against ICRISAT), "Can the ICRISAT reference lines sit
-# on fig09?", 2 (ICRISAT's event-to-background ratio), 3 and 3b (the extension seam) and 4
-# (production for fig09's adaptive polygons) were removed, with everything only they used: the
+# on adaptive_coarsening_rate?", 2 (ICRISAT's event-to-background ratio), 3 and 3b (the extension seam) and 4
+# (production for adaptive_coarsening_rate's adaptive polygons) were removed, with everything only they used: the
 # reads of fig06's outputs, StableBound-India area-weighted onto ICRISAT's districts, the
 # extension, the adaptive cache, and the BEAST runs behind those sections. They were archived with
 # the ICRISAT extension; see archive/README.md. Section 2b is unchanged. The last version with
@@ -41,7 +41,7 @@
 # - The crop key (ICRISAT column prefix to our crop name), `PREFIX_TO_CROP` in
 #   `analysis/_icrisat_rule.py`.
 #
-# **Output.** `out/09_breakpoint_comparisons/numbers.json`, read by `pipeline/07_paper_stats.py`
+# **Output.** `out/analysis/matched_event_breakpoints/numbers.json`, read by `analysis/paper_macros.py`
 # (the paper's macros). Nothing else is written, and nothing is cached.
 #
 # **Steps.** Parameters; load inputs; build the series; overlay the stable groups on ICRISAT's
@@ -96,18 +96,18 @@ ROOT, LAYOUT = resolve_root(os.environ.get("SBI_DATA_ROOT"))
 # %%
 VARIABLES = ["area", "production"]        # every measurement is made for both
 THRESHOLD = 0.9                           # a year is a breakpoint when its BEAST posterior exceeds this (paper: 0.9)
-THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99]   # fig08's sensitivity axis, for the event ratios
-MIN_YEARS_FIG09 = 5                       # shortest series BEAST is run on, as in fig09 (every matched series has at least MIN_YEARS_TOP)
-MIN_YEARS_TOP = 8                         # shortest series kept, as in the attribution and fig08
+THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99]   # breakpoint_enrichment's sensitivity axis, for the event ratios
+MIN_YEARS_FIG09 = 5                       # shortest series BEAST is run on, as in adaptive_coarsening_rate (every matched series has at least MIN_YEARS_TOP)
+MIN_YEARS_TOP = 8                         # shortest series kept, as in the attribution and breakpoint_enrichment
 EVENT_WINDOW = 1                          # years on either side of an event that count as "at the event" (paper: 1)
 OVERLAP = (1998, 2017)                    # agricultural years covered by both StableBound-India and ICRISAT
 EVENT_SHARE = 0.1                         # a 1966 district takes a stable group's events when this share of the group lies there   # EDIT
 COVERAGE_SHARE = 0.5                      # a stable group is inside ICRISAT's coverage when this share of it lies in ICRISAT's districts   # EDIT
 EQUAL_AREA_CRS = "ESRI:102028"            # India Lambert azimuthal equal-area, as in fig06
-N_BOOT, BOOT_SEED = 500, 0                # resamples of units for the 95% intervals, as in fig08
+N_BOOT, BOOT_SEED = 500, 0                # resamples of units for the 95% intervals, as in breakpoint_enrichment
 
 STABLE_DIR = REPO / "out" / "06_stabilized"
-OUT_DIR = REPO / "out" / "09_breakpoint_comparisons"
+OUT_DIR = REPO / "out" / "analysis" / "matched_event_breakpoints"   # this script's own folder
 
 # %% [markdown]
 # ## Load the inputs
@@ -160,13 +160,13 @@ def stable_series(variable, agricultural_year):
 
     Late-reporting rows (a district that kept reporting after its lineage event) move into the
     stable group the district belongs to, and seasons are summed, as in the adaptive coarsening
-    experiment behind fig09. With agricultural_year=True, Rabi and Summer harvests move back one
+    experiment behind adaptive_coarsening_rate. With agricultural_year=True, Rabi and Summer harvests move back one
     year to ICRISAT's convention. Values are divided by 1000 into ICRISAT's units.
     """
     df = stable_stats[stable_stats["variable"].str.endswith(VARIABLE_SUFFIX[variable])].copy()
     late = df["late_reporting"].astype(str).str.lower().eq("true")
     df.loc[late, "stable_id"] = df.loc[late, "stable_id"].map(remap)
-    df = df[df["stable_id"].isin(stable_ids_with_geometry)]      # fig09 keeps only groups with a polygon
+    df = df[df["stable_id"].isin(stable_ids_with_geometry)]      # adaptive_coarsening_rate keeps only groups with a polygon
     if agricultural_year:
         df["year"] -= df["season"].isin(["Rabi", "Summer"]).astype(int)
     df["crop"] = df["variable"].str.removesuffix(VARIABLE_SUFFIX[variable])
@@ -238,7 +238,7 @@ coverage = shares.groupby(level="stable_id").sum()
 INSIDE_COVERAGE = set(coverage[coverage >= COVERAGE_SHARE].index)
 print(f"stable groups: {len(stable_geometry)}; inside ICRISAT's coverage: {len(INSIDE_COVERAGE)}")
 
-# fig08's events: territorial events (split, merge, redistribute) whose child keeps the parent's
+# breakpoint_enrichment's events: territorial events (split, merge, redistribute) whose child keeps the parent's
 # name. Each child's stable group, through remap, is the stable group that absorbed the event.
 territorial = lineage[lineage["event_type"].isin(["Split", "Merge", "Redistribute"])]
 same_name = territorial["parent_name"].str.strip().str.lower() == territorial["child_name"].str.strip().str.lower()
@@ -261,9 +261,9 @@ print(f"stable groups with events: {len(EVENT_YEARS_STABLE)}; whose events cross
 #
 # A series is one (unit, crop) pair. BEAST runs each series on its own and returns a posterior
 # for every year with data. The breakpoint rate is the number of breakpoints divided by the
-# number of data points, summed over units before dividing, as in fig09. The event ratio is the
+# number of data points, summed over units before dividing, as in adaptive_coarsening_rate. The event ratio is the
 # rate within `EVENT_WINDOW` years of an event divided by the rate in all other years of the same
-# series, as in fig08. Intervals come from resampling units with replacement.
+# series, as in breakpoint_enrichment. Intervals come from resampling units with replacement.
 
 # %%
 def pairs_with_years(df, min_years):
@@ -353,7 +353,7 @@ def ratio_summary(variable, record, pairs, event_years):
 #
 # ## 2b. Name matching, StableBound-India and ICRISAT on the same events
 #
-# fig08 compares name-matched series with StableBound-India's stable groups over harvest years
+# breakpoint_enrichment compares name-matched series with StableBound-India's stable groups over harvest years
 # 1997-2022. To set name matching beside ICRISAT, the three records are scored here on one sample
 # of agricultural years 1998-2017, so that only the handling of boundary change differs between
 # them.

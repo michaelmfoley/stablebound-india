@@ -16,7 +16,7 @@
 # %% [markdown]
 # # How the stable boundary unites districts: one state, close up
 #
-# **What this makes.** `StableBoundaryRajasthan.{png,pdf}`: two panels of one state.
+# **What this makes.** `rajasthan_merge_schematic.{png,pdf}`: two panels of one state.
 # a) its present-day districts (Geolocet, 2024); b) the stable boundary of the base
 # year the released statistics use. A few groups are filled in the national map's
 # tan on both panels, so a reader sees which present-day districts the stable
@@ -31,7 +31,7 @@
 # highlighted groups' polygons in tan. `SHOW_LEGEND` adds a legend naming, for each
 # group, the base-year districts and the present-day districts the stable boundary
 # unites; `LABEL_GROUPS_ON_MAP` writes the base-year names on panel b. Counts go to
-# `fig13_numbers.json`, so no number is typed in the caption.
+# `numbers.json`, so no number is typed in the caption.
 #
 # **Why these groups.** Two mechanisms produce a merged polygon, and the defaults
 # show both: a base-year district later split into pieces (Jodhpur, one district
@@ -88,7 +88,7 @@ _ROOT0, _LAYOUT0 = resolve_root(os.environ.get("SBI_DATA_ROOT"))
 DISTRICTS_GEOJSON = Path(os.environ.get("SBI_MODERN_SHP", path_for("modern_shapefile", _ROOT0, _LAYOUT0)))
 STABLE_DIR = REPO / "out" / "06_stabilized"
 SNAPSHOTS_CSV = REPO / "out" / "03_admin_snapshots.csv"
-OUT_DIR = REPO / "out" / "figures" / "fig13_rajasthan_merge_schematic"
+OUT_DIR = REPO / "out" / "figures" / "rajasthan_merge_schematic"   # this script's own folder
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # %% [markdown]
@@ -98,14 +98,14 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 BASE_YEAR = 1997                   # the base year of the released statistics                # EDIT
 STATE = "Rajasthan"                # the state shown, as the admin snapshots name it         # EDIT
 MODERN_YEAR = 2024                 # the vintage of the shipped district layer (Geolocet)
-DISPLAY_CRS = "EPSG:7755"          # India NSF Lambert Conformal Conic, as the national map (fig11)
+DISPLAY_CRS = "EPSG:7755"          # India NSF Lambert Conformal Conic, as the national map (stable_boundary_map)
 FIG_W = pc.W_MID                   # the two panels share the width most figures are placed at   # EDIT
 FIG_H = 3.4                        # inches, maps and legend together (constrained layout shares it)   # EDIT
 LEGEND_LOC = "outside lower center"   # one entry per row, under both panels (if SHOW_LEGEND)   # EDIT
-PANEL_LABEL_X, PANEL_LABEL_Y = 0.0, 0.0   # a) and b) at the bottom left of each panel (axes fraction), as fig11 had them
+PANEL_LABEL_X, PANEL_LABEL_Y = 0.0, 0.0   # a) and b) at the bottom left of each panel (axes fraction), as stable_boundary_map had them
 
 # The groups filled on both panels, keyed by the stable polygon's id (the id of the
-# base-year district the polygon is named after). All take the national map's (fig11)
+# base-year district the polygon is named after). All take the national map's (stable_boundary_map)
 # tan for a district the grouping touches; the arrows that pair them are added in
 # Keynote. Set a group's colour to None to drop it; add a stable_id to show another.
 HIGHLIGHT = {
@@ -118,12 +118,12 @@ HIGHLIGHT = {
 }
 HIGHLIGHT = {sid: c for sid, c in HIGHLIGHT.items() if c is not None}
 SHOW_LEGEND = False                # off: the legend and the arrows are added in Keynote; the   # EDIT
-                                   # groups are still named in the printout and fig13_numbers.json
+                                   # groups are still named in the printout and numbers.json
 LABEL_GROUPS_ON_MAP = False        # also write each group's base-year name(s) on its polygon in panel b;   # EDIT
                                    # off by default: the legend names them, and the names outgrow small polygons
 
 # One switch per drawn layer. show=False removes the layer from the map and from the legend.
-# Colours are the national map's (fig11): grey for a district, black for the stable boundary.
+# Colours are the national map's (stable_boundary_map): grey for a district, black for the stable boundary.
 LINES = {
     "district":      pc.Line(f"present-day district (Geolocet, {MODERN_YEAR}), panel a", color=pc.C_GREY),  # the fill
     "district_edge": pc.Line(None, color=pc.C_OURS, lw=0.3, ls=(0, (1.5, 1.2)), alpha=0.5),   # present-day boundaries, dashed
@@ -136,7 +136,7 @@ pc.lines_table(LINES)
 # ## 3. Load the state's districts and stable polygons
 #
 # A district's state is the one the latest admin snapshot that mentions it gives
-# (the split map, fig04, does the same). A stable polygon belongs to the state when
+# (the split map, split_overview_map, does the same). A stable polygon belongs to the state when
 # every present-day district it unites does; the stable boundary never crosses a
 # state line, so this is a check, not a filter.
 
@@ -184,7 +184,7 @@ print(f"{STATE}: {numbers['n_districts']} present-day districts, {numbers['n_pol
       f"{numbers['n_merged_polygons']} polygons unite {numbers['n_districts_merged']} districts, the largest {numbers['largest_group']}")
 for g in groups.values():
     print(f"  {g['base_name']} ({BASE_YEAR}) <- {', '.join(g['members'])}")
-(OUT_DIR / "fig13_numbers.json").write_text(json.dumps(numbers, indent=2) + "\n")
+(OUT_DIR / "numbers.json").write_text(json.dumps(numbers, indent=2) + "\n")
 
 # %% [markdown]
 # ## 4. Draw the two panels; save
@@ -218,7 +218,7 @@ for sid, g in groups.items():
 if LINES["stable_edge"].show:
     state_stable.boundary.plot(ax=ax_right, color=LINES["stable_edge"].color, linewidth=LINES["stable_edge"].lw)
 
-# One extent for both panels; no axes (a map); a panel letter at the bottom left, as fig11 had.
+# One extent for both panels; no axes (a map); a panel letter at the bottom left, as stable_boundary_map had.
 minx, miny, maxx, maxy = state_stable.total_bounds
 pad = 0.02 * max(maxx - minx, maxy - miny)
 for ax, letter in ((ax_left, "a"), (ax_right, "b")):
@@ -244,5 +244,5 @@ if SHOW_LEGEND:
                         f"{g['base_name']} in {BASE_YEAR}: now {', '.join(g['members'])}"))
     fig.legend([h for h, _ in handles], [l for _, l in handles], loc=LEGEND_LOC, ncol=1)
 
-pc.save_figure(fig, "fig13_rajasthan_merge_schematic", fig_dir=OUT_DIR, lines=LINES)   # + the manuscript copy
+pc.save_figure(fig, "rajasthan_merge_schematic", fig_dir=OUT_DIR, lines=LINES)   # panel b of the Keynote composite
 plt.show()

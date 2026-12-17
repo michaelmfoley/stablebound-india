@@ -13,7 +13,7 @@ Nothing here is applied to the released product. Reproduce with
 python analysis/upag_portal_comparison.py
 ```
 
-which writes `out/upag_comparison/`, including `summary.json`; the UPAG downloads it reads
+which writes `out/analysis/upag_portal_comparison/`, including `summary.json`; the UPAG downloads it reads
 are in `upag_stats/`.
 
 ## Where they overlap, they agree

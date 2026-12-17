@@ -160,7 +160,8 @@ Other outputs worth knowing about:
 - `out/04_matching/unmatched.csv` — any rows whose district could not be identified. This
   file is written on every run. If it contains only a header row, nothing was dropped, which
   is the current state.
-- `out/stats.tex` — the numbers quoted in the paper, generated from the data.
+- `out/analysis/paper_macros/stats.tex` — the numbers quoted in the paper, generated from the data
+  (`make paper`).
 - `out/viewer/stable_boundary_viewer.html` — a self-contained interactive map, built by
   `make viewer`. The same file is hosted at <https://michaelmfoley.github.io/stablebound-india/>.
 
@@ -350,7 +351,7 @@ the sizes, the colour roles (black = this record, red = name matching, blue = IC
 or FAOSTAT) and the three canvas widths that match the manuscript. Each notebook's
 first cell after the imports is "Parameters you may want to change"; lines elsewhere
 that are meant to be edited carry an `# EDIT:` tag. `make figures-check` verifies the
-rendered widths and writes `out/figures/_contact_sheet.png`, every paper figure at print
+rendered widths and writes `out/figures/_contact_sheet/contact_sheet.png`, every paper figure at print
 scale on one page.
 
 **The `.py` files are the source; the `.ipynb` files are generated from them.** If you edit
@@ -371,10 +372,11 @@ never open, and looks like it has hung. `make notebooks` handles this for you.
 Each script also runs on its own, from any directory:
 
 ```sh
-MPLBACKEND=Agg python figures/fig02_data_summary.py
+MPLBACKEND=Agg python figures/data_coverage.py
 ```
 
-Figures 1 to 4 need no data root at all. They read only files the pipeline has already
+`case_study_amritsar`, `data_coverage`, `chhattisgarh_lineage_network` and `split_overview_map`
+need no data root at all. They read only files the pipeline has already
 written into `out/`, plus the boundary file that ships in the repository. You still have to
 run `make all` first. The remaining figures and the analysis notebooks do need the deposit,
 because they read the ICRISAT and FAOSTAT reference tables or the breakpoint model output;
@@ -394,11 +396,11 @@ to what remains; `save_figure` prints the hidden names. Change `color`, `lw`,
 analysis is untouched by any of this: only the drawing call reads `LINES`.
 
 **The two comparison notebooks.** `analysis/national_comparison.py` writes
-`out/cross_validation/national_comparison.csv` (one row per crop: offsets,
-correlations, groups, letters and the hand-set FAOSTAT year switch), its JSON, the
-FAOSTAT table body `out/faostat_table.tex` and the appendix grids; `make
-paper` runs it, with every other step, before the macro script. `analysis/icrisat_comparison.py`
-compares with ICRISAT district by district and writes `out/icrisat_table.tex`.
+`national_comparison.csv` (one row per crop: offsets, correlations, groups, letters and the
+hand-set FAOSTAT year switch), its JSON, the FAOSTAT table body `faostat_table.tex` and the
+appendix grids, all in `out/analysis/national_comparison/`; `make paper` runs it, with every
+other step, before the macro script. `analysis/icrisat_comparison.py` compares with ICRISAT
+district by district and writes `icrisat_table.tex` into `out/analysis/icrisat_comparison/`.
 Neither reads the other's output. (Until 2026-11-22 the national notebook read
 fig06's district statistic and `figures/fig10_national_table.py` drew the combined
 table; fig10 is in `archive/`.)

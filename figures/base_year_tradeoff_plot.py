@@ -16,7 +16,7 @@
 # %% [markdown]
 # # The base-year trade-off: data points and polygons for every base year
 #
-# Produces `BaseYearTradeoff.png` (`fig:base_year_tradeoff`), the figure behind the
+# Produces `base_year_tradeoff.png` (`fig:base_year_tradeoff`), the figure behind the
 # Usage Notes' sentence that a later base year buys a finer mesh and pays in record
 # length. For every base year $B$ from 1997 to 2022 the stable product for $B$–2022 was
 # built (`analysis/base_year_tradeoff.py`, one stage-06 run each) and counted.
@@ -58,9 +58,9 @@ import _plot_config as pc   # noqa: E402  (applies the shared figure style on im
 from _window import BASE_YEAR, RELEASE_END  # noqa: E402
 
 # Produced by analysis/base_year_tradeoff.py (about 35 s per base year); not regenerated here.
-TRADEOFF_CSV = REPO / 'out' / '06_base_year' / 'base_year_tradeoff.csv'
+TRADEOFF_CSV = REPO / 'out' / 'analysis' / 'base_year_tradeoff' / 'base_year_tradeoff.csv'
 
-OUT_DIR = REPO / 'out' / 'figures' / 'fig12_base_year_tradeoff'
+OUT_DIR = REPO / 'out' / 'figures' / 'base_year_tradeoff_plot'   # this script's own folder
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # %% [markdown]
@@ -132,7 +132,7 @@ for ax, letter in ((ax_points, 'a'), (ax_polys, 'b')):
     ax.set_xlim(years.min() - 0.5, years.max() + 0.5)
     pc.panel_label(ax, letter)
 
-pc.save_figure(fig, 'fig12_base_year_tradeoff', fig_dir=OUT_DIR, lines=LINES)   # + the manuscript copy BaseYearTradeoff.*
+pc.save_figure(fig, 'base_year_tradeoff', fig_dir=OUT_DIR, lines=LINES)   # the paper figure
 plt.show()
 
 # %% [markdown]
@@ -154,7 +154,7 @@ numbers = {
     # effect outrunning the lost year.
     'base_years_gaining_points': [int(y) for y, d in zip(years[1:], table['n_data_points'].diff()[1:]) if d > 0],
 }
-numbers_path = OUT_DIR / 'fig12_numbers.json'
+numbers_path = OUT_DIR / 'numbers.json'
 numbers_path.write_text(json.dumps(numbers, indent=2) + '\n')
 print(json.dumps(numbers, indent=2))
 print(f'\nwrote {numbers_path}')

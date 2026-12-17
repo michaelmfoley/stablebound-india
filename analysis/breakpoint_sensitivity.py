@@ -3,7 +3,7 @@
 WHY
 ---
 The paper's breakpoint numbers (the 504-pair attribution 2x2 and the enrichment ratio of
-fig08) rest on one BEAST configuration: series interpolated onto a regular annual grid,
+figures/breakpoint_enrichment.py) rest on one BEAST configuration: series interpolated onto a regular annual grid,
 one MCMC seed. A co-author asked (comment 5a of 2026-09-10) for two checks that the
 pseudocode promised but the pipeline never ran: the same analysis with BEAST's own
 missing-value handling instead of interpolation, and the spread of the counts across
@@ -13,12 +13,11 @@ HOW
 ---
 `analysis/breakpoint_attribution.py` runs BEAST when its posterior cache is absent and
 takes the seed and the missing-value mode from the environment (SBI_MCMC_SEED,
-SBI_BEAST_MISSING), stamping them in `_provenance.json`; `figures/fig08_breakpoint_enrichment.py`
+SBI_BEAST_MISSING), stamping them in `_provenance.json`; `figures/breakpoint_enrichment.py`
 reads the same cache (SBI_POSTERIORS). For each variant this runner points SBI_POSTERIORS
 at a fresh folder under OUT, runs both notebooks' .py files as scripts (as `make paper` does), and copies
 the derived numbers into the variant folder. Both notebooks also write to fixed places
-(`out/09_breakpoint_attribution/`, `out/figures/fig08_breakpoint_enrichment/`, the paper
-figure copy), so after the variants a final run against the shipped cache restores every
+(`out/analysis/breakpoint_attribution/`, `out/figures/breakpoint_enrichment/`), so after the variants a final run against the shipped cache restores every
 one of those files; their hashes are checked before and after, and the runner fails if
 any differs. `missing="native"` needs stablebound 0.2.0 or later, installed in the
 environment that runs this script; the notebooks run with the same interpreter, so they use the
@@ -32,8 +31,8 @@ still ranks each district's top-3 crops on area, so the production run scores th
 (event, crop) pairs as the shipped area run; this runner stops if the pair counts differ.
 Production is kept out of the seed ranges and reported under its own `production` key.
 
-OUTPUT   out/09_breakpoint_sensitivity/<variant>/{posteriors/, numbers.json, attribution_2x2.csv,
-         fig08_enrichment_numbers.json}, summary.csv, summary.json (read by pipeline/07_paper_stats.py).
+OUTPUT   out/analysis/breakpoint_sensitivity/<variant>/{posteriors/, numbers.json, attribution_2x2.csv,
+         breakpoint_enrichment_numbers.json}, summary.csv, summary.json (read by analysis/paper_macros.py).
          summary.json is rebuilt from every variant folder on disk, so a run of one variant keeps
          the results of the others.
 
@@ -43,8 +42,8 @@ OUTPUT   out/09_breakpoint_sensitivity/<variant>/{posteriors/, numbers.json, att
     python analysis/breakpoint_sensitivity.py --seeds --no-native   # production only
     python analysis/breakpoint_sensitivity.py --no-production  # area variants only
 
-About six minutes of BEAST per variant. Do not run while `make notebooks` is running: both
-execute the same notebooks and write the same fixed files.
+About six minutes of BEAST per variant. Do not run while `make paper` or `make notebooks` is running:
+they execute the same notebooks and write the same fixed files.
 """
 
 from __future__ import annotations
@@ -66,21 +65,22 @@ sys.path.insert(0, str(REPO / "pipeline"))
 from _paths import path_for, record, resolve_root  # noqa: E402
 
 ATTRIBUTION_NB = REPO / "analysis" / "breakpoint_attribution.py"
-FIG08_NB = REPO / "figures" / "fig08_breakpoint_enrichment.py"
-ATTRIBUTION_OUT = REPO / "out" / "09_breakpoint_attribution"
-FIG08_OUT = REPO / "out" / "figures" / "fig08_breakpoint_enrichment"
-PAPER_FIGURE = REPO / "out" / "figures" / "breakpoint_enrichment_sensitivity"
+ENRICHMENT_NB = REPO / "figures" / "breakpoint_enrichment.py"
+ATTRIBUTION_OUT = REPO / "out" / "analysis" / "breakpoint_attribution"
+ENRICHMENT_OUT = REPO / "out" / "figures" / "breakpoint_enrichment"
 MANIFEST = REPO / "out" / "manifest.json"
 
 #: The shipped files the notebooks overwrite; restored by the final run and hash-checked.
 SHIPPED = [ATTRIBUTION_OUT / "numbers.json", ATTRIBUTION_OUT / "attribution_2x2.csv",
-           FIG08_OUT / "fig08_enrichment_numbers.json", FIG08_OUT / "breakpoint_enrichment_sensitivity.png",
-           PAPER_FIGURE.with_suffix(".png")]
+           ENRICHMENT_OUT / "numbers.json", ENRICHMENT_OUT / "breakpoint_enrichment.png"]
 #: Row order in this one is not stable between identical runs (the figure snapshot tool marks it
 #: VOLATILE), so it is compared as sorted content rather than bytes.
 SORTED_COMPARE = [ATTRIBUTION_OUT / "event_attribution_top.csv"]
-#: What each variant keeps.
-KEEP = ["numbers.json", "attribution_2x2.csv", "fig08_enrichment_numbers.json"]
+#: What each variant keeps: source file -> its name in the variant folder (both notebooks write a
+#: numbers.json, so the enrichment one is renamed).
+KEEP = {ATTRIBUTION_OUT / "numbers.json": "numbers.json",
+        ATTRIBUTION_OUT / "attribution_2x2.csv": "attribution_2x2.csv",
+        ENRICHMENT_OUT / "numbers.json": "breakpoint_enrichment_numbers.json"}
 
 
 def sha256(path: Path) -> str | None:
@@ -126,7 +126,7 @@ def execute(notebook: Path, env: dict, executed_dir: Path) -> None:
 
 def run_variant(name: str, seed: int, missing: str, out: Path, env_base: dict,
                 variable: str = "area") -> dict:
-    """Run the attribution notebook and fig08 for one variant and keep its numbers.
+    """Run the attribution notebook and breakpoint_enrichment for one variant and keep its numbers.
 
     The variant's settings reach the notebooks through the environment: its own posterior
     folder (SBI_POSTERIORS, so the shipped cache is never written), the MCMC seed, the
@@ -143,10 +143,9 @@ def run_variant(name: str, seed: int, missing: str, out: Path, env_base: dict,
            "SBI_BEAST_MISSING": missing, "SBI_BEAST_VARIABLE": variable}
     print(f"[{name}] BEAST run: seed {seed}, missing={missing}, variable={variable} ...", flush=True)
     execute(ATTRIBUTION_NB, env, executed)
-    execute(FIG08_NB, env, executed)
-    shutil.copyfile(ATTRIBUTION_OUT / "numbers.json", folder / "numbers.json")
-    shutil.copyfile(ATTRIBUTION_OUT / "attribution_2x2.csv", folder / "attribution_2x2.csv")
-    shutil.copyfile(FIG08_OUT / "fig08_enrichment_numbers.json", folder / "fig08_enrichment_numbers.json")
+    execute(ENRICHMENT_NB, env, executed)
+    for src, name_in_folder in KEEP.items():
+        shutil.copyfile(src, folder / name_in_folder)
     return summarise(name, seed, missing, folder, variable)
 
 
@@ -158,7 +157,7 @@ def summarise(name: str, seed: int, missing: str, folder: Path, variable: str = 
     another run's results, so the runner stops rather than report them under this name.
     """
     numbers = json.loads((folder / "numbers.json").read_text())
-    enrichment = json.loads((folder / "fig08_enrichment_numbers.json").read_text())
+    enrichment = json.loads((folder / "breakpoint_enrichment_numbers.json").read_text())
     stamp = (numbers.get("posteriors_mcmc_seed"), numbers.get("posteriors_missing_mode") or "interpolate",
              numbers.get("variable", "area"))
     if stamp != (seed, missing, variable):
@@ -188,7 +187,7 @@ def main() -> int:
     parser.add_argument("--no-production", action="store_true",
                         help="skip the production variant (production scored instead of planted area)")
     parser.add_argument("--native-seed", type=int, default=1, help="seed of the native variant (the shipped seed)")
-    parser.add_argument("--out", default="out/09_breakpoint_sensitivity")
+    parser.add_argument("--out", default="out/analysis/breakpoint_sensitivity")
     parser.add_argument("--manifest", default=str(MANIFEST))
     parser.add_argument("--summarise-only", action="store_true",
                         help="rebuild summary.csv/json from the variant folders already under --out, no BEAST")
@@ -212,7 +211,7 @@ def main() -> int:
         canonical_env.pop(key, None)
     print("refreshing the shipped outputs from the shipped cache ...", flush=True)
     execute(ATTRIBUTION_NB, canonical_env, out / "canonical_executed")
-    execute(FIG08_NB, canonical_env, out / "canonical_executed")
+    execute(ENRICHMENT_NB, canonical_env, out / "canonical_executed")
     before = fingerprints()
     missing_shipped = [p for p, h in before.items() if h is None]
     if missing_shipped:
@@ -225,9 +224,8 @@ def main() -> int:
     stamp = json.loads((shipped_posteriors / "_provenance.json").read_text())
     shipped_folder = out / "shipped"
     shipped_folder.mkdir(exist_ok=True)
-    for src in (ATTRIBUTION_OUT / "numbers.json", ATTRIBUTION_OUT / "attribution_2x2.csv",
-                FIG08_OUT / "fig08_enrichment_numbers.json"):
-        shutil.copyfile(src, shipped_folder / src.name)
+    for src, name_in_folder in KEEP.items():
+        shutil.copyfile(src, shipped_folder / name_in_folder)
     shipped_row = summarise("shipped", int(stamp["mcmc_seed"]), stamp.get("missing", "interpolate"), shipped_folder)
 
     if not args.no_native:
@@ -246,7 +244,7 @@ def main() -> int:
     # Restore every shipped file by running against the shipped cache (no BEAST: the cache's stamp matches).
     print("restoring the shipped outputs ...", flush=True)
     execute(ATTRIBUTION_NB, canonical_env, out / "restore_executed")
-    execute(FIG08_NB, canonical_env, out / "restore_executed")
+    execute(ENRICHMENT_NB, canonical_env, out / "restore_executed")
     after = fingerprints()
     changed = [str(p.relative_to(REPO)) for p in before if before[p] != after[p]]
     if changed:

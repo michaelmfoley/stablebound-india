@@ -42,7 +42,7 @@ from pathlib import Path
 import pandas as pd
 
 BASE = (Path(__file__).resolve().parents[1] /
-        "admin_snapshots/admin_snapshot_1991.csv")
+        "lineage_files/baseline_1991.csv")   # lineage/admin_snapshots/admin_snapshot_1991.csv until 2026-12-16
 UNIT = "IN.ADM2.00164"
 
 

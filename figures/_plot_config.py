@@ -61,7 +61,6 @@ hides a line everywhere that notebook draws it; the other fields restyle it.
 from __future__ import annotations
 
 import math
-import shutil
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -130,38 +129,40 @@ SEASON_COLORS = {
     "Total Year": "#7570B3",
 }
 
-# ── Paper figures: source name -> (manuscript file name, width) ─────────────
-#: Every figure that appears in the manuscript, keyed by the name the notebook
-#: saves it under. save_figure() copies the PNG and PDF to the manuscript name
-#: inside out/figures; the width is what tests/test_figure_dims.py checks.
+# ── Paper figures: file name -> (folder under out/, width) ─────────────────
+#: Every figure the manuscript places, under the file name the paper uses, with the
+#: folder of out/ its script saves it in and the width it is placed at. Each figure is
+#: saved once, under this name (2026-12-16: the second copy under a separate
+#: "manuscript name" is gone). tests/test_figure_dims.py checks the widths; the README's
+#: figure map says which script makes each one.
 PAPER_FIGURES = {
-    "part1_case_study_amritsar":         ("part1_case_study_amritsar", W_MID),
-    "fig04_temporal_coverage":           ("DistrictReporting", W_MID),
-    "fig03b_top_crops_seasons":          ("SeasonalBreakdown", W_MID),
-    "chhattisgarh_network":              ("chhattisgarh_network", W_FULL),
-    "part0_split_overview_map":          ("Split_overview_map", W_MID),
-    # (fig_national_area/production/yield -> ICRISAT_*_comparison were fig06's; archived with it 2026-12-16.)
-    "breakpoint_enrichment_sensitivity": ("breakpoint_enrichment_sensitivity", W_MID),
-    "BreakpointRate":                    ("BreakpointRate", W_SINGLE),
-    # (fig_faostat_area/production/yield -> FAOSTAT_* removed 2026-12-16: no script has saved them since
-    #  the 2026-11-22 comparison split, and the paper does not use them.)
-    # --- comparison split (begin, 2026-11-22) --- the ICRISAT district comparison and the appendix
-    # grids that overlay ICRISAT and FAOSTAT (analysis/icrisat_comparison.py, analysis/national_comparison.py)
-    "ICRISAT_ECDF":                      ("ICRISAT_ECDF", W_SINGLE),
-    "fig_comparison_area":               ("Comparison_area", W_FULL),
-    "fig_comparison_production":         ("Comparison_production", W_FULL),
-    "fig_faostat_year_tiles":            ("FAOSTAT_year_tiles", W_FULL),
-    # --- comparison split (end) ---
-    # The stable boundary product on the map (figures/fig11_stable_boundary_map.py)
-    "fig11_stable_boundary_map":         ("StableBoundaryMap", W_MID),     # placed at 0.7 of the text width
-    # Data points and polygons for every base year (figures/fig12_base_year_tradeoff.py)
-    "fig12_base_year_tradeoff":          ("BaseYearTradeoff", W_MID),
-    # One state close up: present-day districts beside the stable polygons that unite them (figures/fig13_rajasthan_merge_schematic.py)
-    "fig13_rajasthan_merge_schematic":   ("StableBoundaryRajasthan", W_MID),
+    "case_study_amritsar":            ("figures/case_study_amritsar", W_MID),
+    "district_reporting":             ("figures/data_coverage", W_MID),
+    "crop_seasons":                   ("figures/data_coverage", W_MID),
+    "chhattisgarh_lineage_network":   ("figures/chhattisgarh_lineage_network", W_FULL),
+    "split_overview_map":             ("figures/split_overview_map", W_MID),
+    "breakpoint_enrichment":          ("figures/breakpoint_enrichment", W_MID),
+    "adaptive_coarsening_rate":       ("figures/adaptive_coarsening_rate", W_SINGLE),
+    "icrisat_ecdf":                   ("analysis/icrisat_comparison", W_SINGLE),
+    "national_comparison_area":       ("analysis/national_comparison", W_FULL),
+    "national_comparison_production": ("analysis/national_comparison", W_FULL),
+    # The two panels of the Rajasthan composite, which is assembled by hand in Keynote
+    # (panel a from stable_boundary_map, panel b from rajasthan_merge_schematic).
+    "stable_boundary_map":            ("figures/stable_boundary_map", W_MID),
+    "rajasthan_merge_schematic":      ("figures/rajasthan_merge_schematic", W_MID),
+    "base_year_tradeoff":             ("figures/base_year_tradeoff_plot", W_MID),
 }
 
-#: Where figures land: out/figures under the repo root.
-FIG_DIR = Path(__file__).resolve().parents[1] / "out" / "figures"
+#: out/ under the repo root, and its figures/ folder: figures/<script>.py saves into
+#: out/figures/<script>/, analysis/<script>.py into out/analysis/<script>/.
+OUT_ROOT = Path(__file__).resolve().parents[1] / "out"
+FIG_DIR = OUT_ROOT / "figures"
+
+
+def paper_figure_path(name: str, image_format: str = "png") -> Path:
+    """Where the paper figure ``name`` is saved (see PAPER_FIGURES)."""
+    folder, _ = PAPER_FIGURES[name]
+    return OUT_ROOT / folder / f"{name}.{image_format}"
 
 
 # ── Fonts ───────────────────────────────────────────────────────────────────
@@ -233,7 +234,7 @@ def setup_style() -> None:
         'figure.titlesize': FONT_SIZE,
         'figure.titleweight': FONT_WEIGHT,
         # Math text in the same face where it has the glyph (numbers, R^2), with
-        # STIX Sans filling in the Greek Avenir lacks (tau in fig08).
+        # STIX Sans filling in the Greek Avenir lacks (tau in breakpoint_enrichment).
         'mathtext.fontset': 'custom',
         'mathtext.rm': FONT_FAMILY[0],
         'mathtext.it': f'{FONT_FAMILY[0]}:italic',
@@ -521,32 +522,31 @@ def crop_grid(slugs, ncol: int = 4, width: float = W_FULL, panel_h: float = 1.15
 
 
 def save_figure(fig, name: str, formats=('pdf', 'png'), fig_dir=None,
-                paper_name: str | None = None, lines: dict | None = None) -> None:
-    """Save a figure into out/figures, once per format, and copy it to its paper name.
+                lines: dict | None = None) -> None:
+    """Save a figure once per format, as ``fig_dir/<name>.<format>``.
 
     Both formats are wanted: the PDF is vector and goes to the journal, the PNG
-    previews in a notebook or a README. If ``name`` is in PAPER_FIGURES (or
-    ``paper_name`` is given) the files are also written under the manuscript's
-    file name, replacing the ad-hoc copy steps notebooks used to carry. Pass the
-    notebook's ``lines`` and any hidden ``Line`` is named in the output, so a saved
-    figure never silently omits a series.
+    previews in a notebook or a README. ``fig_dir`` is the calling script's own
+    folder of out/ and is required, so no script writes into another's folder. A paper
+    figure is saved under the name the paper uses (PAPER_FIGURES), in the folder
+    PAPER_FIGURES gives for it. Pass the notebook's ``lines`` and any hidden ``Line``
+    is named in the output, so a saved figure never silently omits a series.
     """
     _warn_if_fallback()
+    if fig_dir is None:
+        raise ValueError(f"save_figure({name!r}): pass fig_dir, the script's own folder of out/")
     hidden = [key for key, ln in (lines or {}).items() if not ln.show]
     if hidden:
         print(f"  hidden lines: {', '.join(hidden)}")
-    directory = Path(fig_dir) if fig_dir else FIG_DIR
+    directory = Path(fig_dir)
+    if name in PAPER_FIGURES and directory.resolve() != paper_figure_path(name).parent.resolve():
+        raise ValueError(f"save_figure({name!r}): PAPER_FIGURES puts it in {paper_figure_path(name).parent}, "
+                         f"not {directory}")
     directory.mkdir(parents=True, exist_ok=True)
-    target = paper_name or (PAPER_FIGURES[name][0] if name in PAPER_FIGURES else None)
     for image_format in formats:
         path = directory / f"{name}.{image_format}"
         fig.savefig(path, format=image_format)
         print(f"  saved: {path}")
-        paper_path = FIG_DIR / f"{target}.{image_format}" if target else None
-        if paper_path and paper_path.resolve() != path.resolve():
-            FIG_DIR.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(path, paper_path)
-            print(f"  copied to paper name: {paper_path}")
 
 
 def format_thousands(x, pos):

@@ -50,7 +50,7 @@ from pathlib import Path
 # Find the repo without depending on the working directory. `__file__` exists
 # when this file runs as a script; a notebook cell has none, so fall back to the
 # cwd and walk up until the marker is found. That makes this work run as
-# `python figures/fig04_split_overview_map.py` from the repo root, as a notebook executed in
+# `python figures/split_overview_map.py` from the repo root, as a notebook executed in
 # place, or from any other directory.
 try:
     _START = Path(__file__).resolve().parent
@@ -120,6 +120,7 @@ LINEAGE_PATH = REPO / "out" / "05_model_inputs" / "lineage.csv"
 # cumulative files. Stage 03 regenerates the whole series, so the lineage
 # corrections reach this figure.
 SNAPSHOT_PATH = REPO / "out" / "03_admin_snapshots.csv"
+FIG_OUT = REPO / "out" / "figures" / "split_overview_map"   # this script's own folder
 
 # Geometry only -- used for drawing, not for classification. It ships in the repo
 # (pipeline/_paths.py _IN_REPO), so this figure needs NO data root and NO
@@ -420,9 +421,8 @@ def make_map(district_info, split_years_all, id_to_name, id_to_state):
         ax_inset.set_title('Splits by year', loc='left', pad=3)
         ax_inset.set_xticks(ax_inset.get_xticks()[::3])
 
-    # Saves part0_split_overview_map.* and copies it to the manuscript's name
-    # (Split_overview_map.*) via _plot_config.PAPER_FIGURES.
-    pc.save_figure(fig, 'part0_split_overview_map', lines=LINES)
+    # The paper figure split_overview_map.*
+    pc.save_figure(fig, 'split_overview_map', fig_dir=FIG_OUT, lines=LINES)
 
     # The count the manuscript quotes. Written out so it has a file
     # behind it: the published 175 could not be reproduced from any reading of
@@ -441,7 +441,7 @@ def make_map(district_info, split_years_all, id_to_name, id_to_state):
                             'draws), so the count describes the picture',
         'provisional': False,
     }
-    out_json = pc.FIG_DIR / 'fig04_split_overview_numbers.json'
+    out_json = FIG_OUT / 'numbers.json'
     with open(out_json, 'w') as fh:
         json.dump(numbers, fh, indent=2)
     print(f"  wrote {out_json}")
@@ -471,7 +471,7 @@ def make_map(district_info, split_years_all, id_to_name, id_to_state):
         })
     review = pd.DataFrame(review_rows).sort_values(
         ['state', 'district'], kind='stable')
-    out_csv = pc.FIG_DIR / 'fig04_name_keeping_districts.csv'
+    out_csv = FIG_OUT / 'name_keeping_districts.csv'
     review.to_csv(out_csv, index=False)
     print(f"  wrote {out_csv}  ({len(review)} districts)")
     if os.environ.get('MPLBACKEND', '').lower() != 'agg':

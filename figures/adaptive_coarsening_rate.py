@@ -16,7 +16,7 @@
 # %% [markdown]
 # # National breakpoint rate vs the adaptive-coarsening threshold
 #
-# Produces `BreakpointRate.png` (`fig:breakpoint_rate`), the figure behind
+# Produces `adaptive_coarsening_rate.png` (`fig:breakpoint_rate`), the figure behind
 # the manuscript's claim that
 #
 # > *Total breakpoint rates decline nearly monotonically, meaning that the
@@ -43,7 +43,7 @@
 #
 # ## Provenance note — the producing code was lost
 #
-# The shipped `BreakpointRate.png` carries three labels that **neither**
+# The shipped figure (`BreakpointRate.png` until 2026-12-16) carries three labels that **neither**
 # `_build_adaptive_notebook.py` nor the notebook cell it generates produces:
 #
 # | element | code on disk | shipped figure |
@@ -74,7 +74,7 @@ import matplotlib.pyplot as plt
 # Find the repo without depending on the working directory. `__file__` exists
 # when this file runs as a script; a notebook cell has none, so fall back to the
 # cwd and walk up until the marker is found. That makes this work run as
-# `python figures/fig09_breakpoint_rate.py` from the repo root, as a notebook executed in
+# `python figures/adaptive_coarsening_rate.py` from the repo root, as a notebook executed in
 # place, or from any other directory.
 try:
     _START = Path(__file__).resolve().parent
@@ -94,7 +94,7 @@ ADAPTIVE_OUT = Path(os.environ.get('SBI_ADAPTIVE_OUT',
                                    path_for('adaptive_out', _ROOT, _LAYOUT)))
 COUNTS_CSV = ADAPTIVE_OUT / 'breakpoint_counts_1997_2022.csv'
 
-OUT_DIR = REPO / 'out' / 'figures' / 'fig09_breakpoint_rate'
+OUT_DIR = REPO / 'out' / 'figures' / 'adaptive_coarsening_rate'   # this script's own folder
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # %% [markdown]
@@ -121,7 +121,7 @@ LINES = {
     'crop': pc.Line(None, marker='o', ms=pc.MARKER_REF + 0.5, lw=pc.LINE_OURS),   # one per crop in CROPS; colour from CROP_COLOR
 }
 # 2026-12-16: removed the ICRISAT reference lines (their three LINES entries and the read of
-# out/09_breakpoint_comparisons/numbers.json). They were archived with the ICRISAT extension;
+# out/09_breakpoint_comparisons/numbers.json, now out/analysis/matched_event_breakpoints/). They were archived with the ICRISAT extension;
 # see archive/README.md. The adaptive curves are unchanged.
 pc.lines_table(LINES)
 
@@ -132,7 +132,7 @@ pc.lines_table(LINES)
 if not COUNTS_CSV.exists():
     raise SystemExit(
         f"cached breakpoint counts not found: {COUNTS_CSV}\n"
-        "  Set SBI_ADAPTIVE_OUT, or regenerate with analysis/adaptive/ (60-90 min).")
+        "  Set SBI_ADAPTIVE_OUT (analysis/adaptive_coarsening.py builds a new table; see its docstring).")
 
 counts = pd.read_csv(COUNTS_CSV)
 print(f"{COUNTS_CSV.name}: {len(counts):,} rows")
@@ -245,7 +245,7 @@ ax.set_ylabel(f'Breakpoints per polygon-year\n(posterior > {BP_THRESHOLD})')
 ax.legend(loc=LEGEND_LOC)
 ax.set_ylim(bottom=0)
 
-pc.save_figure(fig, 'BreakpointRate', lines=LINES)
+pc.save_figure(fig, 'adaptive_coarsening_rate', fig_dir=OUT_DIR, lines=LINES)
 plt.show()
 
 # %% [markdown]
@@ -356,7 +356,7 @@ print('median constituents per merged group, all crops:', group_median)
 
 # 2026-12-16: removed the `icrisat_reference` key (the ICRISAT rates drawn on the figure), with
 # the lines themselves. Archived with the ICRISAT extension; see archive/README.md.
-numbers_path = OUT_DIR / 'fig09_breakpoint_rate_numbers.json'
+numbers_path = OUT_DIR / 'numbers.json'
 numbers_path.write_text(json.dumps(numbers, indent=2) + '\n')
 
 print(f'q ranges {smallest_q} to {largest_q}\n')

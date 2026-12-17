@@ -57,7 +57,7 @@ from matplotlib.patches import Patch
 # Find the repo without depending on the working directory. `__file__` exists
 # when this file runs as a script; a notebook cell has none, so fall back to the
 # cwd and walk up until the marker is found. That makes this work run as
-# `python figures/fig03_chhattisgarh_network.py` from the repo root, as a notebook executed in
+# `python figures/chhattisgarh_lineage_network.py` from the repo root, as a notebook executed in
 # place, or from any other directory.
 try:
     _START = Path(__file__).resolve().parent
@@ -72,7 +72,7 @@ ensure_proj()
 import _plot_config as pc   # applies the shared figure style on import
 
 PREPARED = REPO / 'out' / '05_model_inputs'
-OUT_DIR  = REPO / 'out' / 'figures'
+OUT_DIR  = REPO / 'out' / 'figures' / 'chhattisgarh_lineage_network'   # this script's own folder
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 print(f'PREPARED = {PREPARED}')
 print(f'OUT_DIR  = {OUT_DIR}')
@@ -549,7 +549,7 @@ ax.legend(handles=legend, loc=LEGEND_LOC, ncol=3, bbox_to_anchor=(0.5, -0.045),
           frameon=False)
 ax.grid(False)
 
-pc.save_figure(fig, "chhattisgarh_network", lines=LINES)   # out/figures, the manuscript's name
+pc.save_figure(fig, "chhattisgarh_lineage_network", fig_dir=OUT_DIR, lines=LINES)   # the paper figure
 plt.show()
 
 # %% [markdown]
@@ -681,7 +681,7 @@ p_ax.legend(handles=p_legend, ncol=1, frameon=False, fontsize=P_TEXT_SIZE*1.25, 
             loc="center left" if p_on_right else "center right",
             bbox_to_anchor=(1.02, 0.5) if p_on_right else (-0.02, 0.5))
 
-pc.save_figure(p_fig, "chhattisgarh_network_poster")   # out/figures only; not a paper figure
+pc.save_figure(p_fig, "chhattisgarh_lineage_network_poster", fig_dir=OUT_DIR)   # not a paper figure
 plt.show()
 # --- Poster panel: Surguja and Durg only (end) ---
 

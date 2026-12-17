@@ -9,7 +9,7 @@
   "files": {
     "relationship_table": "lineage_files/ADM2_LINEAGE_NEW_IDS_complete.xlsx",
     "coarse_lineage": "lineage_files/ADM1_LINEAGE.xlsx",
-    "baseline": "admin_snapshots/admin_snapshot_1991.csv",
+    "baseline": "lineage_files/baseline_1991.csv",
     "name_change_log": "lineage_files/NAME_CHANGE_LOG.xlsx"
   },
   "columns": {

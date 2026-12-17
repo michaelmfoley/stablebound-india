@@ -51,9 +51,9 @@
 # `out/03_admin_snapshots.csv`; `out/04_crop_stats_with_ids.csv` (to place the defect flags); the
 # modern shapefile; ICRISAT's statistics, shapefile and documentation PDF.
 #
-# **Outputs.** `out/09_icrisat_comparison/numbers.json` (everything the paper quotes and the
-# checks), `out/icrisat_table.tex` (the table body), `out/figures/icrisat_comparison/ICRISAT_ECDF.{pdf,png}`.
-# A few minutes; no BEAST, no fig06 or breakpoint_comparisons inputs.
+# **Outputs**, all in this script's own folder `out/analysis/icrisat_comparison/`: `numbers.json`
+# (everything the paper quotes and the checks), `icrisat_table.tex` (the table body) and the
+# paper figure `icrisat_ecdf.{pdf,png}`. A few minutes; no BEAST.
 
 # %%
 # %matplotlib inline
@@ -99,9 +99,9 @@ MIN_CHANGES = 8                    # a series enters the change r with at least 
 # (\binOne, \binTen, \binBias) and the paper's preamble sets the thresholds and colours
 # (`analysis/_table_macros.py`, printed into the table's header comment), so they can be changed on
 # Overleaf without rerunning anything.
-OUT_DIR = REPO / "out" / "09_icrisat_comparison"
-TABLE_TEX = REPO / "out" / "icrisat_table.tex"
-OUT_FIG = REPO / "out" / "figures" / "icrisat_comparison"
+OUT_DIR = REPO / "out" / "analysis" / "icrisat_comparison"   # this script's own folder
+TABLE_TEX = OUT_DIR / "icrisat_table.tex"
+OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # %% [markdown]
 # ## Load the inputs
@@ -251,7 +251,7 @@ def metrics(both):
     return out
 
 
-# --- unrounded values for the paper's macros (begin, 2026-12-09) --- why: pipeline/07_paper_stats.py
+# --- unrounded values for the paper's macros (begin, 2026-12-09) --- why: analysis/paper_macros.py
 # writes the \Icr... macros from numbers.json; formatting an already-rounded value rounds twice (0.2005
 # -> 20.1 where the value is 20.045%). The same formulas as metrics(), unrounded, under "unrounded".
 def raw_metrics(both):
@@ -532,7 +532,7 @@ if not PAPER_WORDING:
     ax.text(X_MAX / 1.3, 0.03, f"beyond {X_MAX:g}%:\n{labels(beyond)}", fontsize=6, color="0.3", ha="right")
 # --- end paper wording ---
 ax.legend(loc="center right", frameon=False)
-pc.save_figure(fig, "ICRISAT_ECDF", fig_dir=OUT_FIG)
+pc.save_figure(fig, "icrisat_ecdf", fig_dir=OUT_DIR)
 plt.show()
 
 # %% [markdown]

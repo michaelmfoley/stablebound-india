@@ -1,6 +1,6 @@
 """Adaptive coarsening: does merging small polygons alone lower the breakpoint rate?
 
-The paper's appendix on adaptive coarsening (BreakpointRate figure; macros
+The paper's appendix on adaptive coarsening (adaptive_coarsening_rate figure; macros
 \\PairedRiceQThree and relatives, \\AdaptiveGroupMedianQThree and relatives) asks
 whether the drop in breakpoints the stable boundary brings could come from
 aggregation alone. This script answers it the way the original experiment did, but
@@ -18,7 +18,7 @@ provenance file therefore records the sha256 of all three.
 
 WHAT IT DOES, per crop (rice, wheat, sugarcane) and threshold q (0, 0.1, 0.3, 0.5, 0.7)
 1. Polygons. q = 0 is the 1997 stable boundary itself, no merging. For q > 0,
-   `analysis/adaptive/_mesh.build_adaptive_mesh` merges every stable polygon whose
+   `analysis/_adaptive_mesh.build_adaptive_mesh` merges every stable polygon whose
    total production over the window falls below the q-th percentile into a
    neighbour, preferring compact results (production decides the merges; the
    function is unit-tested in tests/test_adaptive_mesh.py).
@@ -29,7 +29,8 @@ WHAT IT DOES, per crop (rice, wheat, sugarcane) and threshold q (0, 0.1, 0.3, 0.
    DEFAULT_MCMC_SEED) on every polygon with at least five years; a year counts as a
    breakpoint when its posterior exceeds 0.9. Shorter polygons add their years to the
    rate's denominator and no breakpoints. Values are in thousands (ha / 1000), as in
-   the seeded recount that analysis/breakpoint_comparisons.py section 4 used to make,
+   the seeded recount that analysis/breakpoint_comparisons.py (now matched_event_breakpoints.py)
+   section 4 used to make,
    so the two could be checked against each other polygon by polygon. (2026-12-16:
    that section was removed with the ICRISAT extension; see archive/README.md. Its
    code is in the git history, at commit 7d8fc61 and earlier.)
@@ -38,7 +39,7 @@ Years: RELEASE_START-RELEASE_END from pipeline/_window.py (1997-2022), the windo
 the stable product's own breakpoint analysis uses. When the paper moves to the
 1998 window and base, change WINDOW below with everything else.
 
-Output, in out/adaptive_coarsening/:
+Output, in out/analysis/adaptive_coarsening/:
   breakpoint_counts.csv  one row per (crop, q, polygon), the stored table's seven
                          columns, sorted: crop, q, adaptive_id, members_key,
                          n_members, n_breakpoints, n_years
@@ -51,7 +52,7 @@ Output, in out/adaptive_coarsening/:
     python analysis/adaptive_coarsening.py --members-from analysis/adaptive/breakpoint_counts_1997_2022.csv \\
            --out-dir /tmp/check     # recount the stored table's own polygons (a check, not the product)
 
-Written 2026-12-15 (A1 of the repo cleanup). figures/fig09_breakpoint_rate.py still
+Written 2026-12-15 (A1 of the repo cleanup). figures/adaptive_coarsening_rate.py still
 reads the stored table; it moves to this output when the paper's numbers are updated.
 """
 from __future__ import annotations
@@ -66,12 +67,12 @@ from pathlib import Path
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
-for sub in ("pipeline", "analysis/adaptive"):
+for sub in ("pipeline", "analysis"):
     sys.path.insert(0, str(REPO / sub))
 from _paths import ensure_proj  # noqa: E402
 ensure_proj()
 import geopandas as gpd  # noqa: E402
-from _mesh import build_adaptive_mesh  # noqa: E402
+from _adaptive_mesh import build_adaptive_mesh  # noqa: E402
 from _window import RELEASE_END, RELEASE_START  # noqa: E402
 from stablebound.breakpoint import DEFAULT_MCMC_SEED, analyze_breakpoints  # noqa: E402
 
@@ -143,7 +144,7 @@ def count(table: pd.DataFrame, area_by_crop: dict[str, dict[str, pd.Series]],
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--stable-dir", default=str(REPO / "out" / "06_stabilized"))
-    parser.add_argument("--out-dir", default=str(REPO / "out" / "adaptive_coarsening"))
+    parser.add_argument("--out-dir", default=str(REPO / "out" / "analysis" / "adaptive_coarsening"))
     parser.add_argument("--members-from", default=None,
                         help="recount the polygons of an existing table instead of building them")
     parser.add_argument("--seed", type=int, default=DEFAULT_MCMC_SEED,

@@ -119,7 +119,7 @@ _CROPS = {
         "lineage/lineage_files/NAME_CHANGE_LOG.xlsx"
     ),
     "baseline_1991": (
-        "lineage/admin_snapshots/admin_snapshot_1991.csv"
+        "lineage/lineage_files/baseline_1991.csv"
     ),
     # Describes the four files above for stablebound's Lineage.from_folder():
     # which file is which, the header mapping, India's facts and name rules.

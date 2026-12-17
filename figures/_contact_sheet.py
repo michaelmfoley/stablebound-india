@@ -1,6 +1,6 @@
 """Lay every paper figure out at print scale on one page, for an eye check.
 
-    python figures/_contact_sheet.py            # writes out/figures/_contact_sheet.png
+    python figures/_contact_sheet.py            # writes out/figures/_contact_sheet/contact_sheet.png
 
 Each PNG is drawn at the width it is placed at in the manuscript (from
 _plot_config.PAPER_FIGURES), so relative font sizes across figures are what a
@@ -26,8 +26,8 @@ GAP = int(0.25 * DPI)
 
 def main() -> int:
     items = []
-    for source, (name, width_in) in pc.PAPER_FIGURES.items():
-        path = pc.FIG_DIR / f"{name}.png"
+    for name, (_, width_in) in pc.PAPER_FIGURES.items():
+        path = pc.paper_figure_path(name)
         if not path.exists():
             print(f"missing: {path.name}")
             continue
@@ -61,7 +61,8 @@ def main() -> int:
     if page is not None:
         pages.append(page)
 
-    out = pc.FIG_DIR / "_contact_sheet.png"
+    out = pc.FIG_DIR / "_contact_sheet" / "contact_sheet.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
     sheet = Image.new("RGB", (page_w, page_h * len(pages)), "white")
     for i, pg in enumerate(pages):
         sheet.paste(pg, (0, i * page_h))

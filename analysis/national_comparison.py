@@ -19,7 +19,7 @@
 # --- Stage B (2026-11-22): this notebook is now the FAOSTAT comparison. The paper's comparison
 # with ICRISAT is district by district, in analysis/icrisat_comparison.py; ICRISAT's national
 # totals stay here only for the appendix grids, which overlay both references, and for the
-# legacy columns pipeline/07_paper_stats.py reads until its national block is rewritten. ---
+# legacy columns analysis/paper_macros.py reads until its national block is rewritten. ---
 #
 # One notebook computes every number of the paper's FAOSTAT comparison (the
 # FAOSTAT table, the groups the text names, the FAOSTAT year label) and draws the
@@ -157,15 +157,14 @@ ICRISAT_CSV = require("icrisat_stats", DATA_ROOT, LAYOUT, what="ICRISAT apportio
 ICRISAT_KEY = require("icrisat_cropkey", DATA_ROOT, LAYOUT, what="ICRISAT crop key")
 FAOSTAT_CSV = require("faostat_qcl", DATA_ROOT, LAYOUT, what="FAOSTAT QCL export for India")
 
-# Outputs.
-OUT_XV = REPO / "out" / "cross_validation"
-OUT_FIG = REPO / "out" / "figures" / "national_comparison"
-TABLE_CSV = OUT_XV / "national_comparison.csv"          # one row per crop, every number and mark
-TABLE_JSON = OUT_XV / "national_comparison.json"        # the scalars the paper's macros quote
-TABLE_TEX = REPO / "out" / "faostat_table.tex"          # the FAOSTAT table's body (Stage B; was national_table.tex)
+# Outputs, all in this script's own folder (until 2026-12-16 they were split across
+# out/cross_validation/, out/figures/national_comparison/ and out/).
+OUT_DIR = REPO / "out" / "analysis" / "national_comparison"
+TABLE_CSV = OUT_DIR / "national_comparison.csv"          # one row per crop, every number and mark
+TABLE_JSON = OUT_DIR / "national_comparison.json"        # the scalars the paper's macros quote
+TABLE_TEX = OUT_DIR / "faostat_table.tex"                # the FAOSTAT table's body (Stage B; was national_table.tex)
 MANIFEST = REPO / "out" / "manifest.json"
-for folder in (OUT_XV, OUT_FIG):
-    folder.mkdir(parents=True, exist_ok=True)
+OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 print(f"product:  {PRODUCT}")
 print(f"ICRISAT:  {ICRISAT_CSV}")
@@ -639,7 +638,7 @@ for crop in sorted(set(icrisat_crops) | set(faostat_crops)):
     row = {"crop": crop, "name": display(crop)}
 
     # --- ICRISAT's national totals, agricultural year. Kept for the appendix grids, the gur
-    # check and the legacy macros of pipeline/07_paper_stats.py; the paper's comparison with
+    # check and the legacy macros of analysis/paper_macros.py; the paper's comparison with
     # ICRISAT is district by district (analysis/icrisat_comparison.py). ---------------------
     ours_area, ref_area = our_series_for("ICRISAT", crop, "area"), reference_series("ICRISAT", crop, "area")
     ours_prod, ref_prod = our_series_for("ICRISAT", crop, "prod"), reference_series("ICRISAT", crop, "prod")
@@ -713,7 +712,7 @@ print(table[["name", "faostat_area_offset_pct", "faostat_prod_offset_pct", "faos
 # are listed from the district-level cross-validation's summary.
 #
 # The older groups that pair ICRISAT's national totals with FAOSTAT's (agree with
-# both, and so on) are kept, unchanged, for pipeline/07_paper_stats.py until its
+# both, and so on) are kept, unchanged, for analysis/paper_macros.py until its
 # national block is rewritten.
 
 # %%
@@ -806,7 +805,7 @@ print(f"{'not compared (pooled item)':28s} ({len(not_compared_names):2d}): {', '
 #
 # `national_comparison.csv` has one row per crop with every number;
 # `national_comparison.json` carries the scalars the paper's macros quote
-# (`pipeline/07_paper_stats.py`), with the FAOSTAT headline under `faostat_headline`.
+# (`analysis/paper_macros.py`), with the FAOSTAT headline under `faostat_headline`.
 # `faostat_table.tex` is the FAOSTAT table's body; its cells carry the values in
 # macros whose colour thresholds live in the paper's preamble (analysis/_table_macros.py).
 # The year-label and district-level Supplement tables are retired (Stage B).
@@ -1139,12 +1138,12 @@ def plot_overlay_grid(measure, name, ylabel, scale=1e6):
         pc.discrepancy_scale_bar(ax, level, line=LINES["scale"], **SCALE_BAR)
         ax.xaxis.set_major_locator(MultipleLocator(10))   # 2000, 2010, 2020: four labels collide at 5 panels per row (2026-11-23)
     pc.figure_legend(fig, axes.values(), LINES, loc=LEGEND_LOC, ncol=3)
-    pc.save_figure(fig, name, fig_dir=OUT_FIG, lines=LINES)
+    pc.save_figure(fig, name, fig_dir=OUT_DIR, lines=LINES)
     plt.show()
 
 
-plot_overlay_grid("area", "fig_comparison_area", "Planted area (Mha)")
-plot_overlay_grid("prod", "fig_comparison_production", "Production (Mt)")
+plot_overlay_grid("area", "national_comparison_area", "Planted area (Mha)")
+plot_overlay_grid("prod", "national_comparison_production", "Production (Mt)")
 
 
 # --- The year tiles ----------------------------------------------------------------
@@ -1178,10 +1177,10 @@ ax.tick_params(length=0)
 bar = fig.colorbar(image, ax=ax, shrink=0.6, ticks=[-1, 0, 1], pad=0.01)
 bar.ax.set_yticklabels(["published\nlabel fits", "no\nevidence", "next label\nfits"])
 ax.set_xlabel("Year of the change (from the year before), on the year FAOSTAT publishes")
-pc.save_figure(fig, "fig_faostat_year_tiles", fig_dir=OUT_FIG)
+pc.save_figure(fig, "faostat_year_tiles", fig_dir=OUT_DIR)
 plt.show()
-TILES.round(2).to_csv(OUT_XV / "faostat_year_tiles.csv")
-print(f"wrote {OUT_XV / 'faostat_year_tiles.csv'}")
+TILES.round(2).to_csv(OUT_DIR / "faostat_year_tiles.csv")
+print(f"wrote {OUT_DIR / 'faostat_year_tiles.csv'}")
 
 # %% [markdown]
 # ## 11. What can and cannot be said

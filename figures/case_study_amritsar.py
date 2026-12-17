@@ -20,7 +20,7 @@
 #
 # Ported from the authors' earlier case-study script.
 # Logic unchanged; the inputs now come from this pipeline rather than from an
-# absolute path into one checkout, and figures land in ``out/figures``.
+# absolute path into one checkout, and everything lands in ``out/figures/case_study_amritsar``.
 #
 #
 #
@@ -59,7 +59,7 @@ import _plot_config as pc   # applies the shared figure style on import
 # Find the repo without depending on the working directory. `__file__` exists
 # when this file runs as a script; a notebook cell has none, so fall back to the
 # cwd and walk up until the marker is found. That makes this work run as
-# `python figures/fig01_case_study_amritsar.py` from the repo root, as a
+# `python figures/case_study_amritsar.py` from the repo root, as a
 # notebook executed in place, or from any other directory.
 try:
     _START = Path(__file__).resolve().parent
@@ -69,6 +69,7 @@ REPO = next(p for p in (_START, *_START.parents)
                   if (p / "pipeline" / "_paths.py").exists())
 PREPARED = REPO / "out" / "05_model_inputs"
 OUT = REPO / "out" / "06_stabilized"
+FIG_OUT = REPO / "out" / "figures" / "case_study_amritsar"   # this script's own folder
 
 import sys as _sys
 _sys.path.insert(0, str(REPO / 'pipeline'))
@@ -453,20 +454,18 @@ def main():
         }
 
         fig = plot_case_study(case, naive_ts, stable_ts)
-        fname = f"part1_case_study_{case['name'].lower()}"
-        pc.save_figure(fig, fname, lines=LINES)
+        fname = f"case_study_{case['name'].lower()}"
+        pc.save_figure(fig, fname, fig_dir=FIG_OUT, lines=LINES)
         plt.close(fig)
 
-    out_json = pc.FIG_DIR / 'fig01_case_study_numbers.json'
+    out_json = FIG_OUT / 'numbers.json'
     out_json.parent.mkdir(parents=True, exist_ok=True)
     with open(out_json, 'w') as fh:
         json.dump(numbers, fh, indent=2)
     print(f"\n  wrote {out_json}")
     print("  The manuscript quotes sigma_A/sigma_P for Amritsar from these.")
 
-        # The manuscript includes this as figures/part1_case_study_amritsar.png
-        # (the manuscript's figure label), which happens to match the generated name -- unlike the ICRISAT
-        # and data-summary figures, no rename is needed here.
+        # The manuscript includes this as figures/case_study_amritsar.png.
 
 
 if __name__ == '__main__':

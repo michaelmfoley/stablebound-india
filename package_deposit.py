@@ -124,9 +124,8 @@ def copy_year_filtered(src: Path, dst: Path, year_column: str, last_year: int, d
 #: the stabilized statistics (tidy and wide), the package's long form, the
 #: unit_id -> stable_id remap, the completeness report, the name history -- and
 #: a hand-kept subset would drift the first time a stage gained an output.
-#: Three breakpoint-analysis by-products (cv_reduction_area.csv,
-#: detrended_cv_reduction_area.csv, event_attribution_area.csv) are written
-#: there by analysis/breakpoint_attribution.py and are excluded below.
+#: (Until 2026-12-16 analysis/breakpoint_attribution.py also wrote three by-products
+#: there and they were excluded below; it now writes them to out/analysis/breakpoint_attribution/.)
 PIPELINE_OUTPUT_TREES = [
     ("out/06_stabilized", "products", True),
 ]
@@ -134,9 +133,7 @@ PIPELINE_OUTPUT_TREES = [
 #: stats_aggregated.csv is the package's own long form, which stage 06b rewrites into the
 #: released long and wide files: shipping it too gave users the same numbers three times,
 #: with the coverage columns the release consolidates (decision 2026-12-16, Michael).
-TREE_EXCLUDE = {"cv_reduction_area.csv", "detrended_cv_reduction_area.csv",
-                "event_attribution_area.csv", "crop_stats_long_release_window.csv",
-                "stats_aggregated.csv"}
+TREE_EXCLUDE = {"crop_stats_long_release_window.csv", "stats_aggregated.csv"}
 
 #: Directories copied wholesale.
 TREES = [
