@@ -145,12 +145,13 @@ import _table_macros as M                      # noqa: E402  the LaTeX cell macr
 pd.set_option("display.width", 200)
 pd.set_option("display.max_rows", 200)
 
-# Inputs. The product is the released tidy file (its `notes` carry the defect codes); the list of
-# crops no reference carries comes from the district-level cross-validation CLI.
+# Inputs. The product is the released tidy file (its `notes` carry the defect codes). The list of
+# crops no reference carries is computed below from the two reference keys (2026-12-16; it was
+# read from out/cross_validation/summary.json, written only by the district-level CLI archived
+# that day, so a clean build silently got an empty list).
 # The two reference files are found through pipeline/_paths.py like every other input.
 PRODUCT = REPO / "out" / "06_stabilized" / "crop_stats_stabilized.csv"
 DEFECT_LIST = REPO / "pipeline" / "suspected_defects.csv"
-UNVALIDATED_JSON = REPO / "out" / "cross_validation" / "summary.json"
 DATA_ROOT, LAYOUT = resolve_root(os.environ.get("SBI_DATA_ROOT"))
 ICRISAT_CSV = require("icrisat_stats", DATA_ROOT, LAYOUT, what="ICRISAT apportioned statistics")
 ICRISAT_KEY = require("icrisat_cropkey", DATA_ROOT, LAYOUT, what="ICRISAT crop key")
@@ -742,15 +743,19 @@ table = (table.assign(_rank=table["group"].map(rank))
               .sort_values(["_rank", "area_share_pct"], ascending=[True, False])
               .drop(columns="_rank").reset_index(drop=True))
 
-unvalidated = (json.loads(UNVALIDATED_JSON.read_text()).get("crops_unvalidated_by_A", [])
-               if UNVALIDATED_JSON.exists() else [])
+all_product_crops = set(ours_harvest.index.get_level_values("crop"))
+# --- crops no reference carries, computed here (begin, 2026-12-16) --- the archived CLI's rule:
+# our crops minus those the ICRISAT key maps, FAOSTAT's crop key names, and ICRISAT's grouped crops.
 # The millets are compared with FAOSTAT as one pooled row, so none of them is "without a reference" (2026-11-22).
-unvalidated = [c for c in unvalidated if SOURCE_TO_SLUG.get(c, c) not in MILLETS]
-unvalidated_names = [display(SOURCE_TO_SLUG.get(c, c)) for c in unvalidated]
+_referenced = {SOURCE_TO_SLUG.get(c, c) for c in
+               set(icrisat_names) | set(X.FAOSTAT_CROPKEY.values())
+               | {m for members in X.ICRISAT_GROUPS.values() for m in members}}
+unvalidated = sorted(all_product_crops - _referenced - set(MILLETS), key=display)
+unvalidated_names = [display(c) for c in unvalidated]
+# --- crops no reference carries (end) ---
 # Crops in the product that neither list covers: FAOSTAT carries them only inside a pooled
 # item (dry beans, dry peas, other pulses), so no one-to-one comparison is possible.
-all_product_crops = set(ours_harvest.index.get_level_values("crop"))
-not_compared = sorted(all_product_crops - set(table["crop"]) - {SOURCE_TO_SLUG.get(c, c) for c in unvalidated} - set(MILLETS))
+not_compared = sorted(all_product_crops - set(table["crop"]) - set(unvalidated) - set(MILLETS))
 not_compared_names = [display(c) for c in not_compared]
 groups = {g: table.loc[table["group"] == g, "name"].tolist() for g in GROUP_ORDER}
 # The hand-set switch crops, under the old group names 07 reads (FaoLabelShifted ...).

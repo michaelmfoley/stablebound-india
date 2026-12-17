@@ -7,9 +7,11 @@ Until 2026-12-16 this file was also a diagnostic: it ran four tests of the recor
 ICRISAT and FAOSTAT (national totals, season shares, area against production, coverage)
 and wrote `out/cross_validation/{flagged_cells,crop_offsets,summary}`. That is how the
 Odisha 2012-13 Summer rice defect and Madhya Pradesh's 2009-10 Whole Year filing were
-first pinned down. Nothing in the paper or the pipeline read those files, and their only
-readers (`cross_validation_explorer.py`, `case_audit.py`) are archived, so the tests were
-cut. The full file is kept at `archive/analysis/national_cross_validation.py`.
+first pinned down. Their readers (`cross_validation_explorer.py`, `case_audit.py`) are archived,
+so the tests were cut. One more reader was found by the clean `make paper` run the same day:
+`national_comparison.py` took its list of crops no reference carries from `summary.json`; it now
+computes that list itself, by the same rule. The full file is kept at
+`archive/analysis/national_cross_validation.py`.
 """
 
 from __future__ import annotations

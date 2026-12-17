@@ -480,7 +480,7 @@ hand carry an `# EDIT:` tag.
 
 ```bash
 make fonts           # once per Mac: split Avenir Next into per-face files matplotlib can weight
-make paper           # every paper number, table and figure, from raw (about 75 min)
+make paper           # every paper number, table and figure, from raw (about 50 min)
 make notebooks       # regenerate and execute every .ipynb twin (overwrites the twins)
 make figures-check   # widths/dpi test + out/figures/_contact_sheet.png at print scale
 ```

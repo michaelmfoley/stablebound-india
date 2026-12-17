@@ -2,7 +2,7 @@
 #
 #   make all            from the archived intermediates (fast path, default)
 #   make all-from-raw   the full chain from the raw Ministry downloads
-#   make paper          every paper number, table and figure, from raw (about 75 min)
+#   make paper          every paper number, table and figure, from raw (about 50 min)
 #   make verify         re-run every stage's diff against its reference
 #   make check-geometry shapefile ids vs the lineage -- run before any map figure
 #   make viewer         self-contained interactive crop explorer (2 MB HTML)
@@ -121,7 +121,7 @@ misattribution: ## naive-name-match misattribution (share of land area at 1997)
 # move of the analysis window to 1998. The Rajasthan figure is a Keynote composite of
 # fig11 and fig13, and the viewer figure a screenshot; both are assembled by hand.
 #
-# About 75 minutes from an empty out/ (most of it BEAST in breakpoint_sensitivity and the
+# About 50 minutes from an empty out/ (measured 2026-12-16; most of it BEAST in breakpoint_sensitivity and the
 # 26 stage-06 runs of base_year_tradeoff).
 PAPER_TABLES := stats.tex crop_table.tex icrisat_table.tex faostat_table.tex
 

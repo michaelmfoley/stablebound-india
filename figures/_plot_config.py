@@ -140,15 +140,11 @@ PAPER_FIGURES = {
     "fig03b_top_crops_seasons":          ("SeasonalBreakdown", W_MID),
     "chhattisgarh_network":              ("chhattisgarh_network", W_FULL),
     "part0_split_overview_map":          ("Split_overview_map", W_MID),
-    "fig_national_area":                 ("ICRISAT_area_comparison", W_FULL),
-    "fig_national_production":           ("ICRISAT_production_comparison", W_FULL),
-    "fig_national_yield":                ("ICRISAT_yield_comparison", W_FULL),      # Supplement
+    # (fig_national_area/production/yield -> ICRISAT_*_comparison were fig06's; archived with it 2026-12-16.)
     "breakpoint_enrichment_sensitivity": ("breakpoint_enrichment_sensitivity", W_MID),
     "BreakpointRate":                    ("BreakpointRate", W_SINGLE),
-    # Supplement: FAOSTAT at the year it publishes, on the harvest year (analysis/national_comparison.py)
-    "fig_faostat_area":                  ("FAOSTAT_area", W_FULL),
-    "fig_faostat_production":            ("FAOSTAT_production", W_FULL),
-    "fig_faostat_yield":                 ("FAOSTAT_yield", W_FULL),
+    # (fig_faostat_area/production/yield -> FAOSTAT_* removed 2026-12-16: no script has saved them since
+    #  the 2026-11-22 comparison split, and the paper does not use them.)
     # --- comparison split (begin, 2026-11-22) --- the ICRISAT district comparison and the appendix
     # grids that overlay ICRISAT and FAOSTAT (analysis/icrisat_comparison.py, analysis/national_comparison.py)
     "ICRISAT_ECDF":                      ("ICRISAT_ECDF", W_SINGLE),
