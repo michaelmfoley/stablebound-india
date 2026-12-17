@@ -431,7 +431,11 @@ Worth knowing before you plot anything:
   sometimes already reports some of the new districts separately in that year, and then the
   figure under the old district's id (in `intermediates/04_..._with_ids`) covers only the part
   not reported separately; the stabilized statistics are unaffected, because they add every
-  part back into the same stable group (2026-12-16).
+  part back into the same stable group (2026-12-16). The reverse, the old district still at
+  its whole size while a new one also reports the same crop, would count the new district's
+  land twice. A check of every split found one probable case, small: Lohit's 2014 potato
+  (872 ha, its whole-district level; 389 ha the next year) alongside Namsai's 119 ha, which
+  is about 0.04% of India's potato area. It is left as published.
 - **Eight source cells or tables are suspected to be wrong; they are flagged, not corrected.**
   Odisha's Summer rice area for 2012-13 is inflated about 32 times while its production is not
   (`odisha_2013_summer_rice_area`); Maharashtra's 2010-11 Rabi table carries, under the crop

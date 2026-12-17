@@ -396,8 +396,10 @@ def check() -> int:
             # was not run in this build. Not a regression.
             print(f"  not built  {name:<32} (run `make check-geometry`)")
         elif values_match(recorded["value"], current_value):
+            # The column-list invariants (2026-12-16) hold a string.
             shown = (f"{current_value:,.4f}" if isinstance(current_value, float)
-                     else f"{current_value:,}")
+                     else f"{current_value:,}" if isinstance(current_value, int)
+                     else str(current_value))
             print(f"  ok    {name:<34} {shown}")
         else:
             print(f"  FAIL  {name:<34} {recorded['value']} -> {current_value}")
