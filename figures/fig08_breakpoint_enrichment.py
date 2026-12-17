@@ -61,6 +61,7 @@
 
 # %%
 # %matplotlib inline
+import hashlib
 import os
 import sys
 import json
@@ -98,7 +99,7 @@ REMAP_JSON  = REPO / 'out' / '06_stabilized' / 'remap.json'
 
 # Cached BEAST posteriors. Not regenerated here -- analysis/breakpoint_attribution
 # owns them (a real BEAST run, seeded with DEFAULT_MCMC_SEED and stamped in
-# _provenance.json); delete the two CSVs there to force a fresh run.
+# _provenance.json with the hashes of its inputs; it recomputes them when those change).
 POSTERIORS = Path(os.environ.get(
     'SBI_POSTERIORS', path_for('beast_posteriors', _ROOT0, _LAYOUT0)))
 # The variable BEAST scored: area (the published figure) or production, which
@@ -108,6 +109,22 @@ POSTERIORS = Path(os.environ.get(
 BEAST_VARIABLE = os.environ.get('SBI_BEAST_VARIABLE', 'area')
 NAIVE_CSV   = POSTERIORS / f'breakpoints_naive_{BEAST_VARIABLE}_per_crop.csv'
 STABLE_CSV  = POSTERIORS / f'breakpoints_stable_seasonal_{BEAST_VARIABLE}_per_crop.csv'
+
+# --- refuse posteriors computed from other inputs (begin, 2026-12-16) --- why: this figure only
+# reads the cache, and until 2026-12-16 it read whatever was there, even posteriors computed before
+# the latest data fixes. analysis/breakpoint_attribution.py stamps the sha256 of the four files the
+# series are built from (its BEAST_INPUTS: same names, same paths); run it first.
+_BEAST_INPUTS = {'lineage.csv': LINEAGE_CSV,
+                 'crop_stats_long.csv': REPO / 'out' / '05_model_inputs' / 'crop_stats_long.csv',
+                 'stats_aggregated.csv': REPO / 'out' / '06_stabilized' / 'stats_aggregated.csv',
+                 'remap.json': REMAP_JSON}
+_cache_stamp = json.loads((POSTERIORS / '_provenance.json').read_text()) \
+    if (POSTERIORS / '_provenance.json').exists() else {}
+_inputs_now = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in _BEAST_INPUTS.items()}
+if _cache_stamp.get('inputs') != _inputs_now or _cache_stamp.get('variable') != BEAST_VARIABLE:
+    raise SystemExit(f'the BEAST posteriors in {POSTERIORS} were not computed from the current inputs '
+                     f'(or not for {BEAST_VARIABLE}): run analysis/breakpoint_attribution.py first')
+# --- refuse posteriors computed from other inputs (end) ---
 
 OUT_DIR = REPO / 'out' / 'figures' / 'fig08_breakpoint_enrichment'
 OUT_DIR.mkdir(parents=True, exist_ok=True)

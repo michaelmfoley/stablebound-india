@@ -15,7 +15,7 @@ HOW
 takes the seed and the missing-value mode from the environment (SBI_MCMC_SEED,
 SBI_BEAST_MISSING), stamping them in `_provenance.json`; `figures/fig08_breakpoint_enrichment.py`
 reads the same cache (SBI_POSTERIORS). For each variant this runner points SBI_POSTERIORS
-at a fresh folder under OUT, executes both notebooks the way the Makefile does, and copies
+at a fresh folder under OUT, runs both notebooks' .py files as scripts (as `make paper` does), and copies
 the derived numbers into the variant folder. Both notebooks also write to fixed places
 (`out/09_breakpoint_attribution/`, `out/figures/fig08_breakpoint_enrichment/`, the paper
 figure copy), so after the variants a final run against the shipped cache restores every
@@ -108,13 +108,20 @@ def package_supports_native() -> bool:
 
 
 def execute(notebook: Path, env: dict, executed_dir: Path) -> None:
-    """Run one jupytext-paired notebook the way `make notebooks` does, into `executed_dir`."""
-    ipynb = notebook.with_suffix(".ipynb")
-    subprocess.run([sys.executable, "-m", "jupytext", "--to", "ipynb", str(notebook)], check=True,
-                   cwd=REPO, env=env, capture_output=True)
-    subprocess.run([sys.executable, "-m", "nbconvert", "--to", "notebook", "--execute",
-                    "--ExecutePreprocessor.timeout=3600", "--output-dir", str(executed_dir), str(ipynb)],
-                   check=True, cwd=REPO, env={**env, "MPLBACKEND": "Agg"}, capture_output=True, text=True)
+    """Run one notebook's .py as a script, the way `make paper` does; its printed output goes to
+    `executed_dir/<name>.log`.
+
+    Until 2026-12-16 this ran `jupytext --to ipynb` and nbconvert, which overwrote the untracked
+    .ipynb twin without first checking it for edits made in Jupyter. The script and the notebook
+    run the same cells; the .py is the tracked source.
+    """
+    executed_dir.mkdir(parents=True, exist_ok=True)
+    log = executed_dir / f"{notebook.stem}.log"
+    with open(log, "w") as handle:
+        result = subprocess.run([sys.executable, str(notebook)], cwd=REPO,
+                                env={**env, "MPLBACKEND": "Agg"}, stdout=handle, stderr=subprocess.STDOUT)
+    if result.returncode != 0:
+        raise SystemExit(f"{notebook.name} failed (exit {result.returncode}); see {log}")
 
 
 def run_variant(name: str, seed: int, missing: str, out: Path, env_base: dict,
@@ -198,7 +205,7 @@ def main() -> int:
                          "or later (environment.yml pins it), or pass --no-native")
 
     # The notebooks' code may have changed since the shipped outputs were written (they now
-    # record the missing-value mode), so refresh them once from the shipped cache, no BEAST,
+    # record the missing-value mode), so refresh them once from the shipped cache (BEAST only if its stamp no longer matches the inputs),
     # before taking the hashes the restore run must reproduce.
     canonical_env = {**env_base, "SBI_POSTERIORS": str(shipped_posteriors)}
     for key in ("SBI_MCMC_SEED", "SBI_BEAST_MISSING", "SBI_BEAST_VARIABLE"):
@@ -236,7 +243,7 @@ def main() -> int:
             raise SystemExit(f"production scored {production_row['n_event_crop_pairs']} (event, crop) pairs, "
                              f"area {shipped_row['n_event_crop_pairs']}: not the same pairs")
 
-    # Restore every shipped file by running against the shipped cache (no BEAST: the CSVs exist).
+    # Restore every shipped file by running against the shipped cache (no BEAST: the cache's stamp matches).
     print("restoring the shipped outputs ...", flush=True)
     execute(ATTRIBUTION_NB, canonical_env, out / "restore_executed")
     execute(FIG08_NB, canonical_env, out / "restore_executed")

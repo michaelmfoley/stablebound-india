@@ -89,6 +89,7 @@
 # ipywidgets explorer (it hangs under headless execution), and a cell at the end
 # of Section 7b that writes the headline 2x2 to disk.
 # %matplotlib inline
+import hashlib
 import os
 import sys
 import json
@@ -711,22 +712,37 @@ if mismatches:
 PROVENANCE_JSON = POSTERIORS / '_provenance.json'
 
 
-def _record_posterior_provenance() -> None:
-    """Stamp the seed, the missing-value mode and the package version beside
-    freshly generated posteriors: the values this run actually used."""
-    import stablebound
+# --- the cache is reused only for the inputs it was computed from (begin, 2026-12-16) ---
+# Why: until 2026-12-16 a cached posterior was reused whenever its file existed, so the
+# 2026-12-15/16 data fixes left the published breakpoint numbers on the posteriors of the
+# day before. The stamp now records the sha256 of the four files the series are built from
+# (BEAST_INPUTS); the cache is reused only when those, the seed, the missing-value mode, the
+# variable and the stablebound version all match this run. Otherwise both posteriors are
+# recomputed together (they must come from one run). figures/fig08_breakpoint_enrichment.py
+# refuses a cache whose stamp does not match the same files.
+BEAST_INPUTS = {'lineage.csv': PREPARED / 'lineage.csv',
+                'crop_stats_long.csv': PREPARED / 'crop_stats_long.csv',
+                'stats_aggregated.csv': OUT / 'stats_aggregated.csv',
+                'remap.json': OUT / 'remap.json'}
 
+
+def _input_hashes() -> dict:
+    return {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in BEAST_INPUTS.items()}
+
+
+def _this_run() -> dict:
+    """What a fresh BEAST run here would be stamped with."""
+    import stablebound
+    return {'mcmc_seed': MCMC_SEED, 'missing': BEAST_MISSING, 'variable': BEAST_VARIABLE,
+            'stablebound_version': stablebound.__version__, 'inputs': _input_hashes()}
+
+
+def _record_posterior_provenance() -> None:
+    """Stamp the seed, the missing-value mode, the variable, the package version and the
+    input hashes beside freshly generated posteriors: the values this run actually used."""
     POSTERIORS.mkdir(parents=True, exist_ok=True)
-    stamp = {
-        'mcmc_seed': MCMC_SEED,
-        'missing': BEAST_MISSING,
-        'stablebound_version': stablebound.__version__,
-    }
-    # The variable is stamped only when it is not area, so an area stamp keeps its
-    # original form; a stamp without the key is read as area below.
-    if BEAST_VARIABLE != 'area':
-        stamp['variable'] = BEAST_VARIABLE
-    PROVENANCE_JSON.write_text(json.dumps(stamp, indent=2) + '\n')
+    PROVENANCE_JSON.write_text(json.dumps(_this_run(), indent=2) + '\n')
+# --- the cache is reused only for the inputs it was computed from (end) ---
 
 
 def _posterior_provenance() -> dict:
@@ -750,8 +766,17 @@ def _posterior_provenance() -> dict:
 # The variable is part of the file name, so a production run can never load area posteriors
 # (or the reverse). For area these are the original names of the shipped cache.
 NAIVE_CSV = POSTERIORS / f'breakpoints_naive_{BEAST_VARIABLE}_per_crop.csv'
+STABLE_CSV = POSTERIORS / f'breakpoints_stable_seasonal_{BEAST_VARIABLE}_per_crop.csv'
 
-if NAIVE_CSV.exists():
+# Reuse the cache only if both files exist and its stamp matches this run (2026-12-16).
+_stamp_now = json.loads(PROVENANCE_JSON.read_text()) if PROVENANCE_JSON.exists() else {}
+_stale = [k for k, v in _this_run().items() if _stamp_now.get(k) != v]
+CACHE_CURRENT = NAIVE_CSV.exists() and STABLE_CSV.exists() and not _stale
+if not CACHE_CURRENT:
+    print('BEAST cache not reused:', 'files missing' if not (NAIVE_CSV.exists() and STABLE_CSV.exists())
+          else f'stamp differs in {_stale}')
+
+if CACHE_CURRENT:
     naive_posteriors = pd.read_csv(NAIVE_CSV)
     print(f'(loaded cached naive posteriors: {len(naive_posteriors):,} rows)')
 else:
@@ -776,9 +801,7 @@ display(naive_posteriors.head())
 
 # %%
 # --- Run BEAST on the stable side (restricted to the same universe) --
-STABLE_CSV = POSTERIORS / f'breakpoints_stable_seasonal_{BEAST_VARIABLE}_per_crop.csv'
-
-if STABLE_CSV.exists():
+if CACHE_CURRENT:
     stable_posteriors = pd.read_csv(STABLE_CSV)
     print(f'(loaded cached stable posteriors: {len(stable_posteriors):,} rows)')
 else:

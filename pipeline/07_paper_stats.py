@@ -132,6 +132,30 @@ UNRESOLVED: list[tuple[str, str, str, str]] = []
 CLAIM_CHECKS: list[tuple[str, bool]] = []
 
 
+# --- every file under out/ that feeds a macro or table (begin, 2026-12-16) --- why: compute()
+# skips the macros of an absent input (so 07 can run before the analyses), which on a fresh
+# build would silently drop paper numbers. `--strict` (used by `make paper`) stops instead.
+# Keep in step with the reads in compute() and main().
+PAPER_INPUTS = (
+    "02b_crop_stats_coded.csv", "03_admin_snapshots.csv", "04_crop_stats_with_ids.csv",
+    "05_model_inputs/crop_stats_long.csv", "05_model_inputs/dropped_whole_year.csv",
+    f"06_stabilized/stable_{BASE_YEAR}.geojson", "06_stabilized/crop_stats_stabilized.csv",
+    "06_base_year/base_year_tradeoff.json",
+    "08_misattribution/numbers.json",
+    "09_breakpoint_attribution/numbers.json", "09_breakpoint_comparisons/numbers.json",
+    "09_breakpoint_sensitivity/summary.json", "09_breakpoint_sensitivity/production/numbers.json",
+    "09_breakpoint_sensitivity/production/fig08_enrichment_numbers.json",
+    "09_icrisat_comparison/numbers.json",
+    "cross_validation/national_comparison.csv", "cross_validation/national_comparison.json",
+    "shapefile_vintage/geolocet_2024.json", "shapefile_vintage/gadm_4.1.json", "shapefile_vintage/gaul_2025.json",
+    "figures/fig01_case_study_numbers.json", "figures/fig04_split_overview_numbers.json",
+    "figures/fig08_breakpoint_enrichment/fig08_enrichment_numbers.json",
+    "figures/fig09_breakpoint_rate/fig09_breakpoint_rate_numbers.json",
+    "figures/fig11_stable_boundary_map/fig11_numbers.json",
+)
+# --- every file under out/ that feeds a macro or table (end) ---
+
+
 def compute(root: Path, layout: str, out: Path) -> list[dict]:
     """Return one row per quantity: macro name, computed value, paper's claim, how."""
     # Read the administrative sources and this pipeline's own outputs. dtype=str on
@@ -1237,11 +1261,18 @@ def main() -> int:
     parser.add_argument("--tex", default="out/stats.tex")
     parser.add_argument("--manifest", default="out/manifest.json")
     parser.add_argument("--crop-table", default="out/crop_table.tex")
+    parser.add_argument("--strict", action="store_true",
+                        help="stop if any input in PAPER_INPUTS is missing, instead of skipping its macros")
     args = parser.parse_args()
     reset_stage(args.manifest, "07_paper_stats")
 
     root, layout = resolve_root(args.data_root)
     out_dir = Path(args.out_dir)
+    if args.strict:
+        missing = [rel for rel in PAPER_INPUTS if not (out_dir / rel).exists()]
+        if missing:
+            print(f"--strict: {len(missing)} input(s) missing under {out_dir}:\n  " + "\n  ".join(missing))
+            return 2
     rows = compute(root, layout, out_dir)
 
     # Print the comparison table. This is the part a person reads: three columns,
