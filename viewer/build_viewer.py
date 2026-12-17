@@ -25,7 +25,7 @@ reporting gaps that it would be confused with. Asking for 2010 against
 commands above. ``--allow-partial`` overrides it for diagnosis.
 
 **The year range follows the base year.** A stable boundary is valid only forward
-from t0 -- the paper says so (Algorithm 3) and the package enforces it
+from t0 -- the paper says so (`alg:BuildStableGroups`) and the package enforces it
 (``validate_stats`` rejects rows earlier than the base year). So a 2010 build offers
 2010-2022 on the slider, not 1997-2022, and stage 06 trims its input to match.
 
@@ -38,14 +38,18 @@ year, as above, is the honest version of the same capability.
 access, which defeats an offline Zenodo bundle. Geometry is rendered as inline SVG
 with no external dependency, so the file works from `file://` on a plane.
 
-Size: the naive build is ~180 MB of geometry (29 years x ~6 MB) plus a 50 MB stats
-file. Three measures bring the output to a few MB:
+Size: the inputs are one base year's ~6 MB `stable_<year>.geojson` (26 of them,
+1997-2022, if every year were bundled) plus a 78 MB `stats_aggregated.csv`. Two
+measures bring the output to about 2 MB:
 
-  * geometry simplified to ``--simplify`` degrees and rounded to 4 dp;
-  * identical polygons shared across years stored once (975 unique of 18,399
-    instances -- 5.3%, an 18.9x saving) -- retained for a future START YEAR control;
+  * geometry simplified to ``--simplify`` degrees, projected to a 1000-unit SVG
+    viewBox and rounded to 0.1 unit (``to_paths``);
   * the whole payload gzipped and base64-embedded, inflated in-browser via
     `DecompressionStream`.
+
+(2026-12-17. Why: this listed a third measure, identical polygons shared across years
+and stored once, "retained for a future START YEAR control". Nothing in this file does
+that: it reads one base year's geometry. Sizes rechecked: 78 MB stats, 1.9 MB output.)
 
     python viewer/build_viewer.py
     python viewer/build_viewer.py --simplify 0.005 --out out/viewer/viewer.html
@@ -71,9 +75,16 @@ ensure_proj()
 import geopandas as gpd  # noqa: E402
 
 VAR_RE = re.compile(r"^(?P<crop>.+)_(?P<kind>area_ha|production_mt)$")
-#: Seasonal rows and "Whole Year" rows never coexist for the same (id, year) --
-#: verified 0 overlaps on rice area across 11,888 cells -- so summing every season
-#: for the "All seasons" view cannot double-count.
+# --- Season overlap, rechecked on current data (2026-12-17) ---
+# Why: the earlier note said seasonal and "Whole Year" rows never coexist for the same
+# (id, year). That holds for rice (0 of 11,437 (id, year) area cells) but not for every
+# crop: 774 of 228,171 (id, crop, year) area cells carry both, in 24 crops. In 772 the
+# same district has both, because it switched between season and Whole Year reporting:
+# harvest year Y then holds Rabi or Summer of agricultural year Y-1 and Whole Year of Y
+# (Adilabad dry chillies 1999: Rabi 1998-99 700 ha + Whole Year 1999-00 8,980 ha; stage
+# 05 has 941 such district cells, none pairing Whole Year with Kharif, Autumn or
+# Winter). The other 2 are different districts of one group. No source row is summed
+# twice, but such an "All seasons" total spans two agricultural years. Recorded, not changed.
 TOTAL_SEASON = "Total (all seasons)"
 
 
@@ -159,12 +170,17 @@ def build_payload(root: Path, base_year: int, simplify: float,
              if "n_modern" in g.columns else [1] * len(ids))
 
     # Names, in order of authority. `name_history.csv` records only groups whose
-    # name CHANGED -- 250 of 482 here -- so on its own it leaves 48% of the map
+    # name CHANGED -- 250 of 479 here -- so on its own it leaves 48% of the map
     # showing a bare id on hover. The snapshot and the shapefile cover the rest.
     names: dict[str, str] = {}
     # The stable boundary file carries no name column, so the last resort is the
-    # modern shapefile. It is what names the three Assam ids that exist only there
-    # and in no snapshot -- stablebound issue #7.
+    # modern shapefile.
+    # --- Name coverage, rechecked on current data (2026-12-17) ---
+    # Why: this said 250 of 482, and that the shapefile names three Assam ids found in
+    # no snapshot (stablebound issue #7). Now the 1997 file has 479 polygons, the
+    # snapshots name all 478 IN ids and the shapefile fills none (it would: it names
+    # 318 of them). The one polygon left as a bare id is UNMATCHED_784, the sentinel
+    # for a shapefile feature with no district id. The fallback stays for other inputs.
     shp_names: dict[str, str] = {}
     if data_root is not None:
         mod_path = path_for("modern_shapefile", data_root, layout)
@@ -176,7 +192,9 @@ def build_payload(root: Path, base_year: int, simplify: float,
             if "name" in mod.columns:
                 shp_names = dict(zip(mod["unit_id"].astype(str), mod["name"]))
         else:
-            print(f"  (modern shapefile absent, 3 names will fall back to ids: {mod_path})")
+            # 2026-12-17: no fixed count here -- why: the "3" was the Assam case above,
+            # which the snapshots now cover.
+            print(f"  (modern shapefile absent; any id no snapshot names will show as a bare id: {mod_path})")
 
     snaps = root / "out" / "03_admin_snapshots.csv"
     if snaps.exists():
@@ -212,6 +230,10 @@ def build_payload(root: Path, base_year: int, simplify: float,
     n_rows_all = len(stats)
     # Late-reporting rows sit under their own unit_id rather than a stable group;
     # they are not part of the harmonised product and have no polygon.
+    # --- Late-reporting filter kept as a guard (2026-12-17) ---
+    # Why: since the 2026-12-15 matcher fix there are none (all 799,294 rows False) and
+    # stage 06 refuses to build if one appears. The release dropped the column, but
+    # stats_aggregated.csv, the package's own output read here, still carries it.
     if "late_reporting" in stats.columns:
         stats = stats[~stats["late_reporting"].astype(bool)]
     # `variable` packs crop and measure into one string ("rice_area_ha"); split it
@@ -240,8 +262,10 @@ def build_payload(root: Path, base_year: int, simplify: float,
             wide[c] = pd.NA
 
     # A stable boundary built at t0 is valid only for study windows beginning at
-    # t0 or later (paper Algorithm 3: "valid for any study window beginning in
-    # year t0 or later"). Earlier years cannot be resolved onto it -- a pre-t0
+    # t0 or later (paper, Algorithm `alg:BuildStableGroups`: "valid for any study
+    # window that begins in year t0 or later"). 2026-12-17, why: this cited Algorithm 3,
+    # but `alg:MatchNames` now comes before it in the appendix, making it the fourth.
+    # Earlier years cannot be resolved onto it -- a pre-t0
     # unit may correspond to several t0 groups -- so they are dropped rather than
     # drawn on a boundary that does not apply to them.
     n_before = int((wide["year"] < base_year).sum())
