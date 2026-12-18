@@ -1,57 +1,50 @@
 """Build the interactive stable-boundary crop explorer as one self-contained HTML file.
 
-Reproduces `fig:stable_boundary_viewer` and the "interactive viewer" promised in
-the manuscript's data-availability statement.
+The explorer is the manuscript's `fig:stable_boundary_viewer` and the interactive
+viewer named in its data-availability statement.
 
-**This is a rebuild, not a port.** An earlier explorer read a schema that no
-longer exists, predating the package's `stats_aggregated.csv` and
-`stable_<year>.geojson`; its generator was not preserved. This file builds the
-viewer from the current outputs.
+**Base year.** A stable boundary belongs to a base year t0: its polygons are the
+groups of districts that stay comparable from t0 on, and it is valid only for years
+from t0 on (paper, `alg:BuildStableGroups`). The release's statistics use base year
+1998 (`BASE_YEAR` in pipeline/_window.py). The explorer offers every base year from
+1998 to 2022 on a slider: choosing t0 draws the t0 boundary, shows statistics
+harmonised onto it, and limits the year slider to t0-2022. A later base year gives
+finer polygons and a shorter record; the slider shows that trade-off directly.
 
-**Choosing the base year.** A stable boundary belongs to a base year, and the
-statistics must be harmonised onto that same year -- ``stable_id`` means "stable
-group at year t0". So the base year is not a viewer setting, it is a property of
-the inputs, and both steps must agree:
+Each base year's statistics come from stage 06 run with that base year:
 
-    python pipeline/06_harmonize.py --base-year 2010 --out-dir out/06_stabilized_2010
-    python viewer/build_viewer.py --base-year 2010 \
-           --agg-dir out/06_stabilized_2010 --out out/viewer/viewer_2010.html
+    python pipeline/06_harmonize.py --base-year 2010 --out-dir out/viewer/bases/2010 \
+           --manifest out/viewer/bases/2010/manifest.json
 
-The second step **refuses to build** if the two disagree, rather than quietly
-dropping the units they do not share -- on a map, a missing unit is
-indistinguishable from a reporting gap, and this repo has documented real state-level
-reporting gaps that it would be confused with. Asking for 2010 against
-statistics harmonised on the default base year leaves units without a polygon (18.3% when
-the base was 1997) and stops with the commands above. ``--allow-partial`` overrides it for diagnosis.
+`make viewer` does this for 1999-2022 (base year 1998 is the release itself,
+out/06_stabilized/) and then runs this script. The boundary files these runs write
+are the released ones (`products/stable_boundaries/stable_<year>.geojson` in the deposit); the
+statistics for base years other than 1998 are computed by the released code but are
+not themselves released, and the explorer says so when such a base year is shown.
 
-**The year range follows the base year.** A stable boundary is valid only forward
-from t0 -- the paper says so (`alg:BuildStableGroups`) and the package enforces it
-(``validate_stats`` rejects rows earlier than the base year). So a 2010 build offers
-2010-2022 on the slider, not 1998-2022, and stage 06 trims its input to match.
+**Polygons shared between base years are stored once, and only when identical.**
+Most groups are the same under neighbouring base years. A polygon of a later base
+year reuses one stored for an earlier base year only when (a) its outline, as drawn,
+is the same path string, and (b) its statistics from the later base year on are the
+same cells with the same values, after the rounding the explorer uses. Anything else
+is stored separately. Names and district counts are kept per base year. The build
+log reports how many polygons were reused and how many candidates were refused.
 
-**BOUNDARY (Dynamic/Fixed) and START YEAR are still not reproduced** as *in-viewer*
-controls, because switching base year inside one file would need every year's
-statistics harmonised separately and bundled together. Building one file per base
-year, as above, is the honest version of the same capability.
+**Refuses to build** when a base year's statistics carry stable ids that its boundary
+lacks: on a map, a missing unit looks like a reporting gap. `--allow-partial`
+overrides this, for diagnosis only.
 
-**No basemap, no Leaflet, no CDN.** The original's dark tile basemap needs network
-access, which defeats an offline Zenodo bundle. Geometry is rendered as inline SVG
-with no external dependency, so the file works from `file://` on a plane.
+**No basemap, no Leaflet, no CDN.** Geometry is inline SVG, so the file works offline,
+from `file://`. Size is kept down by simplifying geometry to ``--simplify`` degrees,
+projecting every base year to one shared 1000-unit SVG viewBox rounded to 0.1 unit
+(``to_paths``), and embedding the payload gzipped and base64-encoded, inflated in the
+browser with `DecompressionStream`.
 
-Size: the inputs are one base year's ~6 MB `stable_<year>.geojson` (25 of them,
-1998-2022, if every year were bundled) plus a 78 MB `stats_aggregated.csv`. Two
-measures bring the output to about 2 MB:
+URL parameters select a view, so a figure can be regenerated headlessly:
+?base=2010&crop=rice&year=2016&var=p&season=-1&scale=fixed&norm=log&panel=0
 
-  * geometry simplified to ``--simplify`` degrees, projected to a 1000-unit SVG
-    viewBox and rounded to 0.1 unit (``to_paths``);
-  * the whole payload gzipped and base64-embedded, inflated in-browser via
-    `DecompressionStream`.
-
-(2026-12-17. Why: this listed a third measure, identical polygons shared across years
-and stored once, "retained for a future START YEAR control". Nothing in this file does
-that: it reads one base year's geometry. Sizes rechecked: 78 MB stats, 1.9 MB output.)
-
-    python viewer/build_viewer.py
+    python viewer/build_viewer.py                       # every base year, 1998-2022
+    python viewer/build_viewer.py --bases 1998          # the release base year only
     python viewer/build_viewer.py --simplify 0.005 --out out/viewer/viewer.html
 """
 
@@ -87,6 +80,19 @@ VAR_RE = re.compile(r"^(?P<crop>.+)_(?P<kind>area_ha|production_mt)$")
 # twice, but such an "All seasons" total spans two agricultural years. Recorded, not changed.
 TOTAL_SEASON = "Total (all seasons)"
 
+#: Shown under the panel when the base year on screen is not the release's. {base} is
+#: filled in the browser. Accurate because stage 06 writes the same stable_<year>.geojson
+#: whatever its base year (all 325 files of the 25 base-year runs checked byte-identical
+#: to out/06_stabilized/, 2026-12-17), and the deposit ships those in products/stable_boundaries/.
+#: Shown under the panel when the season is "Total (all seasons)".
+TOTAL_NOTE = ("All-season area, production and yield are computed here from the seasonal "
+              "values; they are not published in the dataset.")
+
+NOTE = ("The {base} boundary is in the released files "
+        "(products/stable_boundaries/stable_{base}.geojson). Its "
+        "statistics are computed from the released inputs by the released code; the "
+        "released statistics use the {default_base} boundary only.")
+
 
 def load_geometry(agg: Path, base_year: int, simplify: float):
     shp = agg / f"stable_{base_year}.geojson"
@@ -101,14 +107,18 @@ def load_geometry(agg: Path, base_year: int, simplify: float):
     return boundaries
 
 
-def to_paths(boundaries, precision: int = 1):
+def to_paths(boundaries, bounds, precision: int = 1):
     """Project to a 1000-unit-wide viewBox and emit one SVG path per polygon.
 
     Equirectangular with a cos(mid-latitude) correction on x. Without a tile
     basemap to align to there is nothing to match, and this keeps India's shape
     close to a conventional map without pulling in a projection library.
+
+    ``bounds`` (minx, miny, maxx, maxy) fixes the projection. Every base year is
+    drawn with the same bounds, so one polygon projects to the same path string
+    whichever base year it belongs to.
     """
-    minx, miny, maxx, maxy = boundaries.total_bounds
+    minx, miny, maxx, maxy = bounds
     import math
     # A degree of longitude is shorter than a degree of latitude everywhere but
     # the equator, by cos(latitude). Applying it at the map's mid-latitude keeps
@@ -156,164 +166,372 @@ def to_paths(boundaries, precision: int = 1):
     return [path(geom) for geom in boundaries.geometry], round(viewbox_height, 1)
 
 
-def build_payload(root: Path, base_year: int, simplify: float,
-                  agg: Path | None = None,
-                  data_root: Path | None = None, layout: str = "crops") -> dict:
-    agg = agg or root / "out" / "06_stabilized"
-    g = load_geometry(agg, base_year, simplify)
-    paths, height = to_paths(g)
-    ids = list(g["stable_id"].astype(str))
-    id_ix = {v: i for i, v in enumerate(ids)}
-    # How many modern districts each stable polygon dissolves. Already in the file
-    # and worth surfacing: it is what distinguishes a stable unit from a district.
-    n_mod = ([int(v) if pd.notna(v) else 1 for v in g["n_modern"]]
-             if "n_modern" in g.columns else [1] * len(ids))
+#: Label for the polygon of the disputed northern area, which has no district id.
+NO_DISTRICT_LABEL = "No district in the source statistics"
 
-    # Names, in order of authority. `name_history.csv` records only groups whose
-    # name CHANGED -- 250 of 479 here -- so on its own it leaves 48% of the map
-    # showing a bare id on hover. The snapshot and the shapefile cover the rest.
+
+def load_names(root: Path, agg: Path, ids: list[str], nmod: list[int], base_year: int,
+               shp_names: dict[str, str]) -> dict[str, str]:
+    """The label shown for each stable polygon of one base year.
+
+    A polygon pooling more than one district (n_modern > 1) is labelled with the
+    base-year name of its own id: the district its stable_id names, as the base
+    year's snapshot (out/03_admin_snapshots.csv) calls it. `name_history.csv` lists
+    every member district for a year, so it cannot name a pooled group.
+
+    A single-district polygon takes, in order of authority, each overriding the one
+    before: the modern shapefile's name (only where nothing else names the id), the
+    latest snapshot name, the base-year snapshot name, and the most recent name in
+    that base year's `name_history.csv` (one name per year for these polygons, so
+    the latest is well defined). A polygon with no district id (UNMATCHED_*) is
+    labelled NO_DISTRICT_LABEL.
+    """
+    id_set = set(ids)
     names: dict[str, str] = {}
-    # The stable boundary file carries no name column, so the last resort is the
-    # modern shapefile.
-    # --- Name coverage, rechecked on current data (2026-12-17) ---
-    # Why: this said 250 of 482, and that the shapefile names three Assam ids found in
-    # no snapshot (stablebound issue #7). At base 1998 (rechecked 2026-12-17, after the
-    # boundary repair) the file has 530 polygons, the 1998 snapshot names all 529 IN ids
-    # and the shapefile fills none. The one polygon left as a bare id is UNMATCHED_785,
-    # the sentinel for the disputed northern area, which has no district id (it was
-    # UNMATCHED_784, a stray feature, before the repair). The fallback stays for other inputs.
-    shp_names: dict[str, str] = {}
-    if data_root is not None:
-        mod_path = path_for("modern_shapefile", data_root, layout)
-        # Only absence is tolerated. An earlier version caught every exception here
-        # and silently degraded on a plain NameError, leaving 3 polygons unnamed
-        # with no indication why -- the failure mode this repo keeps documenting.
-        if mod_path.exists():
-            mod = gpd.read_file(mod_path)
-            if "name" in mod.columns:
-                shp_names = dict(zip(mod["unit_id"].astype(str), mod["name"]))
-        else:
-            # 2026-12-17: no fixed count here -- why: the "3" was the Assam case above,
-            # which the snapshots now cover.
-            print(f"  (modern shapefile absent; any id no snapshot names will show as a bare id: {mod_path})")
-
     snaps = root / "out" / "03_admin_snapshots.csv"
     if snaps.exists():
         snapshots = pd.read_csv(snaps, dtype=str)
-        snapshots = snapshots[snapshots["ADM2_ID"].isin(id_ix)].sort_values("YEAR")
+        snapshots = snapshots[snapshots["ADM2_ID"].isin(id_set)].sort_values("YEAR")
         base_year_rows = snapshots[snapshots["YEAR"] == str(base_year)]
-        # Latest name first, then the BASE-YEAR name over the top: the base year
-        # is what the stable groups are defined at, so its label is the one the
-        # viewer should show where both exist.
+        # Latest name first, then the base-year name over the top: the base year
+        # is what the stable groups are defined at.
         for source in (snapshots.drop_duplicates("ADM2_ID", keep="last"),
                        base_year_rows):
             names.update({unit_id: name
                           for unit_id, name in zip(source["ADM2_ID"],
                                                    source["ADM2_NAME"])
                           if isinstance(name, str) and name.strip()})
-
-    # Shapefile names only FILL GAPS (`k not in names`): the snapshots are the
-    # authority, and the shapefile is a different vintage.
     names.update({unit_id: name for unit_id, name in shp_names.items()
                   if isinstance(name, str) and name.strip() and unit_id not in names})
-
     name_history_path = agg / "name_history.csv"
     if name_history_path.exists():
         name_history = pd.read_csv(name_history_path, dtype=str)
-        name_history = name_history[name_history["stable_id"].isin(id_ix)]
+        name_history = name_history[name_history["stable_id"].isin(id_set)]
         name_history["year"] = pd.to_numeric(name_history["year"], errors="coerce")
-        # Sorted by year, so the dict below keeps the LAST (most recent) entry.
+        # Sorted by year, so the dict below keeps the most recent entry.
         name_history = name_history.sort_values("year").dropna(subset=["name"])
-        # Unconditional update: this file is curated, so it outranks everything above.
         names.update(dict(zip(name_history["stable_id"], name_history["name"])))
+    base_names: dict[str, str] = {}
+    if snaps.exists():
+        base_names = dict(zip(base_year_rows["ADM2_ID"], base_year_rows["ADM2_NAME"]))
+    for unit_id, n in zip(ids, nmod):
+        if unit_id.startswith("UNMATCHED_"):
+            names[unit_id] = NO_DISTRICT_LABEL
+        elif n > 1:
+            name = base_names.get(unit_id)
+            if not (isinstance(name, str) and name.strip()):
+                raise SystemExit(f"base {base_year}: pooled group {unit_id} has no name in the "
+                                 f"{base_year} snapshot")
+            names[unit_id] = name
+    return names
 
+
+YIELD_SUFFIX = "_yield_mt_ha"
+
+
+def paired_sums(agg: Path, base_year: int) -> pd.DataFrame:
+    """Area and production of the district rows that reported BOTH, per group and season.
+
+    The dataset's yield pairs the two measures: a district counts in a cell's yield only
+    if it reported both area and production in that (year, season). This rebuilds those
+    paired sums from the district rows stage 06 aggregated for this base year
+    (`crop_stats_long_release_window.csv`, stage 05's rows from the base year to the
+    release end), routed to stable groups through the base year's `remap.json`.
+    Returns columns year, season, crop, stable_id, area, production.
+    """
+    window = agg / "crop_stats_long_release_window.csv"
+    remap_path = agg / "remap.json"
+    for f in (window, remap_path):
+        if not f.exists():
+            raise SystemExit(f"base {base_year}: {f.name} not found in {agg}; rerun stage 06")
+    rows = pd.read_csv(window)
+    parts = rows["variable"].astype(str).str.extract(VAR_RE)
+    rows = (rows.assign(crop=parts["crop"], kind=parts["kind"])
+            .dropna(subset=["crop", "kind"]))
+    rows = rows[rows["value"].notna() & (rows["year"] >= base_year)]
+    keys = ["unit_id", "year", "season", "crop"]
+    area = rows[rows["kind"] == "area_ha"]
+    prod = rows[rows["kind"] == "production_mt"]
+    both = area[keys].drop_duplicates().merge(prod[keys].drop_duplicates(), on=keys)
+    remap = json.loads(remap_path.read_text())
+    group = ["year", "season", "crop", "stable_id"]
+    sums = {}
+    for name, frame in (("area", area), ("production", prod)):
+        frame = frame.merge(both, on=keys)
+        # Routing as the package does it: a district outside the remap keeps its own id.
+        frame = frame.assign(stable_id=frame["unit_id"].map(remap).fillna(frame["unit_id"]))
+        sums[name] = frame.groupby(group)["value"].sum()
+    return pd.concat(sums, axis=1).dropna().reset_index()
+
+
+def load_cells(agg: Path, base_year: int, ids: list[str]):
+    """One base year's statistics as cells, and its all-season yields.
+
+    Cells are (crop, season, year, stable_id) with area and production (summed over the
+    rows of a cell: a stable group is the sum of its member districts) and the
+    dataset's own paired yield (`<crop>_yield_mt_ha`), null where it publishes none.
+    Years before the base year are dropped: a stable boundary is valid only from its
+    base year on (paper, `alg:BuildStableGroups`).
+
+    All-season yields, per (crop, year, stable_id), follow the same pairing rule over
+    every season at once: production over area, both summed over the district-season
+    rows that reported both. The dataset publishes no all-season figure; this one is
+    built from `paired_sums`, which is first checked to reproduce every published
+    seasonal yield (relative difference below 1e-12; any other result stops the build).
+
+    Returns the cells, the all-season yields, and counts for the build log.
+    """
     stats = pd.read_csv(agg / "stats_aggregated.csv", low_memory=False)
     n_rows_all = len(stats)
-    # Late-reporting rows sit under their own unit_id rather than a stable group;
-    # they are not part of the harmonised product and have no polygon.
-    # --- Late-reporting filter kept as a guard (2026-12-17) ---
-    # Why: since the 2026-12-15 matcher fix there are none (all 799,294 rows False) and
-    # stage 06 refuses to build if one appears. The release dropped the column, but
-    # stats_aggregated.csv, the package's own output read here, still carries it.
+    n_late = 0
+    # Late-reporting rows sit under their own unit_id rather than a stable group and
+    # have no polygon. Stage 06 refuses to build when one appears; this is a guard.
     if "late_reporting" in stats.columns:
-        stats = stats[~stats["late_reporting"].astype(bool)]
-    # `variable` packs crop and measure into one string ("rice_area_ha"); split it
-    # back out. dropna discards anything the pattern did not match rather than
-    # letting it through as a null crop.
+        late = stats["late_reporting"].astype(bool)
+        n_late = int(late.sum())
+        stats = stats[~late]
+    # The published seasonal yield, one value per cell.
+    is_yield = stats["variable"].astype(str).str.endswith(YIELD_SUFFIX)
+    yields = stats[is_yield & stats["stable_id"].isin(set(ids))]
+    yields = (yields.assign(crop=yields["variable"].str[:-len(YIELD_SUFFIX)])
+              .set_index(["crop", "season", "year", "stable_id"])["value"]
+              .rename("yield_mt_ha"))
+    if yields.index.duplicated().any():
+        raise SystemExit(f"base {base_year}: more than one published yield in a cell")
+    # `variable` packs crop and measure into one string ("rice_area_ha"). Rows the
+    # pattern does not match (yield) are dropped, not passed on as a null crop.
     parts = stats["variable"].astype(str).str.extract(VAR_RE)
     stats = (stats.assign(crop=parts["crop"], kind=parts["kind"])
              .dropna(subset=["crop", "kind"]))
-
     n_stats_ids = stats["stable_id"].nunique()
-    uncovered = sorted(set(stats["stable_id"]) - set(id_ix))
-    # Keep only rows the viewer can actually draw -- `uncovered` above records
-    # what this discards, so the drop is reported rather than silent.
-    stats = stats[stats["stable_id"].isin(id_ix)]
-
-    # Long to wide: area and production become columns, so the viewer can show
-    # both for a cell without a second lookup. aggfunc="sum" because a stable
-    # group is the sum of its member districts.
+    uncovered = sorted(set(stats["stable_id"]) - set(ids))
+    stats = stats[stats["stable_id"].isin(set(ids))]
     wide = (stats.pivot_table(index=["crop", "season", "year", "stable_id"],
                               columns="kind", values="value", aggfunc="sum")
             .reset_index())
-    # A measure absent everywhere leaves no column at all; create it as null so
-    # downstream code can index it unconditionally.
+    # A measure absent everywhere leaves no column; create it as null.
     for c in ("area_ha", "production_mt"):
         if c not in wide.columns:
             wide[c] = pd.NA
-
-    # A stable boundary built at t0 is valid only for study windows beginning at
-    # t0 or later (paper, Algorithm `alg:BuildStableGroups`: "valid for any study
-    # window that begins in year t0 or later"). 2026-12-17, why: this cited Algorithm 3,
-    # but `alg:MatchNames` now comes before it in the appendix, making it the fourth.
-    # Earlier years cannot be resolved onto it -- a pre-t0
-    # unit may correspond to several t0 groups -- so they are dropped rather than
-    # drawn on a boundary that does not apply to them.
     n_before = int((wide["year"] < base_year).sum())
-    dropped_years = sorted({int(y) for y in wide.loc[wide["year"] < base_year, "year"]})
-    wide = wide[wide["year"] >= base_year]
+    wide = wide[wide["year"] >= base_year].copy()
+    wide["year"] = wide["year"].astype(int)
+    # Every published yield must sit on an area/production cell.
+    cell_index = pd.MultiIndex.from_frame(wide[["crop", "season", "year", "stable_id"]])
+    yields = yields[yields.index.get_level_values("year") >= base_year]
+    orphan = yields.index.difference(cell_index)
+    if len(orphan):
+        raise SystemExit(f"base {base_year}: {len(orphan)} published yields have no "
+                         f"area/production cell, e.g. {list(orphan[:3])}")
+    wide["yield_mt_ha"] = yields.reindex(cell_index).to_numpy()
 
-    crops = sorted(wide["crop"].unique())
-    seasons = sorted(wide["season"].dropna().unique())
-    years = sorted(int(y) for y in wide["year"].unique())
+    paired = paired_sums(agg, base_year)
+    paired = paired[paired["stable_id"].isin(set(ids))]
+    # Check: the seasonal paired yields rebuilt here equal the published ones.
+    seasonal = (paired.set_index(["crop", "season", "year", "stable_id"])
+                .pipe(lambda f: f["production"] / f["area"].where(f["area"] != 0)))
+    published = yields.reindex(seasonal.index.union(yields.index))
+    rebuilt = seasonal.reindex(published.index)
+    same = ((published - rebuilt).abs() <= 1e-12 * published.abs()) | (published.isna() & rebuilt.isna())
+    if not same.all():
+        bad = published.index[~same.to_numpy()]
+        raise SystemExit(f"base {base_year}: the paired sums do not reproduce {len(bad)} "
+                         f"published seasonal yields, e.g. {list(bad[:3])}. Not building "
+                         f"all-season yields from them.")
+    total = paired.groupby(["crop", "year", "stable_id"])[["area", "production"]].sum()
+    total_yield = (total["production"] / total["area"].where(total["area"] != 0)).dropna()
+    total_yield = total_yield.rename("yield_mt_ha").reset_index()
+
+    meta = {"n_rows_input": n_rows_all, "n_late_rows": n_late,
+            "n_stats_ids": n_stats_ids, "n_uncovered_ids": len(uncovered),
+            "uncovered_ids": uncovered[:20], "n_cells_before_base_year": n_before,
+            "n_seasonal_yields": int(len(yields)), "n_all_season_yields": int(len(total_yield))}
+    return wide, total_yield, meta
+
+
+def _num(v):
+    return None if pd.isna(v) else round(float(v), 3)
+
+
+def _yld(v):
+    """A yield to four significant digits, more than the explorer displays (it shows
+    at most three decimals below 1 t/ha, two below 10 and one below 1,000)."""
+    return None if pd.isna(v) else float(f"{float(v):.4g}")
+
+
+def build_payload(root: Path, products: list[tuple[int, Path]], simplify: float,
+                  default_base: int, data_root: Path | None = None,
+                  layout: str = "crops", log=print) -> dict:
+    """Every base year's polygons and statistics, with identical polygons stored once.
+
+    ``products`` lists (base year, stage 06 output folder), in increasing base year.
+
+    Storage is shared only between polygons that are the same on the map and in the
+    numbers. A polygon of base year B reuses a stored polygon (first stored for an
+    earlier base year B0) only when (a) its SVG path string is byte-identical, and
+    (b) its cells equal the stored polygon's cells from year B on, exactly: the same
+    (crop, season, year) cells, the same area and production values after rounding to
+    3 decimals, the same seasonal and all-season yields after rounding to 4
+    significant digits, and the same missing values. Any other polygon is stored on
+    its own.
+    Names and district counts are kept per base year, never shared.
+    """
+    products = sorted(products)
+    # Shapefile names only fill gaps the snapshots leave (see load_names). Only a
+    # missing file is tolerated; any other error stops the build.
+    shp_names: dict[str, str] = {}
+    if data_root is not None:
+        mod_path = path_for("modern_shapefile", data_root, layout)
+        if mod_path.exists():
+            mod = gpd.read_file(mod_path)
+            if "name" in mod.columns:
+                shp_names = dict(zip(mod["unit_id"].astype(str), mod["name"]))
+        else:
+            log(f"  (modern shapefile absent; any id no snapshot names will show as a bare id: {mod_path.name})")
+
+    geoms = {b: load_geometry(agg, b, simplify) for b, agg in products}
+    # One projection for every base year, from the union of their bounds.
+    bounds = [g.total_bounds for g in geoms.values()]
+    union = (min(b[0] for b in bounds), min(b[1] for b in bounds),
+             max(b[2] for b in bounds), max(b[3] for b in bounds))
+
+    per_base, cell_tables, total_tables = [], {}, {}
+    for b, agg in products:
+        g = geoms[b]
+        paths, height = to_paths(g, union)
+        ids = list(g["stable_id"].astype(str))
+        if len(set(ids)) != len(ids):
+            raise SystemExit(f"base {b}: duplicate stable_id in stable_{b}.geojson")
+        nmod = ([int(v) if pd.notna(v) else 1 for v in g["n_modern"]]
+                if "n_modern" in g.columns else [1] * len(ids))
+        members = (list(g["source_ids"].astype(str)) if "source_ids" in g.columns
+                   else [""] * len(ids))
+        names = load_names(root, agg, ids, nmod, b, shp_names)
+        wide, total_yield, meta = load_cells(agg, b, ids)
+        cell_tables[b] = wide
+        total_tables[b] = total_yield
+        per_base.append(dict(year=b, ids=ids, paths=paths, nmod=nmod, members=members,
+                             names=[names.get(i, i) for i in ids], meta=meta))
+
+    # Global crop, season and year lists: the union over base years.
+    all_cells = pd.concat(cell_tables.values(), ignore_index=True)
+    crops = sorted(all_cells["crop"].unique())
+    seasons = sorted(all_cells["season"].dropna().unique())
+    years = list(range(int(all_cells["year"].min()), int(all_cells["year"].max()) + 1))
     c_ix = {v: i for i, v in enumerate(crops)}
     s_ix = {v: i for i, v in enumerate(seasons)}
-    y_ix = {v: i for i, v in enumerate(years)}
+    del all_cells
 
-    def num(series):
-        return [None if pd.isna(v) else round(float(v), 3) for v in series]
+    # Shared storage. Each unit: path, its cells (from the first base year that
+    # stored it), and that base year.
+    unit_paths: list[str] = []
+    unit_cells: list[list[tuple]] = []
+    unit_totals: list[list[tuple]] = []
+    unit_first: list[int] = []
+    unit_members: list[set[str]] = []
+    by_path: dict[str, list[int]] = {}
+    # For the report: every candidate pairing and why it was refused.
+    stats_ = {"n_polygons": 0, "n_shared": 0, "refused_cells": [], "same_members_other_path": 0,
+              "shared_with_other_members": 0}
+    first_unit_by_members: dict[tuple, list[int]] = {}
+    for entry in per_base:
+        b = entry["year"]
+        wide = cell_tables[b]
+        wide = wide.assign(c=wide["crop"].map(c_ix), s=wide["season"].map(s_ix))
+        wide = wide.sort_values(["stable_id", "c", "s", "year"])
+        cells_by_id = {sid: [(int(c), int(s), int(y), _num(a), _num(p), _yld(q))
+                             for c, s, y, a, p, q in zip(grp["c"], grp["s"], grp["year"],
+                                                         grp["area_ha"], grp["production_mt"],
+                                                         grp["yield_mt_ha"])]
+                       for sid, grp in wide.groupby("stable_id", sort=False)}
+        tot = total_tables[b].assign(c=total_tables[b]["crop"].map(c_ix))
+        tot = tot.sort_values(["stable_id", "c", "year"])
+        totals_by_id = {sid: [(int(c), int(y), _yld(v))
+                              for c, y, v in zip(grp["c"], grp["year"], grp["yield_mt_ha"])]
+                        for sid, grp in tot.groupby("stable_id", sort=False)}
+        units = []
+        for i, sid in enumerate(entry["ids"]):
+            stats_["n_polygons"] += 1
+            path, cells = entry["paths"][i], cells_by_id.get(sid, [])
+            totals = totals_by_id.get(sid, [])
+            mset = frozenset(entry["members"][i].split(","))
+            match = None
+            for u in by_path.get(path, []):
+                stored = [cell for cell in unit_cells[u] if cell[2] >= b]
+                stored_totals = [t for t in unit_totals[u] if t[1] >= b]
+                if stored == cells and stored_totals == totals:
+                    match = u
+                    break
+                stats_["refused_cells"].append((b, sid, unit_first[u], u))
+            if match is None:
+                if any(unit_paths[u] != path for u in first_unit_by_members.get(mset, [])):
+                    stats_["same_members_other_path"] += 1
+                match = len(unit_paths)
+                unit_paths.append(path)
+                unit_cells.append(cells)
+                unit_totals.append(totals)
+                unit_first.append(b)
+                unit_members.append(mset)
+                by_path.setdefault(path, []).append(match)
+                first_unit_by_members.setdefault(mset, []).append(match)
+            else:
+                stats_["n_shared"] += 1
+                if unit_members[match] != mset:
+                    stats_["shared_with_other_members"] += 1
+            units.append(match)
+        entry["units"] = units
 
-    cols = {
-        "c": [c_ix[v] for v in wide["crop"]],
-        "s": [s_ix[v] for v in wide["season"]],
-        "y": [y_ix[int(v)] for v in wide["year"]],
-        "i": [id_ix[v] for v in wide["stable_id"]],
-        "a": num(wide["area_ha"]),
-        "p": num(wide["production_mt"]),
-    }
+    y_ix = {y: i for i, y in enumerate(years)}
+    flat = {"c": [], "s": [], "y": [], "a": [], "p": [], "q": []}
+    offsets = [0]
+    for cells in unit_cells:
+        for c, s, y, a, p, q in cells:
+            flat["c"].append(c); flat["s"].append(s); flat["y"].append(y_ix[y])
+            flat["a"].append(a); flat["p"].append(p); flat["q"].append(q)
+        offsets.append(len(flat["c"]))
+    # All-season yields, per stored polygon: (crop, year, value), at tcells[toff[u]..toff[u+1]].
+    tflat = {"c": [], "y": [], "v": []}
+    toffsets = [0]
+    for totals in unit_totals:
+        for c, y, v in totals:
+            tflat["c"].append(c); tflat["y"].append(y_ix[y]); tflat["v"].append(v)
+        toffsets.append(len(tflat["c"]))
+
+    for entry in per_base:
+        b = entry["year"]
+        present = sorted(cell_tables[b]["year"].unique())
+        if present and (present[0] != b or present != list(range(b, present[-1] + 1))):
+            log(f"  NOTE base {b}: its years are {present[0]}-{present[-1]}, not contiguous from {b}")
+
+    log(f"  {len(per_base)} base years, {stats_['n_polygons']:,} polygons, "
+        f"{len(unit_paths):,} stored once ({stats_['n_shared']:,} reused), "
+        f"{offsets[-1]:,} stored cells")
+    log(f"  reuse refused for {len(stats_['refused_cells'])} identical paths whose cells differ; "
+        f"{stats_['same_members_other_path']} new polygons share a district set with a stored one "
+        f"but not its path; {stats_['shared_with_other_members']} reused with a different district set")
 
     return {
-        "baseYear": base_year,
-        "height": height,
-        "ids": ids,
-        "names": [names.get(i, i) for i in ids],
-        "nmod": n_mod,
-        "paths": paths,
+        "defaultBase": default_base,
+        "height": to_paths(geoms[products[0][0]].iloc[:0], union)[1],
         "crops": crops,
         "seasons": seasons,
         "years": years,
-        "cols": cols,
-        "meta": {
-            "n_polygons": len(ids),
-            "n_cells": len(wide),
-            "n_rows_input": n_rows_all,
-            "n_uncovered_ids": len(uncovered),
-            "uncovered_ids": uncovered[:20],
-            "n_cells_before_base_year": n_before,
-            "years_dropped_before_base": dropped_years,
-            "n_stats_ids": n_stats_ids,
-            "simplify_deg": simplify,
-        },
+        "paths": unit_paths,
+        "off": offsets,
+        "cells": flat,
+        "toff": toffsets,
+        "tcells": tflat,
+        "bases": [{"year": e["year"], "units": e["units"], "ids": e["ids"],
+                   "names": e["names"], "nmod": e["nmod"],
+                   "nUncovered": e["meta"]["n_uncovered_ids"]} for e in per_base],
+        "meta": {"simplify_deg": simplify, "n_units": len(unit_paths),
+                 "n_polygons": stats_["n_polygons"], "n_cells_stored": offsets[-1],
+                 "dedupe": {k: (len(v) if isinstance(v, list) else v) for k, v in stats_.items()},
+                 "refused_examples": stats_["refused_cells"][:20],
+                 "per_base": {str(e["year"]): {k: v for k, v in e["meta"].items()} |
+                              {"n_polygons": len(e["ids"]),
+                               "n_cells": int(len(cell_tables[e["year"]]))}
+                              for e in per_base}},
     }
 
 
@@ -366,6 +584,7 @@ HTML = r"""<!doctype html>
  #status{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;
    color:var(--dim);font-size:12px}
  #status b{color:var(--accent)}
+ #status .note{margin-top:8px;font-size:11px;line-height:1.4}
  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
  .chip{background:#0d1117;border:1px solid var(--line);border-radius:5px;
    padding:3px 8px;font-size:10.5px;color:var(--dim)}
@@ -394,6 +613,10 @@ HTML = r"""<!doctype html>
     <option value="a">Area (ha)</option>
     <option value="y">Yield (MT/ha)</option>
   </select></div>
+  <div class="row"><label for="base">Base year</label>
+    <div class="yr"><input type="range" id="base"><b id="blab"></b>
+      <span style="flex:0 0 32px"></span></div></div>
+  <div class="ends"><span id="b0"></span><span id="b1"></span></div>
   <div class="row"><label for="year">Year</label>
     <div class="yr"><input type="range" id="year"><b id="ylab"></b>
       <button id="play" title="Animate">&#9654;</button></div></div>
@@ -446,18 +669,17 @@ async function inflate(b64){
  if(typeof DecompressionStream==="undefined"){
    document.getElementById("err").style.display="grid"; return; }
  const D=await inflate(document.getElementById("payload").textContent.trim());
- const {ids,names,paths,crops,seasons,years,cols,baseYear,height,meta}=D;
- const nmod=D.nmod||ids.map(()=>1);
- const N=ids.length, NY=years.length, NS=seasons.length;
-
- // Index cells by (crop,season,year) -> parallel arrays. Built once at load.
+ // One stable boundary per base year. A polygon that is the same under several base
+ // years -- same outline, same numbers from the later base year on -- is stored once
+ // (D.paths, with its cells at D.cells[D.off[u] .. D.off[u+1]]), and each base year
+ // lists the stored polygons it draws (D.bases[b].units). The build checks both
+ // conditions before it shares anything; see build_payload in build_viewer.py.
+ const {crops,seasons,height,bases,defaultBase}=D;
+ const ALLY=D.years, UPATHS=D.paths, OFF=D.off, CELLS=D.cells, TOFF=D.toff, TCELLS=D.tcells;
+ const NS=seasons.length, NOTE=D.note, TOTAL_NOTE=D.totalNote;
+ // The state of the base year on screen; setBase() fills it.
+ let baseYear, ids, names, nmod, N=0, NY=0, years=[], idx=new Map(), tidx=new Map(), nodes=[];
  const key=(c,s,y)=>(c*NS+s)*NY+y;
- const idx=new Map();
- for(let r=0;r<cols.i.length;r++){
-   const k=key(cols.c[r],cols.s[r],cols.y[r]);
-   let e=idx.get(k); if(!e){e=[[],[],[]]; idx.set(k,e);}
-   e[0].push(cols.i[r]); e[1].push(cols.a[r]); e[2].push(cols.p[r]);
- }
 
  // Controls
  const $=id=>document.getElementById(id);
@@ -466,7 +688,8 @@ async function inflate(b64){
  seasons.forEach((s,i)=>$("season").add(new Option(s,i)));
  const rice=crops.indexOf("rice"); if(rice>=0) $("crop").value=rice;
  $("season").value="-1";
- $("year").min=0; $("year").max=NY-1; $("year").value=NY-1;
+ $("base").min=0; $("base").max=bases.length-1;
+ $("b0").textContent=bases[0].year; $("b1").textContent=bases[bases.length-1].year;
  // URL parameters, so a specific view is a link and the manuscript figure can be
  // regenerated headlessly instead of being a hand-taken screenshot:
  //   ?crop=rice&year=2016&var=p&season=-1&scale=fixed&norm=log&panel=0
@@ -476,7 +699,6 @@ async function inflate(b64){
  [...$("norm").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===normMode));
  
  if(Q.has("crop")){ const i=crops.indexOf(Q.get("crop")); if(i>=0) $("crop").value=i; }
- if(Q.has("year")){ const i=years.indexOf(+Q.get("year")); if(i>=0) $("year").value=i; }
  if(Q.has("var"))   $("vari").value=Q.get("var");
  if(Q.has("season")){ const v=Q.get("season");
    const i = v==="-1"||v.toLowerCase()==="total" ? "-1" : String(seasons.indexOf(v));
@@ -489,7 +711,6 @@ async function inflate(b64){
    [...$("scale").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.v==="custom"));
    $("rngrow").hidden=false;
  }
- $("y0").textContent=years[0]; $("y1").textContent=years[NY-1];
 
  $("scale").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b)return;
    const prev=scaleMode; scaleMode=b.dataset.v;
@@ -540,9 +761,6 @@ async function inflate(b64){
  const svg=$("svg"), g=$("g");
  svg.setAttribute("viewBox",`0 0 1000 ${height}`);
  svg.setAttribute("preserveAspectRatio","xMidYMid meet");
- const nodes=paths.map((d,i)=>{
-   const p=document.createElementNS("http://www.w3.org/2000/svg","path");
-   p.setAttribute("d",d); p.setAttribute("class","u"); p.dataset.i=i; g.appendChild(p); return p;});
 
  // pan / zoom
  let vx=0,vy=0,vs=1;
@@ -585,10 +803,20 @@ async function inflate(b64){
    if(s<0){ for(let ss=0;ss<NS;ss++) add(key(c,ss,y)); } else add(key(c,s,y));
    return [a,p];
  }
+ // Yield is the dataset's paired yield, never area and production divided here: a
+ // season's published yield, or for "Total" the all-season paired yield computed at
+ // build time (both count only districts that reported area AND production). A cell
+ // without one is "no data".
  function valuesFor(c,s,y,v){
+   if(v==="y"){
+     const out=new Array(N).fill(null);
+     const e = s<0 ? tidx.get(c*NY+y) : idx.get(key(c,s,y));
+     if(e){ const vals = s<0 ? e[1] : e[3];
+       for(let j=0;j<e[0].length;j++) out[e[0][j]]=vals[j]; }
+     return out;
+   }
    const [a,p]=gather(c,s,y);
-   if(v==="a") return a; if(v==="p") return p;
-   return a.map((av,i)=>(av>0&&p[i]!=null)?p[i]/av:null);
+   return v==="a" ? a : p;
  }
  function draw(){
    const c=+$("crop").value, s=+$("season").value, y=+$("year").value, v=$("vari").value;
@@ -658,15 +886,50 @@ async function inflate(b64){
      stops.push(`${ramp(norm(q))} ${k*10}%`); }
    $("bar").style.background=`linear-gradient(90deg,${stops.join(",")})`;
    $("status").innerHTML=`<b>${n}</b> stable units with data / ${N} total`+
+     // 2026-12-17 (Michael): only the boundary chip stays; the season, scale and log chips
+     // repeated the controls above, and clamping already shows as the legend's <= / >= marks.
+     // The no-geometry warning stays: it appears only in an --allow-partial diagnostic build.
      `<div class="chips"><span class="chip">Boundary: ${baseYear}</span>`+
-     `<span class="chip">${s<0?"&Sigma; all seasons":seasons[s]}</span>`+
-     `<span class="chip">${scaleMode==="fixed"?"Fixed scale":scaleMode==="custom"?"Custom range":"Auto scale"}</span>`+
-     ((nBelow||nAbove)?`<span class="chip">${nBelow} below / ${nAbove} above, clamped</span>`:"")+
-     `<span class="chip">${normMode==="log"?"Log":"Linear"}</span>`+
-     (meta.n_uncovered_ids?`<span class="chip">${meta.n_uncovered_ids} ids without geometry</span>`:"")+
-     `</div>`;
+     (bases[bi].nUncovered?`<span class="chip">${bases[bi].nUncovered} ids without geometry</span>`:"")+
+     `</div>`+
+     (s<0?`<div class="note">${TOTAL_NOTE}</div>`:"")+
+     (baseYear!==defaultBase?`<div class="note">${NOTE.replace(/\{base\}/g,baseYear)}</div>`:"");
  }
  ["crop","season","vari","year"].forEach(id=>$(id).addEventListener("input",draw));
+
+ // Switch to base year bases[b]: its polygons, its cells from its base year on, and
+ // a year slider that starts at the base year (a stable boundary is valid only from
+ // its base year on). The calendar year on screen is kept when the new base allows it.
+ let bi=0;
+ function setBase(b){
+   const prev = years.length ? years[+$("year").value] : null;
+   bi=b; const B=bases[b]; baseYear=B.year;
+   ids=B.ids; names=B.names; nmod=B.nmod; N=ids.length;
+   const y0=ALLY.indexOf(baseYear); years=ALLY.slice(y0); NY=years.length;
+   idx=new Map(); tidx=new Map();
+   B.units.forEach((u,i)=>{
+     for(let r=OFF[u];r<OFF[u+1];r++){
+       const yy=CELLS.y[r]-y0; if(yy<0) continue;   // stored from an earlier base year
+       const k=key(CELLS.c[r],CELLS.s[r],yy);
+       let e=idx.get(k); if(!e){e=[[],[],[],[]]; idx.set(k,e);}
+       e[0].push(i); e[1].push(CELLS.a[r]); e[2].push(CELLS.p[r]); e[3].push(CELLS.q[r]); }
+     for(let r=TOFF[u];r<TOFF[u+1];r++){
+       const yy=TCELLS.y[r]-y0; if(yy<0) continue;
+       const k=TCELLS.c[r]*NY+yy;
+       let e=tidx.get(k); if(!e){e=[[],[]]; tidx.set(k,e);}
+       e[0].push(i); e[1].push(TCELLS.v[r]); } });
+   while(g.firstChild) g.removeChild(g.firstChild);
+   nodes=B.units.map((u,i)=>{
+     const p=document.createElementNS("http://www.w3.org/2000/svg","path");
+     p.setAttribute("d",UPATHS[u]); p.setAttribute("class","u"); p.dataset.i=i;
+     g.appendChild(p); return p;});
+   cur=null; tip.style.display="none"; cur_vals=new Array(N).fill(null); fixedKey=null;
+   $("base").value=b; $("blab").textContent=baseYear;
+   $("year").min=0; $("year").max=NY-1;
+   $("year").value = prev==null||prev>years[NY-1] ? NY-1 : Math.max(0,years.indexOf(Math.max(prev,baseYear)));
+   $("y0").textContent=years[0]; $("y1").textContent=years[NY-1];
+ }
+ $("base").addEventListener("input",()=>{ setBase(+$("base").value); draw(); });
 
  // animation
  let timer=null;
@@ -675,83 +938,104 @@ async function inflate(b64){
    $("play").innerHTML="&#9632;";
    timer=setInterval(()=>{ $("year").value=(+$("year").value+1)%NY; draw(); },650);});
  setRangeEditable();
+ { const want = Q.has("base") ? +Q.get("base") : defaultBase;
+   const b = bases.findIndex(x=>x.year===want);
+   setBase(b>=0 ? b : bases.findIndex(x=>x.year===defaultBase)); }
+ if(Q.has("year")){ const i=years.indexOf(+Q.get("year")); if(i>=0) $("year").value=i; }
  draw();
 })();
 </script>
 """
 
 
+def parse_bases(text: str) -> list[int]:
+    """'1998-2022' or '1998,2010' to a sorted list of years."""
+    years: set[int] = set()
+    for part in text.split(","):
+        if "-" in part:
+            a, b = (int(x) for x in part.split("-"))
+            years.update(range(a, b + 1))
+        else:
+            years.add(int(part))
+    return sorted(years)
+
+
 def main() -> int:
+    from _window import BASE_YEAR, RELEASE_END
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo", default=str(Path(__file__).resolve().parents[1]))
     parser.add_argument("--data-root")
-    from _window import BASE_YEAR   # 2026-12-17, base-1998 branch: was a typed 1997
-    parser.add_argument("--base-year", type=int, default=BASE_YEAR,
-                    help="must match the base year stage 06 harmonised onto; the "
-                         "viewer renders that year's stable boundary")
+    parser.add_argument("--bases", default=f"{BASE_YEAR}-{RELEASE_END}",
+                        help="base years to offer, e.g. 1998-2022 or 1998,2010 "
+                             f"(default {BASE_YEAR}-{RELEASE_END})")
     parser.add_argument("--agg-dir", default=None,
-                    help="stage 06 output directory to read. Point this at an "
-                         "alternative harmonisation to build a viewer on a "
-                         "different base year without clobbering the default one.")
+                        help=f"stage 06 output for the release base year {BASE_YEAR} "
+                             "(default out/06_stabilized)")
+    parser.add_argument("--bases-dir", default=None,
+                        help="folder holding one stage 06 output per other base year, "
+                             "in <year>/ subfolders (default out/viewer/bases; "
+                             "`make viewer` builds them)")
     parser.add_argument("--simplify", type=float, default=0.01,
-                    help="geometry simplification tolerance in degrees")
+                        help="geometry simplification tolerance in degrees")
     parser.add_argument("--out", default=None)
     parser.add_argument("--manifest", default=None)
     parser.add_argument("--allow-partial", action="store_true",
-                    help="build even when the statistics were harmonised onto a "
-                         "different base year. The map will be missing every unit "
-                         "the two do not share. For diagnosis, not for publication.")
+                        help="build even when a base year's statistics carry ids its "
+                             "boundary lacks. For diagnosis, not for publication.")
     args = parser.parse_args()
 
     root = Path(args.repo)
     out = Path(args.out) if args.out else root / "out" / "viewer" / "stable_boundary_viewer.html"
     manifest = args.manifest or str(root / "out" / "manifest.json")
+    agg_dir = Path(args.agg_dir) if args.agg_dir else root / "out" / "06_stabilized"
+    bases_dir = Path(args.bases_dir) if args.bases_dir else root / "out" / "viewer" / "bases"
     reset_stage(manifest, "viewer")
 
-    print(f"base year {args.base_year}, simplify {args.simplify} deg")
-    data_root, layout = resolve_root(args.data_root)
-    payload = build_payload(root, args.base_year, args.simplify,
-                            agg=Path(args.agg_dir) if args.agg_dir else None,
-                            data_root=data_root, layout=layout)
-    m = payload["meta"]
-    print(f"  {m['n_polygons']} polygons, {m['n_cells']:,} (crop,season,year,unit) cells")
-    print(f"  crops {len(payload['crops'])}  seasons {len(payload['seasons'])}  "
-          f"years {payload['years'][0]}-{payload['years'][-1]}")
-    if m["years_dropped_before_base"]:
-        yy = m["years_dropped_before_base"]
-        print(f"  year range clamped to >= {args.base_year}: dropped "
-              f"{yy[0]}-{yy[-1]} ({m['n_cells_before_base_year']:,} cells). A stable "
-              f"boundary is not valid before its base year.")
+    base_years = parse_bases(args.bases)
+    default_base = BASE_YEAR if BASE_YEAR in base_years else base_years[0]
+    products = []
+    for b in base_years:
+        agg = agg_dir if b == BASE_YEAR else bases_dir / str(b)
+        if not (agg / "stats_aggregated.csv").exists():
+            raise SystemExit(
+                f"no stage 06 output for base year {b} in {agg}.\n"
+                f"  Build it with: python pipeline/06_harmonize.py --base-year {b} "
+                f"--out-dir {agg} --manifest {agg}/manifest.json\n"
+                f"  (`make viewer` builds every base year it needs.)")
+        products.append((b, agg))
 
-    # A base year that disagrees with the one stage 06 harmonised onto shows up as
-    # statistics whose stable_id has no polygon. Measured, not taken on trust:
-    # nothing in the pipeline records the base year the statistics were built with.
-    frac = m["n_uncovered_ids"] / max(m["n_stats_ids"], 1)
-    if m["n_uncovered_ids"]:
-        print(f"  {m['n_uncovered_ids']} of {m['n_stats_ids']} stats ids "
-              f"({frac:.1%}) have no polygon at {args.base_year}: {m['uncovered_ids'][:8]}")
-    if frac > 0.02 and not args.allow_partial:
+    print(f"base years {base_years[0]}-{base_years[-1]} ({len(base_years)}), "
+          f"default {default_base}, simplify {args.simplify} deg")
+    data_root, layout = resolve_root(args.data_root)
+    payload = build_payload(root, products, args.simplify, default_base,
+                            data_root=data_root, layout=layout)
+    payload["note"] = NOTE.replace("{default_base}", str(default_base))
+    payload["totalNote"] = TOTAL_NOTE
+
+    # A base year whose statistics carry stable ids its boundary lacks would draw
+    # those units as "no data", indistinguishable from a reporting gap. Each base
+    # year's product comes from stage 06 run on that year, so this should never
+    # fire; it is checked per base year, not assumed.
+    refused = []
+    for b, m in payload["meta"]["per_base"].items():
+        frac = m["n_uncovered_ids"] / max(m["n_stats_ids"], 1)
+        if m["n_late_rows"]:
+            print(f"  base {b}: {m['n_late_rows']} late-reporting rows left out (no polygon)")
+        if m["n_uncovered_ids"]:
+            print(f"  base {b}: {m['n_uncovered_ids']} of {m['n_stats_ids']} stats ids "
+                  f"({frac:.1%}) have no polygon: {m['uncovered_ids'][:8]}")
+        if frac > 0.02:
+            refused.append(b)
+    if refused and not args.allow_partial:
         raise SystemExit(
-            f"\nREFUSING TO BUILD: {frac:.1%} of the statistics have no polygon at "
-            f"base year {args.base_year}.\n"
-            f"  The statistics were harmonised onto a DIFFERENT base year, so this "
-            f"viewer would\n  silently omit those units -- indistinguishable, on the "
-            f"map, from a reporting gap.\n\n"
-            f"  To build a viewer on the {args.base_year} boundary, harmonise onto it "
-            f"first:\n"
-            f"    python pipeline/06_harmonize.py --base-year {args.base_year} "
-            f"--out-dir out/06_stabilized_{args.base_year}\n"
-            f"    python viewer/build_viewer.py --base-year {args.base_year} "
-            f"--agg-dir out/06_stabilized_{args.base_year} \\\n"
-            f"           --out out/viewer/viewer_{args.base_year}.html\n\n"
-            f"  Or pass --allow-partial to build anyway (diagnosis only).")
+            f"\nREFUSING TO BUILD: base years {refused} have statistics whose stable ids have "
+            f"no polygon on that base year's boundary.\n  Rebuild those base years' stage 06 "
+            f"output (each with --base-year set to its own year), or pass --allow-partial "
+            f"to build anyway (diagnosis only).")
 
     raw = json.dumps(payload, separators=(",", ":")).encode()
-    # mtime=0 is load-bearing for reproducibility. gzip stamps the CURRENT TIME
-    # into bytes 4-7 of its header by default, so without this the viewer HTML
-    # differed on every run for no reason but the clock -- two consecutive builds
-    # produced different files and no checksum of this artefact could ever hold.
-    # Level 9 because this ships as a single self-contained HTML file.
+    # mtime=0 so two builds from the same inputs give the same file (gzip otherwise
+    # stamps the current time into its header). Level 9: the file is shipped as is.
     b64 = base64.b64encode(gzip.compress(raw, compresslevel=9, mtime=0)).decode()
     html = HTML.replace("__PAYLOAD__", b64)
     out.parent.mkdir(parents=True, exist_ok=True)

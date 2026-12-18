@@ -5,7 +5,7 @@
 #   make paper          every paper number, table and figure, from raw (about 50 min)
 #   make verify         re-run every stage's diff against its reference
 #   make check-geometry shapefile ids vs the lineage -- run before any map figure
-#   make viewer         self-contained interactive crop explorer (2 MB HTML)
+#   make viewer         self-contained interactive crop explorer, every base year (about 20 min the first time)
 #   make pages          publish that explorer to the gh-pages branch for GitHub Pages
 #
 # Data location is resolved by pipeline/_paths.py, in this order:
@@ -200,8 +200,24 @@ notebooks: ## regenerate the .ipynb twins one-way and execute them headless
 
 ## --- verification ------------------------------------------------------------
 
-viewer: ## build the self-contained interactive crop explorer
-	$(PY) viewer/build_viewer.py
+# The explorer offers every base year from BASE_YEAR to RELEASE_END (pipeline/_window.py).
+# The release base year is $(AGG) itself; every later base year needs its own stage 06
+# run, into $(VBASES)/<year>/ (about 50 s each, about 20 minutes for all 24 when none is
+# current; about 150 MB each on disk). A base year is rerun when its output is missing
+# or older than stage 06's inputs, the same ones the $(AGG) rule above depends on. The
+# explorer itself then builds in seconds.
+VBASES  := $(OUT)/viewer/bases
+viewer: ## build the self-contained interactive crop explorer (every base year)
+	@for b in $$($(PY) -c 'import sys; sys.path.insert(0, "pipeline"); from _window import BASE_YEAR, RELEASE_END; print(*range(BASE_YEAR + 1, RELEASE_END + 1))'); do \
+	  f=$(VBASES)/$$b/stats_aggregated.csv; \
+	  if [ ! -f $$f ] || [ $(PREP)/crop_stats_long.csv -nt $$f ] || [ pipeline/06_harmonize.py -nt $$f ] || [ pipeline/_window.py -nt $$f ]; then \
+	    echo "stage 06, base year $$b"; mkdir -p $(VBASES)/$$b; \
+	    $(PY) pipeline/06_harmonize.py --prepared $(PREP) --base-year $$b --out-dir $(VBASES)/$$b \
+	          --manifest $(VBASES)/$$b/manifest.json > $(VBASES)/$$b.log 2>&1 \
+	      || { echo "stage 06 failed for base year $$b; see $(VBASES)/$$b.log"; exit 1; }; \
+	  fi; \
+	done
+	$(PY) viewer/build_viewer.py --bases-dir $(VBASES)
 
 # GitHub Pages serves the gh-pages branch as a static site. The viewer is one
 # self-contained file, so the site is index.html + .nojekyll, rebuilt as a
