@@ -1149,6 +1149,11 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             ("NstableGroupsLastBase", _matched_groups(base_files[last_base]), "731",
              f"06_stabilized: stable groups in stable_{last_base}.geojson (matched polygons)"),
         ]
+        # 2026-12-18: the Records section quotes the 2005 base year as a midpoint ("reaching ... groups
+        # for 2005"); it was typed by hand until now.
+        if 2005 in base_files:
+            quantities.append(("NstableGroupsTwoThousandFive", _matched_groups(base_files[2005]), "580",
+                               "06_stabilized: stable groups in stable_2005.geojson (matched polygons)"))
     if tidy_path.exists():
         # Three denominators for the overlap, because they say different things: the typed "near 99%"
         # matched only the first (all rows of the product), which most rows reach by being nowhere near
