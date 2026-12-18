@@ -514,9 +514,9 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         units = national.get("faostat_unit_factors", {})
         quantities += [
             ("RiceMillingRate", units.get("rice_milling_rate", ""), "-",
-             "national comparison: FAO's paddy-to-milled rice rate; our milled rice is divided by it to meet FAOSTAT's paddy"),
-            ("CoconutNutsPerTonneFao", f"{int(units['coconut_nuts_per_t_faostat']):,}" if units else "", "-",
-             "national comparison: the nuts-per-tonne factor the Ministry of Agriculture's tonnage implies (Horticultural Statistics against the Board's counts; derived, not stated by a source); our nut count is reconverted at it"),
+             "national comparison: the Ministry's cleaned rice share of paddy (Agricultural Statistics at a Glance, Table 21); our milled rice is divided by it to meet FAOSTAT's paddy"),
+            ("CottonLintRate", units.get("cotton_lint_rate", ""), "-",
+             "national comparison: the Ministry's lint share of kapas (same Table 21); our lint is divided by it to meet FAOSTAT's seed cotton"),
             ("FaoCoconutStepPct", national.get("faostat_coconut_step_2018_pct", ""), "-",
              "national comparison: FAOSTAT's India coconut production, 2017 to 2018, percent (it adopts the Ministry's tonnage)"),
         ]

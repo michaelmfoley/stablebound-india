@@ -2,7 +2,7 @@
   "mcmc_seed": 1,
   "missing": "interpolate",
   "variable": "area",
-  "stablebound_version": "0.2.1.dev0",
+  "stablebound_version": "0.2.1",
   "inputs": {
     "lineage.csv": "867ca59eaf36fbd03199143b2c08ee24ad27659b5f9d068c1d2f37674576d6c2",
     "crop_stats_long.csv": "fbb8a71b0cc1439df31b88760989ce5ecd09bcff01d447cd536f0d50c39f7ec5",
