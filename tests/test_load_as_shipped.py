@@ -5,8 +5,7 @@
 (``pipeline/_lineage.py``). These tests load that folder exactly as it sits in
 the repository — nothing converted — and check it against numbers recorded
 BEFORE the change, on 18 Nov 2026, from ``Lineage("IN")`` (the copy then
-bundled inside stablebound 0.1.5; run B0 of the unbundle plan,
-[a local plan file]). They come from
+bundled inside stablebound 0.1.5, before the lineage was moved out of the package). They come from
 that run, not from the code under test, so a wrong mapping, fact or rule shows
 up here as a changed number.
 

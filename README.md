@@ -16,7 +16,7 @@ repository. This one is the analysis that uses it.
 conda env create -f environment.yml
 conda activate stablebound-india
 
-make data-root DATA=/path/to/deposit                # once per clone: where the Zenodo download is
+make data-root DATA=/path/to/stablebound-india-deposit   # once per clone: the unzipped Zenodo download
 make all                                            # harmonised statistics from the deposit (about a minute)
 make paper                                          # every paper number, table and figure, from raw (about 50 min)
 make viewer                                         # the interactive explorer, every base year 1998-2022
@@ -28,6 +28,8 @@ the `gh-pages` branch; `make pages` rebuilds that branch from the current
 outputs). It is one self-contained HTML file, the same one `make viewer`
 writes to `out/viewer/`.
 
+The deposit is one file on Zenodo, `stablebound-india-deposit.zip` (about 100 MB; 0.9 GB
+unzipped). Unzip it anywhere; `DATA` is the `stablebound-india-deposit` folder it creates.
 `make data-root` records the path in a gitignored `.data_root`, which every stage,
 make target and notebook kernel reads. It replaces the old `export STABLEBOUND_INDIA_DATA=...`, which still works and takes precedence when set, but
 which a Jupyter kernel started from an IDE never sees. `make help` lists every target.
