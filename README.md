@@ -40,7 +40,7 @@ by season, one district's history, yield).
 
 Nothing needs a Google Drive mount or a checkout of any other repository.
 
-`environment.yml` installs `stablebound` from a tagged git URL (`v0.2.0`). A
+`environment.yml` installs `stablebound` from a tagged git URL (`v0.2.1`). A
 built wheel and sdist of the same release are also in the Zenodo deposit.
 
 If an input is missing, the error names the logical input, the data root it looked under,
@@ -77,7 +77,9 @@ intermediates/           lineage, baseline, name changes, crop crosswalk,
                          ICRISAT + FAOSTAT reference tables, the admin snapshots,
                          the matcher's log/unmatched/code map (04_matching/), and
                          the two large derived CSVs (02_crop_stats_merged,
-                         04_..._with_ids), both cut at harvest year 2022
+                         04_..._with_ids), both cut at agricultural year
+                         2022-23 (so they hold its Rabi and Summer rows,
+                         harvest year 2023, which stage 05 needs)
 adaptive/                the adaptive-coarsening breakpoint counts behind the appendix
                          figure (seeded, 1998-2022) and their provenance
 posteriors/              the two BEAST breakpoint files the figures read
@@ -85,8 +87,9 @@ supplementary/           the partial harvest years 1997, 2023 and 2024, as repor
                          not stabilized; not part of the dataset (see its README.txt)
 ```
 
-Total about 1.1 GB (`package_deposit.py --dry-run`). Nothing in the deposit carries a
-2023 or 2024 statistic (see "What is released" below).
+Total about 0.9 GB (`package_deposit.py --dry-run`). The dataset (`products/`) ends at
+harvest year 2022 (see "What is released" below); statistics for later years appear only in
+`supplementary/`, as reported, and in the two intermediates above.
 
 The deposit carries **both** the raw inputs and the intermediates those inputs
 regenerate — about 213 MB of deliberate redundancy. That is a choice, not an

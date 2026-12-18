@@ -68,13 +68,18 @@ ITEMS = [
 #:
 #: It never showed up locally because the working tree already has out/, so stage 02b
 #: reads the real thing there.
-#: These carry a harvest-year column and are YEAR-FILTERED on copy to the release
-#: window (see pipeline/_window.py): the 2023-24 rows the sources publish are
-#: excluded from the product and must not reach the deposit through an
-#: intermediate either. The column name differs between the two files.
+#: These are YEAR-FILTERED on copy (see pipeline/_window.py), on the column named in
+#: the fourth field. "Year" is the harvest year: rows after RELEASE_END are dropped.
+#: "Source Year" is the agricultural year ("2022-23"): rows whose agricultural year
+#: starts after RELEASE_END are dropped, so the two statistics files keep all of
+#: 2022-23, including its Rabi and Summer rows, whose harvest year is 2023. Stage 05
+#: needs them: it drops a Whole Year row that duplicates the seasonal rows of the same
+#: agricultural year, and with those rows cut it cannot see the duplicate. Cut at
+#: harvest year 2022, `make all` from the deposit kept 9 Manipur wheat cells for 2022
+#: (27 rows) that the full build drops (found by a fresh-clone run, 2026-12-17).
 PIPELINE_OUTPUTS = [
-    ("out/02_crop_stats_merged.csv",   "intermediates/02_crop_stats_merged.csv",   True,  "Year"),
-    ("out/04_crop_stats_with_ids.csv", "intermediates/04_crop_stats_with_ids.csv", True,  "Year"),
+    ("out/02_crop_stats_merged.csv",   "intermediates/02_crop_stats_merged.csv",   True,  "Source Year"),
+    ("out/04_crop_stats_with_ids.csv", "intermediates/04_crop_stats_with_ids.csv", True,  "Source Year"),
     # The relationship-table products the manuscript's Data Records table lists:
     # the per-year administrative snapshots and the name-to-id crosswalk with
     # the match rule that resolved each name.
@@ -120,6 +125,9 @@ with the stabilized files in products/.
 def copy_year_filtered(src: Path, dst: Path, year_column: str, last_year: int, dry: bool) -> int:
     """Copy a CSV keeping only rows with ``year_column <= last_year``.
 
+    For ``Source Year`` (an agricultural year such as "2022-23") the year compared is
+    the one the agricultural year starts in.
+
     Returns the size written (0 on a dry run). Reads in chunks: two of these
     files are over 100 MB.
     """
@@ -131,7 +139,10 @@ def copy_year_filtered(src: Path, dst: Path, year_column: str, last_year: int, d
     first = True
     kept = dropped = 0
     for chunk in pd.read_csv(src, chunksize=200_000, low_memory=False, dtype=str):
-        years = pd.to_numeric(chunk[year_column], errors="coerce")
+        values = chunk[year_column]
+        if year_column == "Source Year":
+            values = values.str[:4]
+        years = pd.to_numeric(values, errors="coerce")
         keep = years <= last_year
         kept += int(keep.sum()); dropped += int((~keep).sum())
         chunk[keep].to_csv(dst, index=False, mode="w" if first else "a", header=first)
@@ -292,7 +303,9 @@ def main() -> int:
             continue
         if year_column:
             total += copy_year_filtered(src, out / rel_dst, year_column, RELEASE_END, args.dry_run)
-            print(f"  copied  {rel_dst}  (from this pipeline's out/, years <= {RELEASE_END})")
+            limit = (f"agricultural years up to {RELEASE_END}-{(RELEASE_END + 1) % 100:02d}"
+                     if year_column == "Source Year" else f"harvest years up to {RELEASE_END}")
+            print(f"  copied  {rel_dst}  (from this pipeline's out/, {limit})")
         else:
             total += copy_one(src, out / rel_dst, args.dry_run)
             print(f"  copied  {rel_dst}  (from this pipeline's out/)")
