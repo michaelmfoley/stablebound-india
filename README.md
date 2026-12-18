@@ -69,7 +69,8 @@ their maps from a bare clone with **no environment variable and no download**.
 raw/                     12 .xls crop families + the DES 2021-24 workbook
 products/                the published outputs: the stabilized statistics in tidy
                          (crop_stats_stabilized.csv) and wide form, one stable
-                         boundary per base year 1998-2022, the remap, the
+                         boundary per base year 1998-2022 (in stable_boundaries/,
+                         stable_<year>.geojson), the remap, the
                          completeness report, the name history, and the modern
                          shapefile
 intermediates/           lineage, baseline, name changes, crop crosswalk,

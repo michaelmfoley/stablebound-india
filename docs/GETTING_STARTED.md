@@ -38,11 +38,13 @@ REPO = next((p for p in (Path.cwd(), *Path.cwd().parents)
 
 if REPO is not None:                       # a clone, after `make all`
     PRODUCTS = REPO / "out" / "06_stabilized"
+    BOUNDARIES = PRODUCTS                  # stable_<year>.geojson
     SNAPSHOTS = REPO / "out" / "03_admin_snapshots.csv"
     DISTRICT_STATS = REPO / "out" / "04_crop_stats_with_ids.csv"
 else:                                      # the deposit alone
     DEPOSIT = Path("/path/to/deposit")     # <- edit this
     PRODUCTS = DEPOSIT / "products"
+    BOUNDARIES = PRODUCTS / "stable_boundaries"
     SNAPSHOTS = DEPOSIT / "intermediates" / "03_admin_snapshots.csv"
     DISTRICT_STATS = DEPOSIT / "intermediates" / "04_crop_stats_with_ids.csv"
 
@@ -136,7 +138,7 @@ latest = (snap.sort_values("YEAR")                  # each district's most recen
               .drop_duplicates("ADM2_ID", keep="last")
               .set_index("ADM2_ID"))
 
-with open(PRODUCTS / "stable_1998.geojson") as fh:
+with open(BOUNDARIES / "stable_1998.geojson") as fh:
     groups = pd.DataFrame([f["properties"] for f in json.load(fh)["features"]])
 groups = groups[groups["stable_id"].str.startswith("IN.")]   # drop the one unmatched polygon
 members = groups.set_index("stable_id")["source_ids"].str.split(",")
@@ -178,7 +180,7 @@ from _paths import ensure_proj; ensure_proj()
 
 import geopandas as gpd
 
-gdf = gpd.read_file(PRODUCTS / "stable_1998.geojson")
+gdf = gpd.read_file(BOUNDARIES / "stable_1998.geojson")
 gdf = gdf.merge(by_group.rename("production_mt"), left_on="stable_id",
                 right_index=True, how="left")
 

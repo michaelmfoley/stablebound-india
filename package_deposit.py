@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -163,6 +164,18 @@ PIPELINE_OUTPUT_TREES = [
 #: released long and wide files: shipping it too gave users the same numbers three times,
 #: with the coverage columns the release consolidates (decision 2026-12-16, Michael).
 TREE_EXCLUDE = {"crop_stats_long_release_window.csv", "stats_aggregated.csv"}
+#: The stable boundaries, one file per base year 1998-2022, go to their own folder,
+#: products/stable_boundaries/, so the statistics and the other product files are not
+#: lost among 25 geometry files. Matched by name: stable_<four-digit year>.geojson.
+TREE_SUBFOLDERS = [(re.compile(r"^stable_\d{4}\.geojson$"), "stable_boundaries")]
+
+
+def tree_destination(rel: Path) -> Path:
+    """Where a file at `rel` inside a shipped tree goes, relative to the tree's destination."""
+    for pattern, folder in TREE_SUBFOLDERS:
+        if pattern.match(rel.name):
+            return Path(folder) / rel
+    return rel
 
 #: Directories copied wholesale.
 #: 2026-12-17: emptied. Its one entry shipped analysis/adaptive/ (the frozen 1997-2022
@@ -312,7 +325,8 @@ def main() -> int:
         n = 0
         for f in sorted(src.rglob("*")):
             if f.is_file() and not f.name.startswith(".") and f.name not in TREE_EXCLUDE:
-                total += copy_one(f, out / rel_dst / f.relative_to(src), args.dry_run)
+                total += copy_one(f, out / rel_dst / tree_destination(f.relative_to(src)),
+                                  args.dry_run)
                 n += 1
         print(f"  copied  {rel_dst}/  ({n} files, the published products)")
 
