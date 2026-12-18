@@ -591,7 +591,7 @@ Each of these has caught someone. Details and numbers are in `RUNNING.md` sectio
 - **Comparing rice production with FAOSTAT.** This file is milled rice; FAOSTAT reports
   paddy. Area agrees, production sits about a third lower.
 - **Looking for chickpea (Gram).** It is not in the release: the historical source does not
-  carry it, and the two workbook years were left out (README, "Changes to the data").
+  carry it, and the two workbook years were left out (`REFERENCE.md`, "Changes to the data").
 - **Reading a grey polygon as zero.** Missing is not zero. Delhi, Jharkhand and Jammu
   and Kashmir all have multi-year gaps.
 - **Running `jupytext --sync`.** It can overwrite a source file with a stale notebook.

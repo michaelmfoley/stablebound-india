@@ -3,7 +3,7 @@
 WHY
 ---
 A line drawn with a bare ``ax.plot(x, y, color='#1f77b4', lw=1.2)`` can only be
-hidden or restyled by editing the plotting code. The convention (README,
+hidden or restyled by editing the plotting code. The convention (docs/REFERENCE.md,
 "Turning lines on and off") is that each notebook declares its drawn series once,
 in its parameters cell, and every data-drawing call goes through
 ``LINES[key].plot / .fill / .bar / .vline ...``. This test keeps the convention

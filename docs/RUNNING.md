@@ -267,7 +267,7 @@ year.
 
 **Gram (chickpea) and "Other Pulses" are not in the release.** The twelve historical DES crop
 families include neither; both arrive only with the 2021-24 workbook, so they could cover at
-most 2021–2022, and stage 02b leaves both out (README, "Changes to the data"). India's largest
+most 2021–2022, and stage 02b leaves both out (`REFERENCE.md`, "Changes to the data"). India's largest
 pulse is therefore absent from the whole record. The workbook's Tur, Moong and Lentil are
 merged into the historical Arhar/Tur, Moong (Green Gram) and Masoor series by CPCv2 code and
 have no such gap.
@@ -300,7 +300,7 @@ from. Filter on it (`notes` containing `suspected_defect:`) if you want those ce
 paper's national comparison does. The list is closed and short by design
 (`pipeline/suspected_defects.csv`, one row per defect with its evidence): it names the defects
 large enough to show in a national series, and is not a quality audit of the record. The
-double counts and the coconut factor corrected on 2026-12-15 are listed in the README
+double counts and the coconut factor corrected on 2026-12-15 are listed in `REFERENCE.md`
 ("Changes to the data since the first release").
 
 **The record starts at 1998, not 1997.** The source's 1997 has no Rabi or Summer rows
@@ -338,7 +338,7 @@ Area agrees closely.
 identifier rather than a stable group, because the district reported outside the years the
 lineage says it existed. Until 2026-12-15 the release had 424 (142 area, 141 production, 141
 yield, from 7 retired district ids in 1998-1999); they came from a matching error, now fixed,
-and their values are now in the stable groups that contain those districts (README, "Changes
+and their values are now in the stable groups that contain those districts (`REFERENCE.md`, "Changes
 to the data"). Since 2026-12-16 the release has no `late_reporting` column, and stage 06
 refuses to build if any row would come out late.
 
@@ -486,7 +486,9 @@ your own script, import `ensure_proj` from `pipeline/_paths.py` and call it firs
 - `GETTING_STARTED.md` — the companion to this guide: runnable cells that load the
   product and build the usual plots and series, with the joins (state, district names,
   crop code) that the files do not carry themselves.
-- `README.md` — shorter overview, and what ships where.
+- `README.md` — the short overview.
+- `REFERENCE.md` — what ships where, which script makes each paper figure, the full list of
+  known issues, and every change to the data since the first release.
 - The module docstring at the top of each `pipeline/` stage — what it reads, what it
   writes, and every place it departs from the source or from an earlier version.
 - `UPAG_PORTAL_COMPARISON.md` — how the Ministry's new portal compares with the tables
