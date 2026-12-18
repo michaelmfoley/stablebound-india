@@ -34,9 +34,8 @@ its `repair_log.json`):
 733 of the 785 districts keep their exact geometry. `tools/shapefile_vintage.py` dates
 the result against the lineage.
 
-**Terms.** Redistributed with Geolocet's permission (cleared August 2026). The licence
-under which this derived file may be reused is stated in the Zenodo record for the dataset;
-attribution to Geolocet is required in any onward use.
-
-<!-- TODO(author): confirm the exact attribution sentence and licence name Geolocet asked
-     for, here, in README.md §Data, and in the paper's availability statement. -->
+**Terms.** Geolocet's district boundaries are published here, edited as described above,
+with Geolocet's written permission (August 2026), which covers this file and the stable
+boundary sets derived from it. We gratefully acknowledge Geolocet (https://geolocet.com) as
+the source of the district boundaries. The northern outline and the gap fills contain data
+from geoBoundaries IND ADM2 (Runfola et al., 2020, https://www.geoboundaries.org; ODbL 1.0).

@@ -606,7 +606,7 @@ groups are parameters; the counts go to its `numbers.json`.
   Statistics, [https://www.upag.gov.in/](https://www.upag.gov.in/).
 - **District boundaries.** `data/India_modern_with_ids.geojson` is derived from
   Geolocet's India district boundaries ([https://geolocet.com](https://geolocet.com), 2024 vintage) and
-  redistributed with Geolocet's permission. India's northern outline (Aksai Chin and the
+  published with Geolocet's written permission, which we gratefully acknowledge. India's northern outline (Aksai Chin and the
   Pakistan-administered areas) is from geoBoundaries IND ADM2, 2021
   ([https://www.geoboundaries.org](https://www.geoboundaries.org); Pathways Data Pvt. Ltd. and
   lgdirectory.gov.in; ODbL 1.0). See `data/README.md` for the derivation and terms.
@@ -622,5 +622,6 @@ and the dataset DOI above. `CITATION.cff` carries both in machine-readable form.
 ## License
 
 The code in this repository is released under the MIT License (see `LICENSE`). The data
-products carry their own terms, stated in the Zenodo record; the district boundary file
-carries Geolocet's terms, stated in `data/README.md`.
+products carry their own terms, stated in the Zenodo record. Every boundary file, the district
+file and the stable boundary sets alike, derives from Geolocet's district boundaries
+(https://geolocet.com) and is published with Geolocet's permission; see `data/README.md`.
