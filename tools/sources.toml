@@ -68,7 +68,7 @@ sha256 = "79dc53d72fa198bf81374a209d8c8742d92b8bbd0267775b1ca766f1b1e6401c"
 # with no district id) add beyond Geolocet's outline, and uses its district
 # lines to decide which district fills each gap. geoBoundaries IND ADM2,
 # representative of 2021 (Pathways Data Pvt. Ltd. + lgdirectory.gov.in);
-# licence ODbL 1.0, credited in the README.
+# credited in the README.
 description = "geoBoundaries IND ADM2 (2021): India's northern outline and gap assignment"
 path = "data/boundary_sources/geoBoundaries_IND_ADM2_2021/geoBoundaries-IND-ADM2.geojson"
 sha256 = "51f3b546ddb63a478f83b21974e2ebe633f3584d0d4ccee82aef60b7e8c03a72"

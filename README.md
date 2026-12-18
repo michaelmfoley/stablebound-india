@@ -609,7 +609,7 @@ groups are parameters; the counts go to its `numbers.json`.
   published with Geolocet's written permission, which we gratefully acknowledge. India's northern outline (Aksai Chin and the
   Pakistan-administered areas) is from geoBoundaries IND ADM2, 2021
   ([https://www.geoboundaries.org](https://www.geoboundaries.org); Pathways Data Pvt. Ltd. and
-  lgdirectory.gov.in; ODbL 1.0). See `data/README.md` for the derivation and terms.
+  lgdirectory.gov.in). See `data/README.md` for the derivation and terms.
 - **Reference series.** ICRISAT district-level apportioned data and FAOSTAT national
   series, as cited in the manuscript; both ship in the deposit's `intermediates/`.
 - **The dataset.** https://doi.org/10.5281/zenodo.21653283

@@ -11,7 +11,7 @@ column; it does not. The state is used during matching and not kept.)
 **Source.** Geolocet India district boundaries, <https://geolocet.com>, 2024 vintage. The
 northern outline (Aksai Chin, and the Pakistan-administered areas) comes from geoBoundaries
 IND ADM2, representative of 2021, <https://www.geoboundaries.org> (sources: Pathways Data
-Pvt. Ltd. and lgdirectory.gov.in; licence ODbL 1.0).
+Pvt. Ltd. and lgdirectory.gov.in).
 
 **Derivation.** `tools/prepare_geolocet.py` and `tools/prepare_shapefile.py` in this
 repository: the raw Geolocet file is joined to the official 2021 state boundaries to add a
@@ -38,4 +38,4 @@ the result against the lineage.
 with Geolocet's written permission (August 2026), which covers this file and the stable
 boundary sets derived from it. We gratefully acknowledge Geolocet (https://geolocet.com) as
 the source of the district boundaries. The northern outline and the gap fills contain data
-from geoBoundaries IND ADM2 (Runfola et al., 2020, https://www.geoboundaries.org; ODbL 1.0).
+from geoBoundaries IND ADM2 (Runfola et al., 2020, https://www.geoboundaries.org).

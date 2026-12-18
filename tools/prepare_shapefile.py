@@ -80,8 +80,8 @@ DEFAULT_OUT_DIR = Path(__file__).resolve().parent / "_prepared"
 # and Amreli, and (4) a national outline that leaves out the northern areas
 # India claims, which is not acceptable in India. Michael decided on 2026-12-17
 # to keep Geolocet's districts and coastline and take only the northern areas
-# from geoBoundaries IND ADM2 (2021; Pathways Data + LGD; ODbL 1.0, credited in
-# the README). Before/after maps of every change were inspected by Michael the
+# from geoBoundaries IND ADM2 (2021; Pathways Data + LGD; credited in the
+# README). Before/after maps of every change were inspected by Michael the
 # same day. Districts the repair does not touch keep their exact geometry.
 GEOBOUNDARIES_PATH = resolve(
     "data/boundary_sources/geoBoundaries_IND_ADM2_2021/geoBoundaries-IND-ADM2.geojson")
