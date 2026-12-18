@@ -44,10 +44,10 @@ Three things: the code, the data, and the software environment.
 
 **The code** is this repository.
 
-**The data** is the Zenodo deposit, about 1.1 GB. It contains the raw Ministry tables, the
+**The data** is the Zenodo deposit, about 0.9 GB. It contains the raw Ministry tables, the
 derived intermediate files, the reference datasets used for cross-checking, and the
 published products themselves. If you only want to run the pipeline and not rebuild from
-raw, a version without the raw tables is about 720 MB. One file also lives in the
+raw, a version without the raw tables is about 580 MB. One file also lives in the
 repository rather than the deposit: the district boundary file
 (`data/India_modern_with_ids.geojson`, 6.9 MB), so that map figures work from a clone alone.
 
@@ -169,7 +169,9 @@ Other outputs worth knowing about:
 - `out/analysis/paper_macros/stats.tex` — the numbers quoted in the paper, generated from the data
   (`make paper`).
 - `out/viewer/stable_boundary_viewer.html` — a self-contained interactive map, built by
-  `make viewer`. The same file is hosted at <https://michaelmfoley.github.io/stablebound-india/>.
+  `make viewer`, with a slider for the base year (1998–2022) as well as the harvest year. The
+  first build runs stage 06 once per base year (about 20 minutes); later builds reuse those
+  runs. The same file is hosted at <https://michaelmfoley.github.io/stablebound-india/>.
 
 ---
 

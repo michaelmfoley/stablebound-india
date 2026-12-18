@@ -273,16 +273,16 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         # different crops, so it counts once per CPCv2 code it carries (was distinct Source crop, 50).
         # max(..., 0): since 2026-12-15 Other Pulses is excluded, and "- 1" alone undercounted by one.
         ("Ncrops", int(stats["Source crop"].nunique())
-         + max(int(stats.loc[stats["Source crop"] == "Other Pulses", "Crop"].nunique()) - 1, 0), "51",
+         + max(int(stats.loc[stats["Source crop"] == "Other Pulses", "Crop"].nunique()) - 1, 0), "48",
          "distinct Source crop - other kharif pulses and other rabi pulses are distinct"),
-        ("NcropCodes", int(stats["Crop"].nunique()), "51",
+        ("NcropCodes", int(stats["Crop"].nunique()), "48",
          "distinct CPCv2 codes (Other Pulses carries one per season)"),
-        # Three different quantities, two of which are needed by the manuscript needs the first two. The
+        # Three different quantities; the manuscript uses the first two. The
         # release is trimmed to RELEASE_START-RELEASE_END; the analysis window is
         # what the figures and validation numbers are computed over; stage 05's
         # long form is internal and carries every published year.
         ("NstatRecords", len(released), "-",
-         f"long-form area+production rows in the RELEASED dataset, "
+         f"district-level area+production records as reported, before aggregation to stable groups, "
          f"{RELEASE_START}-{RELEASE_END}"),
         ("NstatRecordsAnalysis", len(long_form_in_window), "-",
          f"long-form rows in the ANALYSIS window, {label()}"),
@@ -370,11 +370,11 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     if misattrib:
         quantities += [
             section(S_MATCH),
-            ("MisattributedArea", misattrib["pct_headline"], "28.55%",
+            ("MisattributedArea", misattrib["pct_headline"], "24.47%",
              f"stage 08: (misattributed + unmatchable) share of land area at {BASE_YEAR}"),
-            ("MisattributedOnly", misattrib["pct_misattributed"], "24.72%",
+            ("MisattributedOnly", misattrib["pct_misattributed"], "21.43%",
              f"stage 08: misattributed share of land area at {BASE_YEAR}"),
-            ("UnmatchedArea", misattrib["pct_unmatched"], "3.82%",
+            ("UnmatchedArea", misattrib["pct_unmatched"], "3.03%",
              f"stage 08: unmatchable share of land area at {BASE_YEAR}"),
         ]
 
@@ -401,7 +401,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     if split_map:
         quantities += [
             section(S_MATCH),
-            ("NsplitKeepingParentName", split_map["kept_parent_name"], "206",
+            ("NsplitKeepingParentName", split_map["kept_parent_name"], "175",
              "split_overview_map: modern districts that kept a parent name through a split, "
              f"{split_map['window'][0]}-{split_map['window'][1]}"),
             ("NsplitKeepingParentNameSerial", split_map["kept_parent_name_serial"], "-",
@@ -677,60 +677,9 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             incomplete = ~sub["complete"].astype(str).str.lower().eq("true")
             quantities.append((f"ShareValueIncomplete{stem}", round(100 * float(sub.loc[incomplete, "value"].sum() / sub["value"].sum()), 2), "-",
                                f"06b: share of {indicator} value in rows that fail the complete filter, {ANALYSIS_START}-{ANALYSIS_END} (%)"))
+        # (Until 2026-12-18 the parent-and-child overlap measures, OverlapRows ... OverlapCleanSharePct and
+        # NterritorialEventsRelease, were computed here; the paragraph that used them was deleted 2026-12-17.)
 
-        # Parent and child both reporting in an event's year: the
-        # rows, the events, and the smaller side of each such cell as a share of the national
-        # total, which bounds what could be double counted.
-        edges = territorial_rows[territorial_rows.PARENT_ID.astype(str).str.startswith("IN.ADM2")]
-        events = []
-        for year, g in edges.groupby("EVENT_YEAR"):
-            parent = {}
-
-            def _find2(x):
-                while parent.setdefault(x, x) != x:
-                    parent[x] = parent[parent[x]]
-                    x = parent[x]
-                return x
-
-            for p, c in zip(g.PARENT_ID, g.CHILD_ID):
-                parent[_find2(p)] = _find2(c)
-            comps = {}
-            for x in list(parent):
-                comps.setdefault(_find2(x), set()).add(x)
-            for members in comps.values():
-                sub = g[g.PARENT_ID.isin(members) | g.CHILD_ID.isin(members)]
-                events.append((int(year), frozenset(sub.PARENT_ID), frozenset(sub.CHILD_ID)))
-        remap = json.loads((out / "06_stabilized" / "remap.json").read_text())
-        ap = tidy[tidy["indicator"].isin(["area", "production"])].copy()
-        ap["reporters"] = ap["constituent_ids"].fillna("").str.split(",").map(lambda xs: frozenset(x for x in xs if x))
-        by_key = {k: v for k, v in ap.groupby(["stable_id", "year"])}
-        unit_values = long_form.set_index(["unit_id", "year", "season", "variable"])["value"]
-        overlap_rows, overlap_events, bound = 0, set(), {"area": 0.0, "production": 0.0}
-        overlap_relevant = 0   # rows where the parent or a child reports: the denominator of OverlapCleanSharePct
-        for year, parents, children in events:
-            for sid in {remap.get(u) for u in parents | children} - {None}:
-                cell = by_key.get((sid, year))
-                if cell is None:
-                    continue
-                for _, r in cell.iterrows():
-                    hit_p, hit_c = r["reporters"] & parents, r["reporters"] & children
-                    if hit_p or hit_c:
-                        overlap_relevant += 1
-                    if hit_p and hit_c:
-                        overlap_rows += 1
-                        overlap_events.add((year, parents))
-                        var = f"{r['variable'].rsplit('_', 2)[0]}_{'area_ha' if r['indicator'] == 'area' else 'production_mt'}"
-                        side_p = sum(unit_values.get((u, r["year"], r["season"], var), 0.0) for u in hit_p)
-                        side_c = sum(unit_values.get((u, r["year"], r["season"], var), 0.0) for u in hit_c)
-                        bound[r["indicator"]] += min(side_p, side_c)
-        totals = ap.groupby("indicator")["value"].sum()
-        quantities += [
-            ("OverlapRows", overlap_rows, "-", "06b + lineage: area/production rows where a parent and its child both report in the event year"),
-            ("OverlapEvents", len(overlap_events), "-", "06b + lineage: territorial events with at least one such row"),
-            ("OverlapBoundArea", round(100 * bound["area"] / float(totals["area"]), 2), "-",
-             f"06b + lineage: the smaller side of those cells as a share of total planted area {RELEASE_START}-{RELEASE_END} (%), the most that could be double counted"),
-            ("OverlapBoundProd", round(100 * bound["production"] / float(totals["production"]), 2), "-", "06b + lineage: same, production"),
-        ]
 
     # (Until 2026-12-16 a block here wrote NstableLowCoverage and ShareAreaLowCoverage from fig06's
     # outputs; the paper used neither, and fig06 is archived with the ICRISAT extension.)
@@ -1021,10 +970,10 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     # --- headline tables as macros (begin, 2026-12-17) --- why: every cell of the ICRISAT and FAOSTAT
     # headline tables (tab:icrisat_headline, tab:faostat_headline) was typed by hand and went stale with
     # the 2026-12-15/16 data fixes. The third field is the number typed in the paper on 2026-12-17, so
-    # this run reports each cell against it. "Table" macros are whole percents rounded once, from the
+    # this run reports each cell against it (updated 2026-12-18 to the macros the paper now prints). "Table" macros are whole percents rounded once, from the
     # unrounded values, for the cells the table prints without decimals.
     if icr_path.exists():
-        typed = {"Area": ((81, 83), (89, 92), (0.98,)), "Production": ((78, 81), (88, 91), (0.98,)),
+        typed = {"Area": ((81, 83), (89, 92), (0.98,)), "Production": ((79, 81), (88, 91), (0.98,)),
                  "Yield": ((81, 84), (93, 95), (1.00,))}
         head = []
         for N, v in (("Area", "area"), ("Production", "production"), ("Yield", "yield")):
@@ -1048,10 +997,10 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         HB, HU, H0 = ncj["faostat_headline_by_variable"], ncj["faostat_headline_unrounded"], ncj["faostat_headline"]
         quantities.append(section(S_NAT))
         fao = [("FaoHeadNcrops", int(H0["n_crops_compared"]), "31", "crops compared with FAOSTAT (caption)"),
-               ("FaoHeadComparedShare", f"{HU['compared_area_share_pct']:.1f}", "91.4%", "% of planted area those crops hold (caption)"),
+               ("FaoHeadComparedShare", f"{HU['compared_area_share_pct']:.1f}", "91.5%", "% of planted area those crops hold (caption)"),
                ("FaoHeadAgreePct", int(ncj["agree_pct"]), "5", "a crop agrees when its median yearly offset is within this (%)"),
                ("FaoHeadR", f"{H0['headline_r']:.1f}", "0.8", "the year-to-year r the last row counts from")]
-        typed_fao = {"Area": (16, 82, 0.4, 33), "Production": (17, 79, 0.9, 67), "Yield": (21, 83, 0.9, 77)}
+        typed_fao = {"Area": (16, 82, 0.4, 33), "Production": (17, 79, 0.8, 74), "Yield": (21, 83, 0.9, 77)}
         for N, v in (("Area", "area"), ("Production", "production"), ("Yield", "yield")):
             b, u = HB[v], HU["by_variable"][v]
             n_agree, share, offset, r_share = typed_fao[N]
@@ -1146,7 +1095,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             ("BaseYearRangeLast", last_base, "2022", "06_stabilized: last base year with a released stable boundary set"),
             ("NstableGroupsBase", _matched_groups(base_files[BASE_YEAR]), "-",
              f"06_stabilized: stable groups in stable_{BASE_YEAR}.geojson (matched polygons; the unmatched sentinel left out)"),
-            ("NstableGroupsLastBase", _matched_groups(base_files[last_base]), "731",
+            ("NstableGroupsLastBase", _matched_groups(base_files[last_base]), "732",
              f"06_stabilized: stable groups in stable_{last_base}.geojson (matched polygons)"),
         ]
         # 2026-12-18: the Records section quotes the 2005 base year as a midpoint ("reaching ... groups
@@ -1154,19 +1103,6 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         if 2005 in base_files:
             quantities.append(("NstableGroupsTwoThousandFive", _matched_groups(base_files[2005]), "580",
                                "06_stabilized: stable groups in stable_2005.geojson (matched polygons)"))
-    if tidy_path.exists():
-        # Three denominators for the overlap, because they say different things: the typed "near 99%"
-        # matched only the first (all rows of the product), which most rows reach by being nowhere near
-        # an event; the other two measure the hand-over at the events themselves.
-        quantities += [
-            ("OverlapRowsSharePct", round(100 * overlap_rows / len(ap), 2), "-",
-             "06b + lineage: OverlapRows as a share of all area/production rows of the product (%)"),
-            ("OverlapCleanSharePct", round(100 * (1 - overlap_rows / overlap_relevant), 1), "-",
-             "06b + lineage: of area/production rows in an event year where the parent or a child reports, "
-             "the share where they do not both report (%)"),
-            ("NterritorialEventsRelease", sum(1 for year, _, _ in events if RELEASE_START <= year <= RELEASE_END), "-",
-             f"lineage: district territorial events dated {RELEASE_START}-{RELEASE_END} (the denominator of OverlapEvents)"),
-        ]
 
     # Case study: the shifts the text quotes, from case_study_amritsar's numbers JSON.
     shifts = amritsar.get("shifts", {}) if amritsar else {}

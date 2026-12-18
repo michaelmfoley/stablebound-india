@@ -17,8 +17,9 @@ conda env create -f environment.yml
 conda activate stablebound-india
 
 make data-root DATA=/path/to/deposit                # once per clone: where the Zenodo download is
-make all                                            # harmonised statistics + figures
-make viewer                                         # the interactive explorer
+make all                                            # harmonised statistics from the deposit (about a minute)
+make paper                                          # every paper number, table and figure, from raw (about 50 min)
+make viewer                                         # the interactive explorer, every base year 1998-2022
 ```
 
 The interactive explorer is also hosted at
@@ -40,8 +41,7 @@ by season, one district's history, yield).
 
 Nothing needs a Google Drive mount or a checkout of any other repository.
 
-`environment.yml` installs `stablebound` from a tagged git URL (`v0.2.1`). A
-built wheel and sdist of the same release are also in the Zenodo deposit.
+`environment.yml` installs `stablebound` from a tagged git URL (`v0.2.1`).
 
 If an input is missing, the error names the logical input, the data root it looked under,
 and the environment variable to set — not the line that crashed.
@@ -53,7 +53,7 @@ Three pieces, deliberately separated.
 |                           | size    | contents                                                                                              |
 | ------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
 | **this repo**       | ~27 MB  | all code, plus the two data files a figure needs to draw a map                                        |
-| **Zenodo deposit**  | ~1.1 GB | the raw Ministry tables, the derived intermediates and the published products                         |
+| **Zenodo deposit**  | ~0.9 GB | the raw Ministry tables, the derived intermediates and the published products                         |
 | **`stablebound`** | —      | the boundary package, a separate dependency                                                           |
 
 **In the repo**, because they are small and remove a download from the critical
@@ -96,7 +96,7 @@ regenerate — about 213 MB of deliberate redundancy. That is a choice, not an
 oversight: it lets `make all` finish in about a minute instead of rebuilding from
 raw for ten. `make all-from-raw` verifies the redundant half actually reproduces,
 and it does, byte for byte. Build a smaller deposit with
-`python package_deposit.py --out DIR --skip-raw` (~720 MB), which supports
+`python package_deposit.py --out DIR --skip-raw` (~580 MB), which supports
 `make all` but not `make all-from-raw`.
 
 **What needs the deposit:** the pipeline itself, and the figures and analyses that
@@ -155,8 +155,8 @@ which one is in effect.
 To build a deposit from a working tree, and to check one you have downloaded:
 
 ```bash
-python package_deposit.py --out ~/deposit          # ~1.1 GB with the raw tables
-python package_deposit.py --out ~/deposit --skip-raw   # ~720 MB, no `make all-from-raw`
+python package_deposit.py --out ~/deposit          # ~0.9 GB with the raw tables
+python package_deposit.py --out ~/deposit --skip-raw   # ~580 MB, no `make all-from-raw`
 python package_deposit.py --out ~/deposit --verify-only
 ```
 
@@ -210,7 +210,7 @@ its file name, and copy a table into `section_tex/` under its file name. Stage 0
 | Figs. `comparison_area`, `comparison_production` (appendix) | `analysis/national_comparison.py` | `analysis/national_comparison/national_comparison_area.png`, `..._production.png` | as for Table `faostat` |
 | Fig. `breakpoint_rate` (appendix) | `figures/adaptive_coarsening_rate.py` | `figures/adaptive_coarsening_rate/adaptive_coarsening_rate.png` | `out/analysis/adaptive_coarsening/breakpoint_counts.csv`, written by `analysis/adaptive_coarsening.py` (seeded; run by `make paper`). The frozen 1997 table `analysis/adaptive/breakpoint_counts_1997_2022.csv` is no longer read; its fate is decided with the adaptive-coarsening question |
 | Fig. `season_breakdown` (appendix) | `figures/data_coverage.py` | `figures/data_coverage/crop_seasons.png` | stage 05 statistics |
-| Fig. `stable_boundary_viewer` (appendix) | a screenshot of the viewer (`make viewer`), taken by hand | `viewer/stable_boundary_viewer.html` | stage 06 |
+| Fig. `stable_boundary_viewer` (appendix) | a screenshot of the viewer (`make viewer`), taken by hand: rice yield, all seasons, base year 1998, 2016 | `viewer/stable_boundary_viewer.html` | stage 06 for every base year |
 | Every `\Macro` in the text | `analysis/paper_macros.py` | `analysis/paper_macros/stats.tex` | the files in its `PAPER_INPUTS` list (`--strict` stops if one is missing) |
 
 Paper items are named by their LaTeX label (`\label{fig:...}`, `\label{tab:...}`). The
@@ -238,6 +238,16 @@ their reference files **exactly** — 0 key differences, 0 value differences on 
 lineage corrections described in the docstrings of stages 04 to 06, each traced to a
 named cause.
 
+**What a user of the deposit can expect.** `make all` rebuilds the released statistics from
+the deposit's intermediates. Checked on 2026-12-18 in a fresh clone with its own
+environment: both released statistics files match the authors' build except for 49 values
+that differ in the 16th significant digit (summation order; largest relative difference
+4.4e-16). The intermediates in the deposit stop at agricultural year 2022-23, so the
+partial-years file that `make all` writes lacks Kharif 2023 and harvest year 2024; the
+complete file is in the deposit's `supplementary/`, and `make all-from-raw` rebuilds it.
+`make all` is an alias of a target named `figures` for historical reasons: it builds the
+statistics, not the figures (`make paper` builds those).
+
 ## Choosing a base year
 
 A stable boundary belongs to a base year and is valid only forward from it. The published
@@ -258,18 +268,16 @@ the product used base year 1997 (474 groups with statistics); 1997 lacks Rabi an
 it is no longer a base year (see "Changes to the data"). The release ships one boundary file
 per base year from 1998 to 2022; earlier and later base years are not built.
 
-A later base year buys spatial resolution and pays in record length. Both steps must name
-the same year:
+A later base year buys spatial resolution and pays in record length. To build the
+statistics on another base year:
 
 ```bash
 python pipeline/06_harmonize.py --base-year 2010 --out-dir out/06_stabilized_2010
-python viewer/build_viewer.py  --base-year 2010 \
-       --agg-dir out/06_stabilized_2010 --out out/viewer/viewer_2010.html
 ```
 
-Passing it to only one is an error the tooling catches: the viewer refuses when the
-statistics were harmonised onto a different year, rather than silently omitting the units
-they do not share.
+The viewer needs no such step: `make viewer` runs stage 06 once for every base year from
+1998 to 2022 (about 50 s each, so about 20 minutes the first time; later runs reuse them)
+and builds one page with a base-year slider.
 
 The whole curve, one product per base year from 1998 to 2022, is drawn by
 `figures/base_year_tradeoff_plot.py` from the counts that `analysis/base_year_tradeoff.py`
@@ -331,7 +339,7 @@ was spread over eight columns; see "Changes to the data".)
 and did not report (`missing_unit_ids`), and whether that list is empty (`complete`). A
 missing district may simply not grow the crop; the source cannot tell the two apart. The
 wide file keeps one flag for its three measures, `complete_all` (every measure present was
-complete), and the yield's district list, `yield_constituent_ids`. In 809 of its 265,398 rows
+complete), and the yield's district list, `yield_constituent_ids`. In 667 of its 284,745 rows
 with a yield, area, production and yield do not all come from the same districts; the long
 file has the detail.
 
@@ -339,7 +347,7 @@ file has the detail.
 
 | code | in | meaning | rows | the cases are listed in |
 |---|---|---|---|---|
-| `suspected_defect:<name>` | long, wide, district file | the cell contains a source value suspected to be wrong (Known issues below); the value is published as reported | 1,854 long, 659 wide, 849 district | `pipeline/suspected_defects.csv`, one row per defect with its evidence |
+| `suspected_defect:<name>` | long, wide, district file | the cell contains a source value suspected to be wrong (Known issues below); the value is published as reported | 1,872 long, 668 wide, 849 district | `pipeline/suspected_defects.csv`, one row per defect with its evidence |
 | `shared_id` | district file | this row's `ADM2_ID` carries more than one source district name in this year: the source reported a new district before our list has it, so its rows are filed under the district it came from (Raipur, Baloda Bazar and Gariaband all under old Raipur in 2011). The stable statistics are unaffected, because every part lies in the same stable group; group the district file by `Admin 2`, not by `ADM2_ID`, around such years | 1,319 rows in 31 id-years | the district file itself (filter `notes`); `intermediates/04_matching/match_log.csv` gives each name's match |
 
 Two properties of the record are not marked row by row, because they cannot be told from a
@@ -530,8 +538,8 @@ Worth knowing before you plot anything:
   files seasonally in the neighbouring years; its values are right, their season is not);
   Rajgarh's 1999-00 Kharif soybean reads 3 ha (`mp_rajgarh_1999_kharif_soybean`); and four
   production figures added on 2026-12-15: Gujarat's 2021-22 cotton at about 1/100 of its usual
-  crop (`gj_2021_kharif_cotton_production`), Haryana's 2020-21 cotton in thousand tonnes filed
-  as tonnes (`hr_2020_kharif_cotton_production`), Madhya Pradesh's 2021-22 cotton at about six
+  crop (`gj_2021_kharif_cotton_production`), Haryana's 2020-21 cotton entered in thousands of
+  bales under a header of bales (`hr_2020_kharif_cotton_production`), Madhya Pradesh's 2021-22 cotton at about six
   times its usual lint yield (`mp_2021_kharif_cotton_production`), and Madhya Pradesh's 2022-23
   Kharif rice, where the state's paddy figure appears to be filed as rice
   (`mp_2022_kharif_rice_production`). All are reproduced as published; the `notes`
@@ -549,6 +557,11 @@ to our six. The one systematic disagreement that survives like-for-like comparis
 decade-long difference in moong (green gram) in the northwest. This release stays on the
 older tables; that report is the input to a version 2.0 migration decision, and
 `archive/pipeline/02c_merge_upag.py`, a first UPAG merge step, is where that work would start.
+
+Appending later UPAG years to this release would introduce a step that is not real. From
+agricultural year 2023-24 the district series equals the Ministry's state estimates, while
+several states keep their own higher figures (Rajasthan wheat: 12.02 Mt in the state's
+publication against 9.70 Mt); see the paper's appendix on the crop statistics.
 It and the Kharif-only product built with it for a collaborator in September 2026 are
 archived (`archive/README.md`).
 
