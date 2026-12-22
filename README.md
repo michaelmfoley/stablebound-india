@@ -4,7 +4,7 @@
 
 - **Download the data:** https://doi.org/10.5281/zenodo.21653283 (Zenodo)
 - **Explore it on a map:** https://michaelmfoley.github.io/stablebound-india/
-- **Read the paper:** Foley et al., *Earth System Science Data*, in review
+- **Read the paper:** Foley et al., *Earth System Science Data*, submitted
 - **The method as a Python package:** [stablebound](https://github.com/michaelmfoley/stablebound)
 
 ## Motivation
