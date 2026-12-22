@@ -16,7 +16,7 @@ StableBound-India does this for all of India. Using seasonal, district-level cro
 ## What you get
 
 - **Crop statistics:** area, production and yield of 48 crops in up to six seasons, for 518
-  stable units (on the 1998 stable boundary -- options exist for others), every year from 1998 to 2022. They come from the district tables of the Directorate of Economics and Statistics (DES), Ministry of Agriculture and Farmers' Welfare.
+  stable units (on the 1998 stable boundary -- options exist for stable boundaries back to other base years), every year from 1998 to 2022. They come from the district tables of the Directorate of Economics and Statistics (DES), Ministry of Agriculture and Farmers' Welfare.
 - **Maps of the stable units** (GeoJSON), one for each possible starting year from 1998 to
   2022. The 1998 stable boundary has 518 stable units. A later starting year gives smaller units and a shorter record.
 - **The administrative history:** every documented change to India's districts from 1991 to
@@ -51,7 +51,7 @@ StableBound-India does this for all of India. Using seasonal, district-level cro
    make data-root DATA=/path/to/stablebound-india-deposit   #  set once to where you unzipped the data deposit
 
    make all      # rebuilds the statistics from the deposit (about a minute)
-   make paper    # every number, table and figure in the paper (about 50 minutes - the largest component are the different breakpoint runs discussed in the paper)
+   make paper    # every number, table and figure in the paper (about 50 minutes - the largest component is the different breakpoint runs discussed in the paper)
    ```
 
 **New to using data like this?** [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) walks through
@@ -82,7 +82,7 @@ The full list, with numbers, is in [`docs/REFERENCE.md`](docs/REFERENCE.md#known
 ## Data notes
 
 The statistics come in two files. The long file, `crop_stats_stabilized.csv`, is the
-complete recordThe wide file, `crop_stats_stabilized_wide.csv`, puts area, production and yield on one row; it is easier to plot but leaves out some of that detail. Both start with a `base_year` column (1998) and join to `stable_1998.geojson` on `stable_id`.
+complete record. The wide file, `crop_stats_stabilized_wide.csv`, puts area, production and yield on one row; it is easier to plot but leaves out some of that detail. Both start with a `base_year` column (1998) and join to `stable_1998.geojson` on `stable_id`.
 
 The `notes` column is empty on almost every row. When it is not, it holds one or more of
 these codes separated by `;`:
