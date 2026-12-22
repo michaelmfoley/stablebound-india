@@ -66,15 +66,13 @@ row and what in the source is likely to surprise you.
   rice jumps from 29 to 41 million hectares between 2022 and 2023, a change of labels, not
   of planting. The incomplete years 1997, 2023 and 2024 are in the deposit's `supplementary/`
   folder, as reported and not stabilized. Updates to the new reporting system will be released 
-  in v2.
+  in a forthcoming version.
 - **A missing district is not the same as zero.** Each row says which districts its value
   came from and which did not report (`constituent_ids`, `missing_unit_ids`, `complete`).
-  The source cannot tell "grows none" from "did not report".
+  The source cannot tell "grows none of that crop" from "did not report that crop".
 - **Eight source values are suspected to be wrong.** They are published as reported and
-  flagged in the `notes` column, so one filter removes them. One example: Haryana's 2020-21
-  cotton was entered in thousands of bales under a header of bales.
-- **Some crops are not here.** Chickpea (gram) is in the Ministry's tables only from 2021, so
-  it is left out of the whole record.
+  flagged in the `notes` column, so filtering on flags in that column removes them. One example: Haryana's 2020-21 cotton was entered in thousands of bales under a header of bales.
+- **Some crops are not here.** Chickpea (gram) is in the Ministry's tables we use starting only in 2021, so it is left out of the whole record.
 - **The source has gaps.** Jharkhand reports nothing in 2000–2001, and Delhi has no district
   figures. A blank on a map is not necessarily a boundary problem.
 - **Seasonal resolution is preferred to annual resolution.** Where a district reports a crop both for the whole year and by season, the seasonal rows are kept and the whole-year row is dropped (405 rows; `make all` lists each in `out/05_model_inputs/dropped_whole_year.csv`).
@@ -127,8 +125,9 @@ Check out the [`docs/REFERENCE.md`](docs/REFERENCE.md) for more information on h
 ## Citation
 
 Please cite the paper (Foley, M. M., Eilerts, G., Anderson, W., Huybers, P., and Proctor, J.:
-StableBound: Stabilizing Administrative Statistics Across Changing Boundaries, with a District
-Crop Record and Administrative Lineage for India, *Earth System Science Data*, submitted) and
+StableBound-India: A District-Level Crop Production Dataset for
+India with Statistics Stabilized Across Changing Boundaries Using
+Administrative Lineage Records, *Earth System Science Data*, submitted) and
 the dataset (https://doi.org/10.5281/zenodo.21653283). [`CITATION.cff`](CITATION.cff) has
 both in machine-readable form.
 
