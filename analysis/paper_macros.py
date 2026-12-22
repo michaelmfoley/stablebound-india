@@ -206,9 +206,23 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     
     # How much of the record sits in merged stable polygons, which affects the breakpoint analysis.
     constituents = stabilized.groupby("stable_id")["n_constituents"].max()
-    n_merged_polygons = int((constituents > 1).sum())
-    merged_median_constituents = int(constituents[constituents > 1].median())
-    merged_mean_constituents = round(float(constituents[constituents > 1].mean()), 1)
+    # --- merged-group size from the boundaries (begin, 2026-12-22, Michael) --- why:
+    # n_constituents is the most districts that reported in any one row, so a group whose
+    # districts never reported side by side (DES kept reporting the parent, or the split
+    # came after the window) counted as one district: 123 merged groups where the base-year
+    # boundaries hold 139. The adaptive experiment counts present-day districts from the
+    # same file, so the two sides of the paper's comparison now count the same thing.
+    # Groups with statistics only, as before. SharePointsSingleDistrict keeps the old count.
+    _features = json.loads((out / "06_stabilized" / f"stable_{BASE_YEAR}.geojson").read_text())["features"]
+    districts = pd.Series({f["properties"]["stable_id"]: int(f["properties"]["n_modern"])
+                           for f in _features}).reindex(constituents.index)
+    if districts.isna().any():
+        raise SystemExit(f"stable groups with statistics missing from stable_{BASE_YEAR}.geojson: "
+                         f"{list(districts[districts.isna()].index)[:5]}")
+    n_merged_polygons = int((districts > 1).sum())
+    merged_median_constituents = int(districts[districts > 1].median())
+    merged_mean_constituents = round(float(districts[districts > 1].mean()), 1)
+    # --- merged-group size from the boundaries (end) ---
     area_rows = stabilized[stabilized["variable"].str.endswith("_area_ha")]
     share_points_single = int(round(100 * (area_rows["stable_id"].map(constituents) <= 1).mean()))
     stable_geojson = out / "06_stabilized" / f"stable_{BASE_YEAR}.geojson"
@@ -464,11 +478,11 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     quantities += [
         section(S_STABLE),
         ("NstablePolygonsMerged", n_merged_polygons, "-",
-         "stage 06: stable polygons with more than one constituent district"),
+         "stage 06: stable groups with statistics that unite two or more present-day districts (base-year boundaries)"),
         ("MergedMedianConstituents", merged_median_constituents, "-",
-         "stage 06: median constituents per merged stable polygon"),
+         "stage 06: median present-day districts per merged stable group"),
         ("MergedMeanConstituents", merged_mean_constituents, "-",
-         "stage 06: mean constituents per merged stable polygon (the like-for-like number against the adaptive meshes' mean)"),
+         "stage 06: mean present-day districts per merged stable group (like-for-like with AdaptiveGroupSize*)"),
         ("SharePointsSingleDistrict", share_points_single, "-",
          "stage 06: share of area data points (polygon-crop-years) in single-district stable polygons (%)"),
     ]
