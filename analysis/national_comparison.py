@@ -1083,7 +1083,7 @@ def ours_on_harvest_axis(crop, measure):
 
 
 def plot_overlay_grid(measure, name, ylabel, scale=1e6):
-    """One appendix grid: `measure` 'area' or 'prod'; values divided by `scale` (ha -> Mha, t -> Mt)."""
+    """One appendix grid: `measure` 'area' or 'prod'; values divided by `scale` (ha -> Mha, MT -> million MT)."""
     # --- one millet panel (2026-11-23, Michael) ---
     # The millets are drawn only as FAOSTAT pools them: no separate pearl or finger millet panels.
     # Ours sums pearl, finger and small millets; ICRISAT carries no small millets, so its line
@@ -1154,7 +1154,9 @@ def plot_overlay_grid(measure, name, ylabel, scale=1e6):
 
 
 plot_overlay_grid("area", "national_comparison_area", "Planted area (Mha)")
-plot_overlay_grid("prod", "national_comparison_production", "Production (Mt)")
+# "million MT", not "Mt" (2026-12-22, Michael): the data files and the paper write tonnes as MT,
+# so "Mt" read as a one-letter-case variant of the same unit, not as a million.
+plot_overlay_grid("prod", "national_comparison_production", "Production (million MT)")
 
 
 # --- The year tiles ----------------------------------------------------------------

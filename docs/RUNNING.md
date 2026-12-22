@@ -188,7 +188,7 @@ Each row of the stabilized product is one measurement:
 | `crop` | the Ministry's crop name, for example `Rice` or `Moong(Green Gram)` |
 | `crop_code` | its CPCv2 code |
 | `indicator` | `area`, `production` or `yield` |
-| `unit` | `ha`, `MT` or `MT/ha` |
+| `unit` | `ha` (hectare), `MT` (metric tonne) or `MT/ha` (metric tonne/hectare) |
 | `value` | the measurement in that unit |
 | `complete` | true when every district in the group reported |
 | `missing_unit_ids` | which districts did not report |
@@ -277,17 +277,15 @@ flagged.** Odisha's Summer rice area for 2012-13 is inflated roughly 32 times wh
 production is not, which puts national rice area about 19% above its neighbouring years.
 Maharashtra's 2010-11 Rabi table carries, under the crop name "Small millets", a row in
 every district equal to 95--99% of that district's total Rabi area and production (4.48 Mha
-and 4.75 Mt for the state against about 0.01 Mha and 10 kt in the years around): a total row
-filed as a crop, which multiplies national small-millets area by seven for that year.
-Madhya Pradesh's 2009-10 record — 16.23 million hectares across 38 crops — is filed under
+and 4.75 million MT for the state against about 0.01 Mha and 10,000 MT in the years around): a total row filed as a crop, which multiplies national small-millets area by seven for that year.
+Madhya Pradesh's 2009-10 record — 16.23 Mha across 38 crops — is filed under
 `Whole Year` instead of being split by season, so any season-filtered analysis loses that
 state for that year and a harvest-year series carries its 2010 Rabi harvests at 2009; the
 values are right, their season label is not. Rajgarh's 1999-00 Kharif soybean reads 3 ha and
-3 t against more than 200,000 ha in the years around. Four production figures were added on
-2026-12-15: Gujarat's 2021-22 cotton (12,560 t, about 1/100 of its usual crop), Haryana's
-2020-21 cotton (310 t against a state figure of 308 kt), Madhya Pradesh's 2021-22 cotton
-(lint yield 1.43 t/ha against 0.22-0.33) and Madhya Pradesh's 2022-23 Kharif rice (13.13 Mt,
-district yields a median 1.52 times the year before, as if paddy were filed as rice). All are
+3 MT against more than 200,000 ha in the years around. Four production figures were added on
+2026-12-15: Gujarat's 2021-22 cotton (12,560 MT, about 1/100 of its usual crop), Haryana's
+2020-21 cotton (310 MT against a state figure of 308,000 MT), Madhya Pradesh's 2021-22 cotton
+(lint yield 1.43 MT/ha against 0.22-0.33) and Madhya Pradesh's 2022-23 Kharif rice (13.13 million MT, district yields a median 1.52 times the year before, as if paddy were filed as rice). All are
 reproduced as published. The `notes` column names the cells they reach, as
 `suspected_defect:<code>`
 (`odisha_2013_summer_rice_area`, `mh_2011_rabi_small_millets_total_row`,

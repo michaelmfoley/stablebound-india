@@ -403,8 +403,8 @@ Worth knowing before you plot anything:
   Odisha's Summer rice area for 2012-13 is inflated about 32 times while its production is not
   (`odisha_2013_summer_rice_area`); Maharashtra's 2010-11 Rabi table carries, under the crop
   name "Small millets", a row in every district equal to 95--99% of that district's total
-  Rabi area and production (4.48 Mha and 4.75 Mt for the state against about 0.01 Mha and
-  10 kt in the years around): a total row filed as a crop
+  Rabi area and production (4.48 Mha and 4.75 million MT for the state against about 0.01 Mha and
+  10,000 MT in the years around): a total row filed as a crop
   (`mh_2011_rabi_small_millets_total_row`); Madhya Pradesh's 2009-10 record is filed
   under `Whole Year` rather than split across seasons, so a harvest-year series carries its
   2010 Rabi harvests at 2009 (`mp_2009_whole_year_filing`, flagged for the 18 crops the state
@@ -546,8 +546,8 @@ older tables; that report is the input to a version 2.0 migration decision, and
 
 Appending later UPAG years to this release would introduce a step that is not real. From
 agricultural year 2023-24 the district series equals the Ministry's state estimates, while
-several states keep their own higher figures (Rajasthan wheat: 12.02 Mt in the state's
-publication against 9.70 Mt); see the paper's appendix on the crop statistics.
+several states keep their own higher figures (Rajasthan wheat: 12.02 million MT in the state's
+publication against 9.70 million MT); see the paper's appendix on the crop statistics.
 It and the Kharif-only product built with it for a collaborator in September 2026 are
 archived (`archive/README.md`).
 
