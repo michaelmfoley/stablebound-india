@@ -376,15 +376,21 @@ for crop in CROPS:
 PAIRED_Q = [0.3, 0.7]                                            # EDIT: thresholds to report
 _base = counts[counts.q == 0].set_index(['crop', 'adaptive_id'])[['n_breakpoints', 'n_years']]
 _rate = lambda g: float(g.n_breakpoints.sum() / g.n_years.sum())
+# --- group size in present-day districts (begin, 2026-12-22, Michael) --- why: the paper
+# sets these sizes against the stable product's, which counts districts per stable group;
+# a merged polygon's members are base-year stable groups, each of which can hold several
+# districts. Counting members gave 2 and 2.9 at q = 0.3 where the polygons hold 4 and 5.7
+# districts. Before this change the mean also counted only members with data while the
+# median counted all of them; both now count every member's districts.
+_districts = dict(zip(_stable.stable_id, _stable.n_modern.astype(int)))
 paired, identical_pct, group_size, group_median = {}, {}, {}, {}
 print(f"{'crop':10s} {'q':>4s} {'singletons identical':>21s} {'merged groups':>14s} {'constituents@q0':>16s} {'change':>8s}")
 for q in PAIRED_Q:
-    n_groups_all = n_cons_all = 0
-    sizes_all = []                                               # every merged group's member count, all crops
+    sizes_all = []                                               # every merged group's district count, all crops
     for crop in CROPS:
         dq = counts[(counts.crop == crop) & (counts.q == q)]
         single, merged = dq[dq.n_members == 1], dq[dq.n_members > 1]
-        sizes_all.extend(int(n) for n in merged.n_members)
+        sizes_all.extend(sum(_districts[s] for s in key.split(',')) for key in merged.members_key)
         b = _base.loc[crop]
         same = (b.reindex(single.adaptive_id).n_breakpoints.values == single.n_breakpoints.values).mean()
         members = merged.members_key.str.split(',').explode()
@@ -395,12 +401,12 @@ for q in PAIRED_Q:
             'change_pct': round(100 * (r_group / r_cons - 1), 1),
             'n_groups': int(len(merged)), 'n_constituents': int(len(cons))}
         identical_pct.setdefault(crop, {})[str(q)] = round(100 * float(same), 1)
-        n_groups_all += len(merged); n_cons_all += len(cons)
         print(f"{crop:10s} {q:4.1f} {100 * same:20.0f}% {r_group:14.5f} {r_cons:16.5f} {100 * (r_group / r_cons - 1):+7.0f}%")
-    group_size[str(q)] = round(n_cons_all / n_groups_all, 1)
+    group_size[str(q)] = round(float(pd.Series(sizes_all).mean()), 1) if sizes_all else None
     # The median is the one to set against the stable product's median (group sizes
     # run from two to over a dozen, so the mean sits above most groups).
     group_median[str(q)] = float(pd.Series(sizes_all).median()) if sizes_all else None
+# --- group size in present-day districts (end) ---
 numbers['paired_same_territory'] = paired
 numbers['singleton_identical_pct'] = identical_pct
 numbers['merged_group_mean_constituents'] = group_size

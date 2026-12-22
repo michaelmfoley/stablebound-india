@@ -887,14 +887,14 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                            "-", "adaptive_coarsening_rate: least share of unmerged polygons whose count is identical to q=0 (%)"))
         for q, size in bp_rate["merged_group_mean_constituents"].items():
             quantities.append((f"AdaptiveGroupSizeQ{words[q]}", size, "-",
-                               f"adaptive_coarsening_rate: mean constituents per merged group, all crops, q={q}"))
+                               f"adaptive_coarsening_rate: mean present-day districts per merged polygon, all crops, q={q}"))
         # The like-for-like number for the text: the stable product reports a MEDIAN
         # (MergedMedianConstituents), so the adaptive meshes report one too.
         for q, size in bp_rate.get("merged_group_median_constituents", {}).items():
             if size is not None:
                 value = int(size) if float(size).is_integer() else round(float(size), 1)
                 quantities.append((f"AdaptiveGroupMedianQ{words[q]}", value, "-",
-                                   f"adaptive_coarsening_rate: median constituents per merged group, all crops, q={q}"))
+                                   f"adaptive_coarsening_rate: median present-day districts per merged polygon, all crops, q={q}"))
 
     # --- ICRISAT size marker on the adaptive figure (begin, 2026-12-17) --- why: the caption
     # states where the marker sits and the size it stands for; generated, never typed.
