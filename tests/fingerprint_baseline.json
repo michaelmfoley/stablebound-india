@@ -69,16 +69,16 @@
       "sha256": "a6735d75b71f26f8f1d8fc29878f3fc591e709aaf5edc9c26c1e3ad42d1a5c9e"
     },
     "analysis/breakpoint_attribution/numbers.json": {
-      "bytes": 740,
-      "sha256": "d717ad1cbdaaa8cc7d81265c7bf4d02d2ef98f64d95c48302f1f9033f8ceaf52"
+      "bytes": 730,
+      "sha256": "8ac6d95a3b79747e3cccb0e02e9c6c5d151c093140c786387bdb3cca3312a457"
     },
     "analysis/breakpoint_sensitivity/production/breakpoint_enrichment_numbers.json": {
-      "bytes": 2662,
-      "sha256": "0b319eb1b041a6d737e868f331d41c6c4d7ee36d450adfe885749c263253fbca"
+      "bytes": 2652,
+      "sha256": "8271bd1e8b8e8499ddfeba1c5b8aee14b099f6530d3707e85a309d69eb36d393"
     },
     "analysis/breakpoint_sensitivity/production/numbers.json": {
-      "bytes": 800,
-      "sha256": "e90c91998fb3267fb654cda643b7a529747414942b23652ecddd3af9fea87b61"
+      "bytes": 790,
+      "sha256": "39019a3736a2c929f98818da8466ea9c23b4a4da3817b41cb14c44a98589fc35"
     },
     "analysis/breakpoint_sensitivity/summary.json": {
       "bytes": 6554,
@@ -117,12 +117,12 @@
       "sha256": "d9e3867b9f444059812f81a502cfb9c468e7fe802b01794da84130ef8e3de6a1"
     },
     "figures/adaptive_coarsening_rate/numbers.json": {
-      "bytes": 3923,
-      "sha256": "682d4d94bc6d8aa067df21cd3bfb3519b093cce0a33dfad6a1af0643bee399ec"
+      "bytes": 3913,
+      "sha256": "4542986d133f925a5e3f20b4c2bcf87d5dca5927fddf530637966494c52b1aa7"
     },
     "figures/breakpoint_enrichment/numbers.json": {
-      "bytes": 2594,
-      "sha256": "7e655f985e5d8f31b50979ce0d1e5caf686fd18f0c6e7ef1af9ed404c10ded51"
+      "bytes": 2584,
+      "sha256": "fcee5da56d15b345882ff3b71fe16c29639a400b82d879bc7a98e7ffffbf9fe9"
     },
     "figures/case_study_amritsar/numbers.json": {
       "bytes": 943,
