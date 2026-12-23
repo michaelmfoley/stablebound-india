@@ -96,8 +96,11 @@ like a district id.
 **`year` is the harvest year.** India's agricultural year runs July to June and is written
 "2012-13". Kharif, Autumn and Winter crops are harvested in the first calendar year of
 that pair, Rabi and Summer crops in the second. So agricultural year 2012-13 contributes
-Kharif rice to `year == 2012` and Rabi wheat to `year == 2013`. If you compare against
-a source that keys on the agricultural year, shift by season, not by a constant.
+Kharif rice to `year == 2012` and Rabi wheat to `year == 2013`. `Whole Year` rows sit at
+the first year, except where a state files the crop by season almost only as Rabi or
+Summer: those sit at the second, like Rabi, and carry `whole_year_dated_as_rabi` in
+`notes`. If you compare against a source that keys on the agricultural year, shift by
+season and that code, not by a constant.
 
 **`complete` tells you whether the sum is whole.** A group with six districts, of
 which four reported, lists the four in `constituent_ids`, the two silent ones in
@@ -559,9 +562,12 @@ for ax in axes:
 fig.savefig(FIG_DIR / "11_known_defects.png", dpi=150, bbox_inches="tight")
 ```
 
-Odisha's Summer rice area spikes for one harvest year. Madhya Pradesh's total does not
-change, but for one year every crop moves into `Whole Year`, so a Kharif-only or
-Rabi-only series for that state has a hole there. Neither is flagged in the file.
+Odisha's Summer rice area spikes for one harvest year. In Madhya Pradesh every crop of
+agricultural year 2009-10 moves into `Whole Year`, so a Kharif-only or Rabi-only series
+for that state has a hole there. The total runs on: the crops the state otherwise files
+only as Rabi, wheat among them, are dated at their harvest year, 2010, and the rest at
+2009. Both defects are flagged in `notes` (`suspected_defect:odisha_2013_summer_rice_area`
+and `suspected_defect:mp_2009_whole_year_filing`).
 
 The Odisha panel shows a third thing that is easy to miss. For three harvest years all of
 the state's rice is filed as `Kharif`, and the Autumn, Winter and Summer series stop. The
@@ -580,8 +586,9 @@ Each of these has caught someone. Details and numbers are in `RUNNING.md` sectio
 - **Filtering on one season and calling it the crop.** Districts that report annually
   land in `Whole Year`. Sum all seasons for a total; use one season only where you have
   checked that nobody reports annually for that crop and region.
-- **Treating `year` as the agricultural year.** It is the harvest year. Rabi and Summer
-  sit one year later than the agricultural year they belong to.
+- **Treating `year` as the agricultural year.** It is the harvest year. Rabi and Summer,
+  and `Whole Year` rows marked `whole_year_dated_as_rabi`, sit one year later than the
+  agricultural year they belong to.
 - **Pooling the partial years with the release.** The deposit's
   `supplementary/crop_stats_partial_years.csv` holds 1997, 2023 and 2024 as reported, by
   district id and not stabilized, and each of those years lacks whole seasons (its `notes`

@@ -147,6 +147,7 @@ CLAIM_CHECKS: list[tuple[str, bool]] = []
 PAPER_INPUTS = (
     "02b_crop_stats_coded.csv", "03_admin_snapshots.csv", "04_crop_stats_with_ids.csv",
     "05_model_inputs/crop_stats_long.csv", "05_model_inputs/dropped_whole_year.csv",
+    "02_diagnostics/whole_year_rabi_dating.csv", "05_model_inputs/whole_year_rabi_dated.csv",
     f"06_stabilized/stable_{BASE_YEAR}.geojson", "06_stabilized/crop_stats_stabilized.csv",
     "analysis/base_year_tradeoff/base_year_tradeoff.json",
     "08_misattribution/numbers.json",
@@ -662,6 +663,26 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         quantities.append(section(S_STATS))
         quantities.append(("NwholeYearRowsDropped", len(pd.read_csv(dropped_path)), "-",
                            "stage 05: Whole Year rows dropped in favour of seasonal rows for the same cell"))
+
+    # The Whole Year rule (2026-12-23, pipeline/_whole_year_rule.py): its settings, the state-crops
+    # it moves (stage 02's evidence table) and the district records it re-dates, counted as
+    # NstatRecords is (stage 05's long form, release window), from stage 05's list of them.
+    import _whole_year_rule as WY
+    rule_table_path = out / "02_diagnostics" / "whole_year_rabi_dating.csv"
+    moved_rows_path = out / WY.MOVED_ROWS_FILE
+    if rule_table_path.exists() and moved_rows_path.exists():
+        moved_rows = pd.read_csv(moved_rows_path)
+        quantities += [
+            ("WholeYearRabiMinSharePct", int(round(100 * WY.MIN_SHARE)), "-",
+             "Whole Year rule: Rabi+Summer share of a state-crop's seasonal area required in every year (%)"),
+            ("WholeYearRabiMinYears", WY.MIN_YEARS, "-",
+             "Whole Year rule: years of seasonal filing a state-crop needs"),
+            ("NwholeYearRabiStateCrops", len(pd.read_csv(rule_table_path)), "-",
+             "Whole Year rule: state-crops whose Whole Year rows are dated at the second year"),
+            ("NwholeYearRabiRows", int(moved_rows["year"].between(RELEASE_START, RELEASE_END).sum()), "-",
+             f"Whole Year rule: district-level area+production records it dates at the second year, "
+             f"{RELEASE_START}-{RELEASE_END} (counted as NstatRecords)"),
+        ]
 
     # The released tidy file: late rows by indicator, yield rows resting on fewer districts
     # than their area row, and the value that the completeness filter removes.

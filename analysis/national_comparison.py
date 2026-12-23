@@ -30,10 +30,13 @@
 #
 # ## The year conventions, stated once
 #
-# **Our record carries the harvest year.** Kharif, Autumn, Winter and Whole Year
-# rows sit at the first calendar year of the agricultural year (July–June);
-# Rabi and Summer rows sit at the second. So agricultural year 2012-13 puts its
-# Kharif harvest at 2012 and its Rabi harvest at 2013.
+# **Our record carries the harvest year.** Kharif, Autumn and Winter rows sit at
+# the first calendar year of the agricultural year (July–June); Rabi and Summer
+# rows sit at the second. So agricultural year 2012-13 puts its Kharif harvest at
+# 2012 and its Rabi harvest at 2013. Whole Year rows sit at the first year, except
+# those of a crop its state files only as Rabi or Summer, which sit at the second
+# and carry the code `whole_year_dated_as_rabi` in `notes` (2026-12-23;
+# `pipeline/_whole_year_rule.py`).
 #
 # **Each reference is compared on the year it documents.** A reference's values
 # are never changed; what is chosen is which of our years meets which of its
@@ -41,12 +44,12 @@
 #
 # | reference | publishes | how our record is summed to it |
 # |---|---|---|
-# | ICRISAT | the **agricultural year**, named by its first calendar year (2012 = 2012-13) | Rabi and Summer rows moved back one year, then summed: exact, because our rows carry the season |
+# | ICRISAT | the **agricultural year**, named by its first calendar year (2012 = 2012-13) | Rabi and Summer rows, and the Whole Year rows marked `whole_year_dated_as_rabi`, moved back one year, then summed: exact, because our rows carry the season and the mark |
 # | FAOSTAT | one year per crop, which its methodology defines as the year in which most of the **harvest** occurred | summed by our harvest year and joined on the year as published, except for the crops below |
 #
 # **The Whole Year crops.** The source tables file some crops without a season,
-# as "Whole Year", and this record dates those rows at the first calendar year
-# of the agricultural year: a sowing-year label, not a harvest-year one. For a
+# as "Whole Year", and this record dates most of those rows at the first calendar
+# year of the agricultural year: a sowing-year label, not a harvest-year one. For a
 # crop the tables file that way throughout (Whole Year share of planted area at
 # least `WHOLE_YEAR_SHARE_MIN` over the window: coconut, black pepper, cassava,
 # banana, arecanut, cashew, garlic), and for sugarcane, whose harvest is the
@@ -56,9 +59,20 @@
 # join is applied per crop to the whole series, never per row: a per-row rule
 # would double-count or hollow out a year every time a state switched between
 # Whole Year and Kharif filing (measured: sugarcane 2004 +62%, garlic 2014
-# +101%). Mixed-season crops (onion, potato, ginger, chillies, tobacco, sweet
-# potato, sesame) are joined as published, and a user should expect the
-# one-year difference for their Whole Year rows.
+# +101%). A known limit of the whole-series join (2026-12-23, Michael): a joined
+# crop's rows already at their harvest year, its Rabi and Summer rows and the Whole
+# Year rows the rule dated at the second year (garlic in Uttar Pradesh and Himachal
+# Pradesh), move with the series and meet FAOSTAT one year after their harvest.
+# Among the joined crops FAOSTAT carries, garlic and arecanut have the largest such
+# share. Joining on the agricultural year instead would put every row at its
+# harvest; it is not done, because it rests on FAOSTAT's dating of these crops,
+# which has not been checked. Moving only the rule's rows back (tried 2026-12-23)
+# split Uttar Pradesh garlic, Whole Year to 2005-06 and Rabi from 2006-07, and
+# left FAOSTAT 2007 without it. Mixed-season crops (onion, potato, ginger,
+# chillies, tobacco, sweet potato, sesame) are joined as published; their Whole
+# Year rows sit one year earlier than a harvest-dated source except where the
+# rule dated them at the second year (onion, potato, tobacco, ginger, chillies and
+# sweet potato in some states; the rows marked `whole_year_dated_as_rabi`).
 #
 # **The FAOSTAT year label (hand-set, 2026-11-22; it replaced a fitted label test).**
 # After that join, FAOSTAT's label is still one year later than this record's for
@@ -91,7 +105,10 @@
 #   at least `SEASON_LABEL_MATERIALITY` of the national total. Only rows that should
 #   have been Rabi or Summer move; Kharif rows sit at the same harvest year under
 #   either label, so a crop the state files only as Kharif (soybean, maize, pigeon
-#   pea, cotton in Madhya Pradesh) keeps its years (2026-11-22).
+#   pea, cotton in Madhya Pradesh) keeps its years (2026-11-22). Since 2026-12-23
+#   the Whole Year rule dates Madhya Pradesh's Rabi-only crops (wheat among them)
+#   at their harvest year already, so their flagged rows no longer move and count
+#   for nothing here; the crops it does not re-date (barley) still do.
 #
 # The excluded years are written to the JSON so the caption can list them.
 #
@@ -313,8 +330,13 @@ product["crop"] = parts["crop"]
 product["measure"] = parts["measure"].map({"area_ha": "area", "production_mt": "prod"})
 product = product[product["measure"].notna()]                      # yield rows are not summable
 product["harvest_year"] = product["year"].astype(int)
+# A Whole Year row stage 02 dated at the second year carries this code (2026-12-23,
+# pipeline/_whole_year_rule.py): it is a Rabi/Summer harvest and goes back a year to its
+# agricultural year like one.
+from _whole_year_rule import MARKER as DATED_AS_RABI_CODE   # noqa: E402
+DATED_AS_RABI = product["notes"].fillna("").astype(str).str.split(";").map(lambda c: DATED_AS_RABI_CODE in c)
 product["agricultural_year"] = (product["harvest_year"]
-                                - product["season"].isin(SECOND_YEAR_SEASONS).astype(int))
+                                - (product["season"].isin(SECOND_YEAR_SEASONS) | DATED_AS_RABI).astype(int))
 codes = product["suspected_defect"].fillna("").astype(str)
 product["value_defect"] = codes.map(lambda c: any(DEFECT_CLASS.get(k) == "value" for k in c.split(";") if k))
 product["label_defect"] = codes.map(lambda c: any(DEFECT_CLASS.get(k) == "season_label" for k in c.split(";") if k))
@@ -336,6 +358,7 @@ for (crop, measure), g in _flagged.groupby(["crop", "measure"]):
     MOVING_SHARE[(crop, measure)] = float(nb.loc[nb["season"].isin(SECOND_YEAR_SEASONS), "value"].sum() / total) if total > 0 else 1.0
 _share = pd.Series([MOVING_SHARE.get(k, 1.0) for k in zip(product["crop"], product["measure"])], index=product.index)
 product["label_moving_value"] = product["value"].where(product["label_defect"], 0.0) * _share
+product.loc[DATED_AS_RABI, "label_moving_value"] = 0.0   # already at its harvest year (2026-12-23): nothing left to move
 print("season-label rows: share that moves (Rabi+Summer share of the flagged groups in the years around):",
       {f"{c} {m}": round(v, 2) for (c, m), v in sorted(MOVING_SHARE.items()) if m == "area"})
 # --- season-label materiality by what moves (end) ---
@@ -426,8 +449,8 @@ print(f"\n{ours_harvest.index.get_level_values('crop').nunique()} crops; harvest
       f"agricultural years {ours_agricultural.index.get_level_values('year').min()}-"
       f"{ours_agricultural.index.get_level_values('year').max()}")
 print("\nWheat area (Mha), the two axes side by side. Wheat is a Rabi crop, so the harvest-year "
-      "series is the agricultural-year series one year later; the 2009/2010 step on the harvest "
-      "axis is Madhya Pradesh's 2009-10 'Whole Year' filing:")
+      "series is the agricultural-year series one year later; Madhya Pradesh's 2009-10 'Whole Year' "
+      "filing is dated at its harvest year, 2010, by the Whole Year rule (2026-12-23):")
 print(pd.DataFrame({"harvest year": our_series("wheat", "harvest", "area"),
                     "agricultural year": our_series("wheat", "agricultural", "area")}).loc[2007:2012].div(1e6).round(2))
 print("\nCrops joined to FAOSTAT's next label, and why:")
@@ -586,7 +609,7 @@ print(f"wheat vs FAOSTAT, production, {FAOSTAT_YEARS[0]}-{FAOSTAT_YEARS[1]}: med
       f"{median_offset(wheat, wheat_fao, FAOSTAT_YEARS, FLOOR_PROD_T, wheat_skip):+.1f}%; year-to-year r "
       f"{year_to_year_r(wheat, wheat_fao, FAOSTAT_YEARS, FLOOR_PROD_T):.2f} with every year, "
       f"{year_to_year_r(wheat, wheat_fao, FAOSTAT_YEARS, FLOOR_PROD_T, wheat_skip):.2f} "
-      f"leaving out {sorted(wheat_skip)} (the Madhya Pradesh season-label defect)")
+      f"leaving out {sorted(wheat_skip)} (the years a suspected defect excludes)")
 
 # %% [markdown]
 # ## 6. The FAOSTAT year label: the hand-set switch table
@@ -898,12 +921,15 @@ for variable, (off, r_col, rc_col) in HEADLINE_COLUMNS.items():
 print(pd.DataFrame(faostat_headline_by_variable).to_string())
 
 summary = {
-    "conventions": {"ours": "harvest year: Kharif, Autumn, Winter, Whole Year at the first calendar year of the "
-                            "agricultural year; Rabi and Summer at the second",
+    "conventions": {"ours": "harvest year: Kharif, Autumn, Winter at the first calendar year of the "
+                            "agricultural year; Rabi and Summer at the second; Whole Year at the first, except "
+                            "the rows marked whole_year_dated_as_rabi (a crop its state files only as Rabi or "
+                            "Summer), at the second",
                     "ICRISAT": "agricultural year as published; our seasons summed to it",
                     "FAOSTAT": "year as published, which FAOSTAT documents as the year most of the harvest occurred; "
                                "joined on our harvest year, except that the crops in faostat_next_label_crops are "
-                               "joined to FAOSTAT's next label (their Whole Year rows carry a sowing-year label)"},
+                               "joined to FAOSTAT's next label as a whole series (most of their Whole Year rows "
+                               "carry a sowing-year label; their rows already at the harvest year move with it)"},
     "faostat_next_label_crops": faostat_next_label_reason,
     "faostat_next_label_names": [display(c) for c in faostat_next_label_crops if c in faostat_crops],
     "whole_year_share_min": WHOLE_YEAR_SHARE_MIN,
@@ -1204,9 +1230,10 @@ print(f"wrote {OUT_DIR / 'faostat_year_tiles.csv'}")
 #   planted area, and how closely the year-to-year changes of area and production
 #   track (section 8 and the table).
 # * For the crops joined to FAOSTAT's next label, the join is a documented
-#   convention (FAOSTAT dates at harvest; this record dates Whole Year rows at
-#   sowing), not an inference from the fit. A user joining any Whole Year row of
-#   a mixed-season crop to FAOSTAT should expect the same one-year difference.
+#   convention (FAOSTAT dates at harvest; this record dates most Whole Year rows
+#   at sowing), not an inference from the fit. A user joining a Whole Year row of
+#   a mixed-season crop to FAOSTAT should expect the same one-year difference,
+#   unless the row carries `whole_year_dated_as_rabi` (then it is at harvest).
 # * For the crops in `FAOSTAT_SWITCH`, FAOSTAT's label reads one year later than
 #   this record's from the switch year: an observation, drawn in the grids and the
 #   tiles and shown in the table as a second r. FAOSTAT's documentation does not

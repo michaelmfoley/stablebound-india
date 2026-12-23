@@ -57,8 +57,15 @@ THE `notes` COLUMN (2026-12-16; was `suspected_defect`)
 -------------------------------------------------------
     notes              empty for most rows. Otherwise short codes joined with ";",
                        each listed in the README's "Data notes". In this file the
-                       only code is `suspected_defect:<code>`; stage 04 writes the
-                       same codes, plus `shared_id`, into the district file.
+                       codes are `suspected_defect:<code>` and (since 2026-12-23)
+                       `whole_year_dated_as_rabi`; stage 04 writes the same codes,
+                       plus `shared_id`, into the district file.
+
+    whole_year_dated_as_rabi
+                       the cell holds a Whole Year row that stage 02 dated at the
+                       second year of its agricultural year, because its state files
+                       the crop only as Rabi or Summer (pipeline/_whole_year_rule.py).
+                       Its agricultural year is therefore `year` - 1, as for Rabi.
 
     suspected_defect:<code>
                        the cells that contain a
@@ -286,6 +293,22 @@ def build_tidy(aggregated: pd.DataFrame, lookup: pd.DataFrame) -> pd.DataFrame:
     return tidy
 
 
+def attach_dating(tidy: pd.DataFrame, with_ids: pd.DataFrame) -> pd.DataFrame:
+    """Mark the cells holding a Whole Year row stage 02 dated at the second year (its year is
+    its agricultural start year + 1; pipeline/_whole_year_rule.py, 2026-12-23).
+
+    Same cell logic as attach_defects, which it reuses: a cell is marked when any constituent
+    district carries such a row, and the yield row follows its area and production rows.
+    Stage 04 marks the same rows in the district file with the same test."""
+    from _whole_year_rule import MARKER
+    w = with_ids[with_ids["season"].astype(str).eq("Whole Year")]
+    w = w[w["year"] == pd.to_numeric(w["source_year"].astype(str).str.slice(0, 4)) + 1]
+    resolved = pd.concat([w[["unit_id", "year", "season", "crop"]].drop_duplicates().assign(indicator=i, code=MARKER)
+                          for i in ("area", "production")], ignore_index=True)
+    marked = attach_defects(tidy.drop(columns=["suspected_defect"]), resolved)
+    return tidy.assign(dated_as_rabi=marked["suspected_defect"].ne("").to_numpy())
+
+
 def finish_tidy(tidy: pd.DataFrame) -> pd.DataFrame:
     """Column order and row order of the released tidy file.
 
@@ -298,6 +321,10 @@ def finish_tidy(tidy: pd.DataFrame) -> pd.DataFrame:
         raise SystemExit(f"{int(late.sum()):,} late-reporting rows reached stage 06b; "
                          "stage 06 should have refused them (see its late-reporting check)")
     tidy = tidy.assign(notes=defect_notes(tidy["suspected_defect"]))
+    if "dated_as_rabi" in tidy:   # the Whole Year dating code, after any defect codes (2026-12-23)
+        from _whole_year_rule import MARKER
+        tidy["notes"] = [";".join(x for x in (n, MARKER if d else "") if x)
+                         for n, d in zip(tidy["notes"], tidy["dated_as_rabi"])]
     return tidy[TIDY_COLUMNS].sort_values(
         ["crop", "indicator", "year", "season", "stable_id"], kind="mergesort"
     ).reset_index(drop=True)
@@ -372,7 +399,7 @@ def main() -> int:
                   .rename(columns=WITH_IDS_COLUMNS))
     with_ids["year"] = with_ids["year"].astype(int)
     resolved = resolve_defects(defects, with_ids)
-    tidy = finish_tidy(attach_defects(tidy, resolved))
+    tidy = finish_tidy(attach_dating(attach_defects(tidy, resolved), with_ids))
     # The bare codes again, for the log and for suspected_defect_cells.csv (read by the
     # figure scripts, keyed as stats_aggregated.csv is).
     bare_codes = defect_codes_from_notes(tidy["notes"])

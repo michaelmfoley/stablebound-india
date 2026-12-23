@@ -325,6 +325,12 @@ def district_notes(with_ids: pd.DataFrame) -> pd.Series:
                                  statistics are unaffected: every part lies in the same group.
       suspected_defect:<code>    the same codes, resolved by the same rule, as stage 06b writes
                                  into the stable files (pipeline/suspected_defects.csv).
+      whole_year_dated_as_rabi   a Whole Year row that stage 02 dated at the second year of its
+                                 agricultural year, because its state files the crop only as Rabi
+                                 or Summer (pipeline/_whole_year_rule.py; 2026-12-23, Michael). Its
+                                 agricultural year is `Source Year`, its `Year` the year after.
+                                 Same test as stage 06b's attach_dating, so both files mark the
+                                 same rows; every such row carries it, with or without an ID.
     """
     resolved_id = with_ids["ADM2_ID"].notna() & (with_ids["ADM2_ID"] != DELIBERATELY_FILTERED)
     codes = pd.Series([[] for _ in range(len(with_ids))], index=with_ids.index, dtype=object)
@@ -348,10 +354,18 @@ def district_notes(with_ids: pd.DataFrame) -> pd.Series:
     for row, code in sorted(set(zip(hits["row"], hits["code"]))):
         codes[row].append(release_format.DEFECT_NOTE_PREFIX + code)
 
+    # Last, as in stage 06b: the dating code follows any defect codes.
+    from _whole_year_rule import MARKER
+    start = pd.to_numeric(with_ids["Source Year"].astype(str).str.slice(0, 4), errors="coerce")
+    dated_as_rabi = (with_ids["Season"].astype(str).eq("Whole Year")
+                     & (pd.to_numeric(with_ids["Year"], errors="coerce") == start + 1))
+    for row in with_ids.index[dated_as_rabi]:
+        codes[row].append(MARKER)
+
     notes = codes.map(lambda c: ";".join(c))
     print(f"  notes: {int(notes.str.contains('shared_id').sum()):,} rows shared_id, "
           f"{int(notes.str.contains(release_format.DEFECT_NOTE_PREFIX).sum()):,} rows "
-          "with a suspected_defect code")
+          f"with a suspected_defect code, {int(dated_as_rabi.sum()):,} rows {MARKER}")
     return notes
 
 

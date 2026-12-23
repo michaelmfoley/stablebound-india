@@ -54,6 +54,8 @@ SLIVER_SHARE = 0.02                # land shares below this are digitizing slive
 GUR_FACTOR = 10                    # ICRISAT reports sugarcane production as gur, about a tenth of cane
 EQUAL_AREA_CRS = "ESRI:102028"     # India Lambert azimuthal equal-area, as in fig06
 SEASON_SHIFT = {"Rabi": -1, "Summer": -1}   # harvest year to ICRISAT's agricultural year, by season
+# ...and -1 for a Whole Year row stage 02 dated at its second year (dated_as_rabi below; 2026-12-23).
+WHOLE_YEAR_DATED_AS_RABI_SHIFT = -1
 
 VARIABLES = ["area", "production"]
 VARIABLE_SUFFIX = {"area": "_area_ha", "production": "_production_mt"}
@@ -327,11 +329,26 @@ def icrisat_series(icrisat_wide, variable, prefix_to_crop=PREFIX_TO_CROP):
     return long.loc[long["value"] > 0, ["unit", "crop", "year", "value"]].astype({"unit": int})
 
 
+def dated_as_rabi(df):
+    """1 for a Whole Year row stage 02 dated at the second year of its agricultural year, else 0
+    (pipeline/_whole_year_rule.py, 2026-12-23). Read from stage 05's list of those rows, keyed on
+    unit_id, year, season, variable, in harvest years: crop_stats_long.csv itself cannot tell a
+    moved Whole Year row from an unmoved one."""
+    from pathlib import Path
+    from _whole_year_rule import read_moved_rows
+    moved = read_moved_rows(Path(__file__).resolve().parents[1] / "out")
+    key = ["unit_id", "year", "season", "variable"]
+    hit = df[key].merge(moved.assign(_m=1), on=key, how="left")["_m"].fillna(0).astype(int)
+    return pd.Series(hit.to_numpy(), index=df.index)
+
+
 def unit_series(unit_stats, variable, crops=SHARED_CROPS):
     """StableBound-India by district (unit_id), crop and agricultural year, in 1000 units.
-    `unit_stats` is out/05_model_inputs/crop_stats_long.csv (harvest year, by season)."""
+    `unit_stats` is out/05_model_inputs/crop_stats_long.csv (harvest year, by season); Rabi, Summer
+    and the Whole Year rows dated at their second year go back a year to their agricultural year."""
     df = unit_stats[unit_stats["variable"].str.endswith(VARIABLE_SUFFIX[variable])].copy()
-    df["year"] = df["year"] + df["season"].map(SEASON_SHIFT).fillna(0).astype(int)
+    df["year"] = (df["year"] + df["season"].map(SEASON_SHIFT).fillna(0).astype(int)
+                  + WHOLE_YEAR_DATED_AS_RABI_SHIFT * dated_as_rabi(df))
     df["crop"] = df["variable"].str.removesuffix(VARIABLE_SUFFIX[variable])
     df = df[df["crop"].isin(crops)]
     annual = df.groupby(["unit_id", "crop", "year"], as_index=False)["value"].sum(min_count=1)

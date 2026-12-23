@@ -115,7 +115,8 @@ OUT_DIR = REPO / "out" / "analysis" / "matched_event_breakpoints"   # this scrip
 # %%
 # The stable product, one row per (stable group, year, season, variable).
 stable_stats = pd.read_csv(STABLE_DIR / "stats_aggregated.csv",
-                           usecols=["year", "season", "variable", "stable_id", "value", "late_reporting"],
+                           usecols=["year", "season", "variable", "stable_id", "value", "late_reporting",
+                                    "constituent_ids"],   # constituent_ids: 2026-12-23, for stable_dated_as_rabi
                            low_memory=False)
 remap = json.loads((STABLE_DIR / "remap.json").read_text())          # district id -> stable group id
 from _window import BASE_YEAR   # noqa: E402  2026-12-17, base-1998 branch
@@ -144,7 +145,8 @@ print(f"{len(SHARED_CROPS)} crops carried by both StableBound-India and ICRISAT"
 #
 # ICRISAT labels years by agricultural year (July to June, named by its first calendar year).
 # StableBound-India's Rabi and Summer harvests therefore move back one year before any comparison
-# with ICRISAT.
+# with ICRISAT, and so do the Whole Year rows dated at their second year (2026-12-23; see
+# pipeline/_whole_year_rule.py).
 #
 # ICRISAT codes missing values as -1, and crops not grown in a particular district receive zeros
 # for their area, production, and yield. Both -1 and 0 values are treated as missing so that
@@ -154,6 +156,38 @@ print(f"{len(SHARED_CROPS)} crops carried by both StableBound-India and ICRISAT"
 # %%
 VARIABLE_SUFFIX = {"area": "_area_ha", "production": "_production_mt"}            # stable product names
 ICRISAT_SUFFIX = {"area": " AREA (1000 ha)", "production": " PRODUCTION (1000 tons)"}   # ICRISAT column names
+
+
+_MOVED_KEYS = None
+
+
+def moved_keys():
+    """(unit_id, year, variable) of every Whole Year row stage 02 dated at the second year of its
+    agricultural year (pipeline/_whole_year_rule.py, 2026-12-23), from stage 05's list; read once,
+    on first use, so the harvest-year runs of this script do not need the file."""
+    global _MOVED_KEYS
+    if _MOVED_KEYS is None:
+        from _whole_year_rule import read_moved_rows
+        moved = read_moved_rows(REPO / "out")
+        _MOVED_KEYS = set(zip(moved["unit_id"], moved["year"], moved["variable"]))
+    return _MOVED_KEYS
+
+
+def stable_dated_as_rabi(df):
+    """True for a Whole Year stable cell any of whose constituent districts holds a row stage 02
+    dated at the second year (2026-12-23). Prints how many cells mix moved and unmoved districts:
+    such a cell would move back as a whole, so the count should be 0."""
+    keys = moved_keys()
+    wy = df["season"].eq("Whole Year")
+    flags, mixed = [], 0
+    for is_wy, ids, y, v in zip(wy, df["constituent_ids"].astype(str), df["year"], df["variable"]):
+        if not is_wy:
+            flags.append(False); continue
+        hits = [(u.strip(), y, v) in keys for u in ids.split(",") if u.strip()]
+        mixed += int(any(hits) and not all(hits))
+        flags.append(any(hits))
+    print(f"  dated-as-Rabi Whole Year stable cells: {sum(flags):,}; mixing moved and unmoved districts: {mixed}")
+    return pd.Series(flags, index=df.index)
 
 
 def stable_series(variable, agricultural_year):
@@ -169,7 +203,7 @@ def stable_series(variable, agricultural_year):
     df.loc[late, "stable_id"] = df.loc[late, "stable_id"].map(remap)
     df = df[df["stable_id"].isin(stable_ids_with_geometry)]      # adaptive_coarsening_rate keeps only groups with a polygon
     if agricultural_year:
-        df["year"] -= df["season"].isin(["Rabi", "Summer"]).astype(int)
+        df["year"] -= (df["season"].isin(["Rabi", "Summer"]) | stable_dated_as_rabi(df)).astype(int)
     df["crop"] = df["variable"].str.removesuffix(VARIABLE_SUFFIX[variable])
     annual = df.groupby(["stable_id", "crop", "year"], as_index=False)["value"].sum(min_count=1)
     annual["value"] /= 1000
@@ -390,7 +424,9 @@ def district_series(variable):
     year and every season is summed.
     """
     df = district_stats[district_stats["variable"].str.endswith(VARIABLE_SUFFIX[variable])].copy()
-    df["year"] -= df["season"].isin(["Rabi", "Summer"]).astype(int)
+    keys = moved_keys()   # the Whole Year rows dated at their second year go back a year too (2026-12-23)
+    _m = pd.Series([k in keys for k in zip(df["unit_id"], df["year"], df["variable"])], index=df.index)
+    df["year"] -= (df["season"].isin(["Rabi", "Summer"]) | (df["season"].eq("Whole Year") & _m)).astype(int)
     df["crop"] = df["variable"].str.removesuffix(VARIABLE_SUFFIX[variable])
     df = df[df["crop"].isin(SHARED_CROPS)]
     annual = df.groupby(["unit_id", "crop", "year"], as_index=False)["value"].sum(min_count=1)

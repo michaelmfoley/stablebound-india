@@ -42,25 +42,39 @@ STATS_KEYS = ["millet_sum_vs_faostat_pct", "sugarcane_gur", "groups",
 
 # --- the year sums --------------------------------------------------------------------
 
+#: The release's code for a Whole Year row dated at its second year (pipeline/_whole_year_rule.py).
+DATED = "whole_year_dated_as_rabi"
+
+
 def _toy_product():
-    # Two crops, harvest years 2000-2001. Rabi of harvest year 2001 belongs to
+    # Four crops, harvest years 2000-2002. Rabi of harvest year 2001 belongs to
     # agricultural year 2000; Whole Year stays at its own year on the harvest axis.
     # Coconut is a Whole Year crop: on the FAOSTAT axis its whole series moves one
-    # label later; rice's does not.
+    # label later; rice's does not. Wheat's Whole Year row of agricultural year 2000
+    # is dated 2001 and marked (a Rabi-only state): back to 2000 on the agricultural
+    # axis, like Rabi. Garlic is joined to the next label; one state files it as
+    # Whole Year (marked, harvest 2001) and then as Rabi (harvest 2002), like Uttar
+    # Pradesh in 2005-06 and 2006-07: the whole series moves, the marked row with it,
+    # so no label is left empty (2026-12-23, Michael).
     return pd.DataFrame({
-        "year":     [2000, 2001, 2000, 2001, 2000, 2000, 2001],
-        "season":   ["Kharif", "Rabi", "Whole Year", "Kharif", "Kharif", "Whole Year", "Whole Year"],
-        "variable": ["rice_area_ha"] * 4 + ["rice_production_mt"] + ["coconut_area_ha"] * 2,
-        "value":    [100.0, 50.0, 10.0, 120.0, 300.0, 7.0, 8.0],
+        "year":     [2000, 2001, 2000, 2001, 2000, 2000, 2001, 2001, 2001, 2000, 2001, 2002],
+        "season":   ["Kharif", "Rabi", "Whole Year", "Kharif", "Kharif", "Whole Year", "Whole Year",
+                     "Whole Year", "Rabi", "Whole Year", "Whole Year", "Rabi"],
+        "variable": ["rice_area_ha"] * 4 + ["rice_production_mt"] + ["coconut_area_ha"] * 2
+                    + ["wheat_area_ha"] * 2 + ["garlic_area_ha"] * 3,
+        "value":    [100.0, 50.0, 10.0, 120.0, 300.0, 7.0, 8.0, 40.0, 60.0, 5.0, 6.0, 7.0],
+        "notes":    [""] * 7 + [DATED, "", "", DATED, ""],
     })
 
 
-def _totals(product, second_year_seasons=("Rabi", "Summer"), next_label_crops=("coconut",)):
+def _totals(product, second_year_seasons=("Rabi", "Summer"), next_label_crops=("coconut", "garlic")):
     """The notebook's section 3, verbatim in miniature: the three axes from one long form."""
     parts = product["variable"].str.extract(r"^(?P<crop>.+)_(?P<measure>area_ha|production_mt)$")
     product = product.assign(crop=parts["crop"], measure=parts["measure"].map({"area_ha": "area", "production_mt": "prod"}))
     product["harvest_year"] = product["year"].astype(int)
-    product["agricultural_year"] = product["harvest_year"] - product["season"].isin(second_year_seasons).astype(int)
+    dated = product["notes"].fillna("").astype(str).str.split(";").map(lambda c: DATED in c)
+    product["agricultural_year"] = (product["harvest_year"]
+                                    - (product["season"].isin(second_year_seasons) | dated).astype(int))
     harvest = product.groupby(["crop", "harvest_year", "measure"])["value"].sum(min_count=1).unstack("measure")
     agricultural = product.groupby(["crop", "agricultural_year", "measure"])["value"].sum(min_count=1).unstack("measure")
     # The FAOSTAT axis: the harvest series, moved one label later for the listed crops only.
@@ -83,12 +97,23 @@ def test_agricultural_year_sum_moves_rabi_and_summer_back_one_year():
     assert agricultural.loc[("rice", 2000), "prod"] == 300
 
 
+def test_marked_whole_year_row_moves_back_like_rabi():
+    harvest, agricultural, _ = _totals(_toy_product())
+    assert harvest.loc[("wheat", 2001), "area"] == 40 + 60          # the marked row sits at its harvest year
+    assert agricultural.loc[("wheat", 2000), "area"] == 40 + 60     # and goes back with the Rabi row
+    assert ("wheat", 2001) not in agricultural.index
+
+
 def test_faostat_axis_moves_only_the_next_label_crops_and_moves_the_whole_series():
     harvest, _, faostat = _totals(_toy_product())
     assert faostat.loc[("rice", 2000), "area"] == harvest.loc[("rice", 2000), "area"]     # rice as published
     assert faostat.loc[("coconut", 2001), "area"] == 7.0                                  # coconut 2000 meets label 2001
     assert faostat.loc[("coconut", 2002), "area"] == 8.0
     assert ("coconut", 2000) not in faostat.index
+    # garlic: the marked row moves with the whole series, like the state's Rabi row a year later
+    assert faostat.loc[("garlic", 2001), "area"] == 5.0
+    assert faostat.loc[("garlic", 2002), "area"] == 6.0
+    assert faostat.loc[("garlic", 2003), "area"] == 7.0
 
 
 # --- the outputs ----------------------------------------------------------------------
@@ -156,8 +181,11 @@ def test_excluded_years_follow_the_suspected_defect_flags(table, summary):
     # Odisha's Summer rice area of 2012-13: harvest 2013, agricultural 2012, area only.
     assert excluded["rice"]["agricultural_area"] == [2012] and excluded["rice"]["faostat_area"] == [2013]
     assert "agricultural_prod" not in excluded["rice"]
-    # Madhya Pradesh's 2009-10 filing: wheat loses 2009 and 2010 on the FAOSTAT axis, nothing on ICRISAT's.
-    assert excluded["wheat"]["faostat_area"] == [2009, 2010] and "agricultural_area" not in excluded["wheat"]
+    # Madhya Pradesh's 2009-10 filing: barley, which the Whole Year rule does not re-date, loses 2009
+    # and 2010 on the FAOSTAT axis, nothing on ICRISAT's. Wheat, which the rule dates at its harvest
+    # year, loses nothing (until 2026-12-23 it lost 2009 and 2010 too).
+    assert excluded["barley"]["faostat_area"] == [2009, 2010] and "agricultural_area" not in excluded["barley"]
+    assert "faostat_area" not in excluded.get("wheat", {})
     # Maharashtra's small-millets total row reaches the millet sum on the bajra row, in area and production.
     assert 2011 in excluded["bajra"]["faostat_area"] and 2011 in excluded["bajra"]["faostat_prod"]
     # The CSV carries the same lists, per crop.

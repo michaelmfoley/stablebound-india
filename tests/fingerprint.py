@@ -74,6 +74,10 @@ CHECKSUMMED_OUTPUTS = [
     "05_model_inputs/crop_stats_long.csv",
     "05_model_inputs/crop_lookup.csv",
     "05_model_inputs/dropped_whole_year.csv",
+    # The Whole Year rule's evidence table (stage 02) and stage 05's list of the rows it moves
+    # (2026-12-23); the first ships in the deposit's supplementary/.
+    "02_diagnostics/whole_year_rabi_dating.csv",
+    "05_model_inputs/whole_year_rabi_dated.csv",
     "06_stabilized/stats_aggregated.csv",
     "06_stabilized/crop_stats_stabilized.csv",
     "06_stabilized/crop_stats_stabilized_wide.csv",
@@ -130,7 +134,8 @@ GEOMETRY_SUMMARY = "09_geometry_ids/summary.json"
 #: fast-path run and must not be reported as a failure -- a deposit user running
 #: the documented `make all` would otherwise see "MISSING" and reasonably assume
 #: something was wrong.
-FROM_RAW_ONLY = {"01_crop_stats_parsed.csv", "02_crop_stats_merged.csv"}
+FROM_RAW_ONLY = {"01_crop_stats_parsed.csv", "02_crop_stats_merged.csv",
+                 "02_diagnostics/whole_year_rabi_dating.csv"}   # stage 02's, 2026-12-23
 
 # Relative tolerance for the float-valued invariants. Area totals are sums over
 # hundreds of thousands of rows, so the last decimal place can move with pandas'
@@ -190,7 +195,7 @@ def compute_invariants() -> dict[str, dict]:
     # The release's suspected-defect flags (stage 06b): rows per code. Read from the
     # tidy release file's `notes` (was `suspected_defect` until 2026-12-16).
     release_tidy = pd.read_csv(OUTPUT_DIR / "06_stabilized" / "crop_stats_stabilized.csv",
-                               usecols=["notes", "year"], low_memory=False)   # year: 2026-12-17
+                               usecols=["notes", "year", "season"], low_memory=False)   # year: 2026-12-17; season: 2026-12-23
     release_notes = release_tidy["notes"]
     note_codes = release_notes.dropna().astype(str).str.split(";").explode()
     flagged_rows_by_code = (note_codes[note_codes.str.startswith("suspected_defect:")]
@@ -378,6 +383,36 @@ def compute_invariants() -> dict[str, dict]:
         "value": int(district_notes.str.split(";").map(lambda c: "shared_id" in c).sum()),
         "means": "the number of district-file rows whose id carries more than one source district "
                  "name that year changed: the matcher filed a district differently",
+    }
+    # The Whole Year rule (2026-12-23, pipeline/_whole_year_rule.py). The state-crops it moves and
+    # the records it re-dates are pinned through their macros (NwholeYearRabiStateCrops,
+    # NwholeYearRabiRows); these pin the code in both files and check it against the years.
+    from _whole_year_rule import MARKER  # noqa: E402
+    release_dated = release_notes.fillna("").astype(str).str.split(";").map(lambda c: MARKER in c)
+    district_dated = district_notes.str.split(";").map(lambda c: MARKER in c)
+    invariants["release_rows_whole_year_dated_as_rabi"] = {
+        "value": int(release_dated.sum()),
+        "means": f"the number of released rows marked {MARKER} changed: the Whole Year rule moved "
+                 "different rows, or the marking in stage 06b changed",
+    }
+    invariants["release_rows_dated_as_rabi_not_whole_year"] = {
+        "value": int((release_dated & release_tidy["season"].ne("Whole Year")).sum()),
+        "means": f"must be 0: a released row marked {MARKER} is not a Whole Year row",
+    }
+    district_years = pd.read_csv(OUTPUT_DIR / "04_crop_stats_with_ids.csv",
+                                 usecols=["Year", "Source Year", "Season"], low_memory=False)
+    one_year_after = (district_years["Season"].eq("Whole Year")
+                      & (district_years["Year"] == district_years["Source Year"].astype(str).str.slice(0, 4)
+                         .astype(int) + 1))
+    invariants["district_rows_whole_year_dated_as_rabi"] = {
+        "value": int(district_dated.sum()),
+        "means": f"the number of district-file rows marked {MARKER} changed: the Whole Year rule "
+                 "moved different rows, or the marking in stage 04 changed",
+    }
+    invariants["district_rows_dated_as_rabi_mismatch"] = {
+        "value": int((district_dated != one_year_after).sum()),
+        "means": f"must be 0: a district-file row's {MARKER} code disagrees with its years (marked "
+                 "but not a Whole Year row dated a year after its Source Year, or the reverse)",
     }
     defect_codes = pd.read_csv(REPO_ROOT / "pipeline" / "suspected_defects.csv")["code"]
     for code in defect_codes:

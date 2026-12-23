@@ -65,11 +65,11 @@ $(OUT)/03_admin_snapshots.csv: pipeline/03_build_snapshots.py
 $(OUT)/02b_crop_stats_coded.csv: pipeline/02b_apply_crop_codes.py
 	$(PY) pipeline/02b_apply_crop_codes.py --out $@
 
-$(OUT)/04_crop_stats_with_ids.csv: pipeline/04_attach_ids.py $(OUT)/03_admin_snapshots.csv $(OUT)/02b_crop_stats_coded.csv
+$(OUT)/04_crop_stats_with_ids.csv: pipeline/04_attach_ids.py pipeline/_whole_year_rule.py $(OUT)/03_admin_snapshots.csv $(OUT)/02b_crop_stats_coded.csv
 	$(PY) pipeline/04_attach_ids.py --snapshots $(OUT)/03_admin_snapshots.csv \
 	      --stats $(OUT)/02b_crop_stats_coded.csv --out-dir $(OUT)
 
-$(PREP)/crop_stats_long.csv: pipeline/05_prepare_model_inputs.py $(OUT)/04_crop_stats_with_ids.csv
+$(PREP)/crop_stats_long.csv: pipeline/05_prepare_model_inputs.py pipeline/_whole_year_rule.py $(OUT)/04_crop_stats_with_ids.csv
 	$(PY) pipeline/05_prepare_model_inputs.py --stats $(OUT)/04_crop_stats_with_ids.csv --out-dir $(PREP)
 
 # Stage 06 writes the package's long form (stats_aggregated.csv) and the stable
@@ -78,10 +78,13 @@ $(PREP)/crop_stats_long.csv: pipeline/05_prepare_model_inputs.py $(OUT)/04_crop_
 $(AGG)/stats_aggregated.csv: pipeline/06_harmonize.py pipeline/_window.py $(PREP)/crop_stats_long.csv
 	$(PY) pipeline/06_harmonize.py --prepared $(PREP) --out-dir $(AGG)
 
-$(AGG)/crop_stats_stabilized.csv: pipeline/06b_release_format.py $(AGG)/stats_aggregated.csv $(PREP)/crop_lookup.csv
+$(AGG)/crop_stats_stabilized.csv: pipeline/06b_release_format.py pipeline/_whole_year_rule.py $(AGG)/stats_aggregated.csv $(PREP)/crop_lookup.csv
 	$(PY) pipeline/06b_release_format.py --agg-dir $(AGG) --lookup $(PREP)/crop_lookup.csv
 
 $(PREP)/crop_lookup.csv: $(PREP)/crop_stats_long.csv
+# Stage 05's list of the Whole Year rows dated at the second year, read by the ICRISAT and
+# matched-event analyses (pipeline/_whole_year_rule.py, 2026-12-23).
+$(PREP)/whole_year_rabi_dated.csv: $(PREP)/crop_stats_long.csv
 
 ## --- full path: from the raw Ministry downloads ------------------------------
 
@@ -91,11 +94,12 @@ all-from-raw: $(OUT)/02_crop_stats_merged.csv ## re-derive the statistics from r
 $(OUT)/01_crop_stats_parsed.csv: pipeline/01_parse_raw_tables.py pipeline/_standardize.py
 	$(PY_RAW) pipeline/01_parse_raw_tables.py --out $@
 
-# _des_workbook.py and _combine.py are listed because stage 02 imports both, and
+# _des_workbook.py, _combine.py, _standardize.py and _whole_year_rule.py are listed because
+# stage 02 imports them (the last two added 2026-12-23), and
 # an undeclared dependency is worse than a slow rebuild: editing the workbook's
 # DISTRICT_MAPPING and re-running `make all-from-raw` silently produced the OLD
 # output, because make saw nothing newer than the target.
-$(OUT)/02_crop_stats_merged.csv: pipeline/02_merge_des_update.py pipeline/_des_workbook.py pipeline/_combine.py $(OUT)/01_crop_stats_parsed.csv
+$(OUT)/02_crop_stats_merged.csv: pipeline/02_merge_des_update.py pipeline/_des_workbook.py pipeline/_combine.py pipeline/_standardize.py pipeline/_whole_year_rule.py $(OUT)/01_crop_stats_parsed.csv
 	$(PY) pipeline/02_merge_des_update.py --stats $(OUT)/01_crop_stats_parsed.csv --out-dir $(OUT)
 
 ## --- analyses ----------------------------------------------------------------

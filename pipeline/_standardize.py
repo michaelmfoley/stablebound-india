@@ -189,7 +189,9 @@ def get_period_dates(row):
         UPAG     2023-         Kharif(=K+Autumn+Winter) Rabi(=R) Summer
 
     The agricultural year is recoverable from any row as ``Year - offset(Season)``
-    using ``harvest_offset`` below. ``Source Year`` also carries it explicitly through stage 02.
+    using ``harvest_offset`` below, except a Whole Year row that stage 02 dates at the
+    second year (``_whole_year_rule.py``, 2026-12-23; one year more). ``Source Year``
+    carries it explicitly for every row through stage 04.
 
     Offsets are relative to the agricultural start year Y.
     """
@@ -209,9 +211,9 @@ def get_period_dates(row):
     }
     # Calendar year the harvest falls in, as an offset from Y. Winter is Y:
     # it harvests Nov-Jan, and Y+1 double-counts at the 2023 seam (see above).
-    # Whole Year is Y as that delivers the best match with existing datasets,
-    # but we will implement a crop-specific offset depending on whether or not the 
-    # crop is primarily grown in Rabi or Kharif. 
+    # Whole Year is Y here. Stage 02 then adds a year for the Whole Year rows of a
+    # crop its state files only as Rabi or Summer, the crop-specific offset this
+    # comment used to promise (2026-12-23, _whole_year_rule.py).
     harvest_offset = {'Rabi': 1, 'Summer': 1,
                       'Kharif': 0, 'Autumn': 0, 'Winter': 0, 'Whole Year': 0}
 

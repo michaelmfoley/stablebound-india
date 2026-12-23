@@ -16,6 +16,9 @@ for two of the six seasons those differ:
 
     Kharif, Autumn, Winter    sown and harvested inside the same calendar year
     Rabi, Summer (Zaid)       sown in year Y, harvested in year Y+1
+    Whole Year                no season: dated Y, except the Whole Year rows of a crop
+                              its state files only as Rabi or Summer, dated Y+1
+                              (2026-12-23; the rule is in _whole_year_rule.py)
 
 This dataset publishes the harvest year, because that is when the crop existed as
 a crop. 
@@ -36,7 +39,9 @@ INPUTS
 OUTPUTS
 -------
   out/02_crop_stats_merged.csv   the combined record
-  out/02_diagnostics/            what the join changed or discarded
+  out/02_diagnostics/            what the join changed or discarded, and
+                                 whole_year_rabi_dating.csv: the state-crops whose
+                                 Whole Year rows are dated Y+1, with their evidence
 
     python pipeline/02_merge_des_update.py --compare
 """
@@ -90,14 +95,16 @@ def to_agricultural_start_year(stage01: pd.DataFrame) -> pd.DataFrame:
     return stage01
 
 
-def apply_harvest_year_rule(combined: pd.DataFrame) -> pd.DataFrame:
+def apply_harvest_year_rule(combined: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame | None]:
     """Step 4: re-derive Year and the season window for every row.
 
-    Everything is computed from `Source Year`, which nothing else modifies.
+    Everything is computed from `Source Year`, which nothing else modifies. Returns the
+    frame and the Whole Year rule's table of moved state-crops (`_whole_year_rule.py`),
+    None when there is no `Source Year` to apply it to.
     """
     if "Source Year" not in combined.columns:
         print("  WARNING no 'Source Year' column; cannot verify the harvest-year rule")
-        return combined
+        return combined, None
 
     combined = combined.copy()
 
@@ -136,7 +143,8 @@ def apply_harvest_year_rule(combined: pd.DataFrame) -> pd.DataFrame:
     period_dates = season_inputs[is_placeable].apply(get_period_dates, axis=1)
 
     # Captured before overwriting, so the console can report how many rows
-    # actually moved — the expected answer is "the Rabi and Summer rows", and a
+    # actually moved — the expected answer is "the Rabi and Summer rows, and the Whole
+    # Year rows of the Rabi-only state-crops", and a
     # wildly different count means something upstream is wrong.
     year_before = pd.to_numeric(combined.loc[is_placeable, "Year"], errors="coerce")
 
@@ -144,16 +152,33 @@ def apply_harvest_year_rule(combined: pd.DataFrame) -> pd.DataFrame:
     combined.loc[is_placeable, "End Period"] = period_dates["End Period"]
     # .values to assign positionally: period_dates carries the filtered frame's
     # index, and aligning on it here would be a no-op for the rows being set.
-    combined.loc[is_placeable, "Year"] = period_dates["Harvest Year"].values
+    # Whole Year rows of the state-crops filed only as Rabi or Summer are a Rabi harvest:
+    # dated Y+1, with the Rabi window as their period (2026-12-23, Michael; the rule, its
+    # evidence and why are in _whole_year_rule.py). Added after get_period_dates, so the
+    # season rule itself is unchanged and the season label stays "Whole Year".
+    from _whole_year_rule import is_moved, rabi_state_crops
+    whole_year_table = rabi_state_crops(combined)
+    moved = is_moved(combined, whole_year_table) & is_placeable
+    harvest = period_dates["Harvest Year"].values + moved[is_placeable].astype(int).values
+    if moved.any():
+        rabi_window = season_inputs[moved].assign(Season="Rabi").apply(get_period_dates, axis=1)
+        # The Rabi rule's own harvest year must be the one just given: one rule, two routes.
+        if not (rabi_window["Harvest Year"].to_numpy() == harvest[moved[is_placeable].to_numpy()]).all():
+            raise SystemExit("Whole Year rule: the Rabi window and the moved harvest year disagree")
+        combined.loc[moved, "Start Period"] = rabi_window["Start Period"]
+        combined.loc[moved, "End Period"] = rabi_window["End Period"]
+    print(f"  Whole Year rows dated at the second year (Rabi/Summer-only state-crops): "
+          f"{int(moved.sum()):,} rows in {len(whole_year_table)} state-crops")
+    combined.loc[is_placeable, "Year"] = harvest
 
-    n_moved = int((year_before.values != period_dates["Harvest Year"].values).sum())
+    n_moved = int((year_before.values != harvest).sum())
     print(f"  harvest-year rule applied to {int(is_placeable.sum()):,} rows; "
-          f"{n_moved:,} moved by a year (Rabi and Summer)")
+          f"{n_moved:,} moved by a year (Rabi, Summer, and the Whole Year rows above)")
 
     if (~is_placeable).any():
         print(f"  WARNING {int((~is_placeable).sum()):,} rows had no usable "
               "Source Year/Season and keep whatever the source gave them")
-    return combined
+    return combined, whole_year_table
 
 
 def compare(new_path: Path, reference: Path) -> None:
@@ -286,7 +311,7 @@ def main() -> int:
               else f"    {label}: {value}")
 
     # --- step 4: onto the published harvest-year convention ------------------
-    combined = apply_harvest_year_rule(combined)
+    combined, whole_year_table = apply_harvest_year_rule(combined)
 
     combined_path = out_dir / "02_crop_stats_merged.csv"
     combined.to_csv(combined_path, index=False)
@@ -294,6 +319,12 @@ def main() -> int:
 
     diagnostics_dir = out_dir / "02_diagnostics"
     n_diagnostics = write_diagnostics(tracker, diagnostics_dir)
+    # The Whole Year rule's moved state-crops and their evidence (2026-12-23); shipped in
+    # the deposit's supplementary/ folder.
+    if whole_year_table is not None:
+        whole_year_path = diagnostics_dir / "whole_year_rabi_dating.csv"
+        whole_year_table.to_csv(whole_year_path, index=False)
+        record(whole_year_path, args.manifest, stage="02_merge_des_update")
     print(f"wrote {combined_path}  "
           f"(+{n_diagnostics} diagnostics in {diagnostics_dir.name}/)")
 

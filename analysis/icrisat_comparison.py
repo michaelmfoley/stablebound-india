@@ -172,7 +172,8 @@ print("paired cells before the floor and the defect drop:", PAIRED_COUNTS)
 #
 # `resolve_defects` (stage 06b) turns each flag (state, DES source year, season, crop) into the
 # districts and harvest years it covers. Each flagged row moves to the agricultural year like any
-# other, and every 1966 cell it sends weight to is dropped.
+# other (Rabi, Summer and the Whole Year rows dated at their second year go back one year), and
+# every 1966 cell it sends weight to is dropped.
 
 # %%
 _spec = importlib.util.spec_from_file_location("release_format", REPO / "pipeline" / "06b_release_format.py")
@@ -186,7 +187,15 @@ with_ids["year"] = with_ids["year"].astype(int)
 resolved = release_format.resolve_defects(defects, with_ids)
 slug_of = crop_lookup.drop_duplicates("crop").set_index("crop")["slug"].to_dict()
 resolved["crop"] = resolved["crop"].map(slug_of)
-resolved["year"] = resolved["year"] + resolved["season"].map(R.SEASON_SHIFT).fillna(0).astype(int)
+# A flagged Whole Year row that stage 02 dated at its second year goes back a year too
+# (pipeline/_whole_year_rule.py, 2026-12-23), found in stage 05's list of the moved rows.
+from _whole_year_rule import read_moved_rows   # noqa: E402
+_moved = read_moved_rows(REPO / "out")
+_moved = set(zip(_moved["unit_id"], _moved["year"], _moved["variable"].str.replace(r"_(area_ha|production_mt)$", "", regex=True)))
+_back = [int(s == "Whole Year" and (u, y, c) in _moved) for u, y, s, c in
+         zip(resolved["unit_id"], resolved["year"], resolved["season"], resolved["crop"])]
+resolved["year"] = (resolved["year"] + resolved["season"].map(R.SEASON_SHIFT).fillna(0).astype(int)
+                    + R.WHOLE_YEAR_DATED_AS_RABI_SHIFT * pd.Series(_back, index=resolved.index))
 weights_rows = R.weights_frame(WEIGHTS)[["unit_id", "unit"]]
 flagged_cells = (resolved[resolved["crop"].isin(R.SHARED_CROPS)]
                  .merge(weights_rows, on="unit_id")[["unit", "crop", "year", "indicator", "code"]].drop_duplicates())
@@ -545,7 +554,8 @@ plt.show()
 # %%
 numbers = {
     "settings": {"overlap": list(OVERLAP), "floor_1000_units": FLOOR, "within": WITHIN, "min_changes": MIN_CHANGES,
-                 "season_shift": R.SEASON_SHIFT, "gur_factor": R.GUR_FACTOR, "nest_share": R.NEST_SHARE,
+                 "season_shift": R.SEASON_SHIFT,
+                 "whole_year_dated_as_rabi_shift": R.WHOLE_YEAR_DATED_AS_RABI_SHIFT, "gur_factor": R.GUR_FACTOR, "nest_share": R.NEST_SHARE,
                  "sliver_share": R.SLIVER_SHARE, "coverage_share": R.COVERAGE_SHARE, "x_min_pct": X_MIN,
                  "x_max_pct": X_MAX},
     "rule": {"icrisat_table": RULE.table_summary, "districts_by_route": pd.Series(RULE.route).value_counts().to_dict(),

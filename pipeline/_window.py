@@ -37,7 +37,9 @@ Why the current values:
 * ``ANALYSIS_END = 2022`` -- the last year with all six seasons. From 2023 the record is
   Kharif/Rabi/Summer only: Autumn, Winter and Whole Year would have to come from
   agricultural year 2023-24, which only the DES 2021-24 workbook covers, and it
-  does not carry them. The UPAG portal does not either -- it publishes Kharif,
+  does not carry them. (Since 2026-12-23 2023 does hold some Whole Year rows: those
+  of 2022-23 that the Whole Year rule dates at their second year, see
+  _whole_year_rule.py. Its own Whole Year rows, of 2023-24, are still missing.) The UPAG portal does not either -- it publishes Kharif,
   Rabi, Summer and a derived Total. So 2023 onward cannot be six-season complete
   from any currently available source, and 2022 is the natural end of the
   headline product.

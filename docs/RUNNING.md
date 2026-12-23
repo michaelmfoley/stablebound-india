@@ -142,8 +142,8 @@ out/06_stabilized/crop_stats_stabilized.csv
 
 That is the stabilized product: crop statistics aggregated onto boundaries that do not move.
 It is tidy — one row per stable group, year, season, crop and indicator (area, production or
-yield) — and has 857,569 rows covering 1998–2022. It is the authoritative file. A wide
-companion, `crop_stats_stabilized_wide.csv` (288,079 rows), puts area, production and yield for one
+yield) — and has 858,091 rows covering 1998–2022. It is the authoritative file. A wide
+companion, `crop_stats_stabilized_wide.csv` (288,253 rows), puts area, production and yield for one
 (stable group, year, season, crop) on a single row. Both are written by stage 06b from
 stage 06's `stats_aggregated.csv`, which is the same data keyed by the raw variable name.
 `stats_aggregated.csv` stays in `out/` for the analyses and figures that read it, but is not
@@ -193,7 +193,7 @@ Each row of the stabilized product is one measurement:
 | `complete` | true when every district in the group reported |
 | `missing_unit_ids` | which districts did not report |
 | `constituent_ids` | which districts did |
-| `notes` | empty, or short codes joined with `;`. In this file the only code is `suspected_defect:<code>`, a suspected defect in the source tables that this cell contains (section 6); the value is as published. README "Data notes" lists every code |
+| `notes` | empty, or short codes joined with `;`. In this file the codes are `suspected_defect:<code>`, a suspected defect in the source tables that this cell contains (section 6; the value is as published), and `whole_year_dated_as_rabi`, a `Whole Year` row dated at its harvest year (Agricultural years and harvest years, below). README "Data notes" lists every code |
 | `variable` | the raw variable name, for example `rice_area_ha` |
 
 ### Yield
@@ -218,18 +218,34 @@ as a crop. So a Rabi crop from agricultural year 2012-13 appears here as year 20
 are comparing against a source that uses the agricultural start year, you will need to
 account for this, and the offset differs by season.
 
-`Whole Year` rows carry the first calendar year of their agricultural year, which is a
-sowing-year label rather than a harvest-year one: the source gives no season, so nothing
-better is known row by row. For a crop the tables file as `Whole Year` throughout
+`Whole Year` rows have no season. Most carry the first calendar year of their agricultural
+year, which is a sowing-year label rather than a harvest-year one: nothing better is known
+row by row. The exception (since 2026-12-23, `pipeline/_whole_year_rule.py`) is a state
+that files a crop by season almost only as Rabi or Summer: at least 99% of its seasonal
+area in every agricultural year it reports the crop by season, over at least five such
+years in 1998–2022, perennial crops excluded. Its `Whole Year` rows are dated at the second
+year, the harvest year, like its Rabi rows, and carry `whole_year_dated_as_rabi` in
+`notes`. That covers 32 state–crop pairs, among them Madhya Pradesh's wheat and the other
+Rabi crops of its 2009-10 `Whole Year` filing (section 6); the deposit's
+`supplementary/whole_year_rabi_dating.csv` lists them with their evidence. Any share
+threshold from 90% to 99% and any minimum from three to five years selects the same 32. To
+recover the agricultural year from `year`, subtract one for Rabi, Summer and marked rows.
+The moved rows of agricultural year 2022-23 are dated 2023 and so are not in the release;
+they are in the deposit's `supplementary/crop_stats_partial_years.csv`.
+
+For a crop the tables file as `Whole Year` throughout
 (coconut, black pepper, cassava, banana, arecanut, cashew, garlic at 85% or more of planted
 area) the harvest falls mostly in the following calendar year, as it does for sugarcane
 whatever season label a state uses. A source that dates at harvest, as FAOSTAT documents
 it does, therefore labels those crops one year later than this record, and the paper's
 comparison meets them with FAOSTAT's next label, crop by crop (never row by row: a state
-switching between `Whole Year` and Kharif filing would otherwise double-count a year). For
-the mixed-season crops (onion, potato, ginger, chillies, tobacco, sweet potato, sesame) the
-comparison joins as published, and a user should expect their `Whole Year` rows to sit one
-year earlier than a harvest-dated source.
+switching between `Whole Year` and Kharif filing would otherwise double-count a year).
+Because the whole series moves, those crops' rows already at their harvest year (their Rabi
+and Summer rows, and garlic's marked rows) meet FAOSTAT one year after their harvest;
+garlic and arecanut have the largest such share. For the mixed-season crops (onion, potato,
+ginger, chillies, tobacco, sweet potato, sesame) the comparison joins as published, and a
+user should expect their unmarked `Whole Year` rows to sit one year earlier than a
+harvest-dated source.
 
 ### Completeness
 
@@ -280,8 +296,11 @@ every district equal to 95--99% of that district's total Rabi area and productio
 and 4.75 million MT for the state against about 0.01 Mha and 10,000 MT in the years around): a total row filed as a crop, which multiplies national small-millets area by seven for that year.
 Madhya Pradesh's 2009-10 record — 16.23 Mha across 38 crops — is filed under
 `Whole Year` instead of being split by season, so any season-filtered analysis loses that
-state for that year and a harvest-year series carries its 2010 Rabi harvests at 2009; the
-values are right, their season label is not. Rajgarh's 1999-00 Kharif soybean reads 3 ha and
+state for that year; the values are right, their season label is not. Since 2026-12-23 the
+Whole Year rule (section 5, "Agricultural years and harvest years") dates the crops the state otherwise files only as Rabi (wheat,
+rapeseed and mustard, masoor, linseed, peas and beans, khesari, safflower) at their harvest
+year, 2010; its other crops, barley among them, stay at 2009, so a harvest-year series of
+those carries their 2010 Rabi harvests at 2009. Rajgarh's 1999-00 Kharif soybean reads 3 ha and
 3 MT against more than 200,000 ha in the years around. Four production figures were added on
 2026-12-15: Gujarat's 2021-22 cotton (12,560 MT, about 1/100 of its usual crop), Haryana's
 2020-21 cotton (310 MT against a state figure of 308,000 MT), Madhya Pradesh's 2021-22 cotton

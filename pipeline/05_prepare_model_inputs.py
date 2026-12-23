@@ -278,6 +278,10 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
     # Whole Year row for 1999-00 shares calendar 1999 with a Rabi row from 1998-99,
     # a different source report entirely. Measured on this data, 949 of 1,126
     # calendar-year collisions were cross-agricultural-year — 84% of them wrong.
+    # Since 2026-12-23 some Whole Year rows are dated at their second year instead
+    # (_whole_year_rule.py): a 1999-00 one then shares calendar 2000 with the Kharif
+    # rows of 2000-01. The agricultural-year key is unaffected; this drop counts 405
+    # rows with and without that rule.
     # `Source Year` is carried through stages 01-04 for exactly this test.
     # NOTE the marker column is named `_has_sub`, not something more readable.
     # It survives into dropped_whole_year.csv as a column HEADER, so renaming it
@@ -319,6 +323,26 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
     else:
         print("    no 'Whole Year' rows duplicated sub-season data")
 
+    # --- Whole Year rows dated at the second year (2026-12-23, Michael) ---
+    # The readers that turn a harvest year back into an agricultural year (ICRISAT,
+    # matched events) see only (unit_id, year, season, variable), which cannot tell a
+    # moved Whole Year row from an unmoved one. A Whole Year row whose year is its
+    # agricultural start year + 1 was moved by stage 02's rule (_whole_year_rule.py);
+    # list them for those readers. The mixing count must be 0: a long-form key holding
+    # both a moved and an unmoved Whole Year row could not be moved back as one.
+    from _whole_year_rule import MOVED_ROWS_FILE
+    kept = long_form.loc[~is_redundant_annual]
+    moved = (kept["season"].eq("Whole Year")
+             & (kept["year"] == pd.to_numeric(kept["ag_year"].str.slice(0, 4)) + 1))
+    moved_rows = kept.loc[moved, ["unit_id", "year", "season", "variable"]].drop_duplicates()
+    moved_rows.to_csv(out_dir / MOVED_ROWS_FILE.name, index=False)
+    n_mixed = (kept[kept["season"].eq("Whole Year")].assign(m=moved)
+               .groupby(["unit_id", "year", "variable"])["m"].nunique().gt(1).sum())
+    print(f"  wrote {MOVED_ROWS_FILE.name} ({len(moved_rows):,} rows); "
+          f"keys mixing a moved and an unmoved Whole Year row: {int(n_mixed)}")
+    if n_mixed:
+        raise SystemExit(f"{int(n_mixed)} long-form keys would hold both a moved and an unmoved Whole "
+                         "Year row; the readers of whole_year_rabi_dated.csv cannot move them back")
     long_form = (long_form.loc[~is_redundant_annual]
                  .drop(columns=["_has_sub", "ag_year"]).reset_index(drop=True))
 
@@ -407,8 +431,9 @@ def main() -> int:
     print("preparing stats...")
     stats_out = prepare_stats(stats_path, out_dir, args.base_year, args.max_year)
 
+    from _whole_year_rule import MOVED_ROWS_FILE
     for output_path in (lineage_out, baseline_out, name_changes_out, stats_out,
-                        out_dir / "crop_lookup.csv"):
+                        out_dir / "crop_lookup.csv", out_dir / MOVED_ROWS_FILE.name):
         record(output_path, args.manifest, stage="05_prepare_model_inputs")
 
     # Recorded separately because it is written conditionally — there may be no

@@ -71,7 +71,7 @@ row and what in the source is likely to surprise you.
   came from and which did not report (`constituent_ids`, `missing_unit_ids`, `complete`).
   The source cannot tell "grows none of that crop" from "did not report that crop".
 - **Eight source values are suspected to be wrong.** They are published as reported and
-  flagged in the `notes` column, so filtering on flags in that column removes them. One example: Haryana's 2020-21 cotton was entered in thousands of bales under a header of bales.
+  flagged in the `notes` column, so filtering out rows whose `notes` contain `suspected_defect:` removes them (the column carries other codes too; see "Data notes"). One example: Haryana's 2020-21 cotton was entered in thousands of bales under a header of bales.
 - **Some crops are not here.** Chickpea (gram) is in the Ministry's tables we use starting only in 2021, so it is left out of the whole record.
 - **The source has gaps.** Jharkhand reports nothing in 2000–2001, and Delhi has no district
   figures. A blank on a map is not necessarily a boundary problem.
@@ -90,6 +90,7 @@ these codes separated by `;`:
 | code | found in | what it means |
 |---|---|---|
 | `suspected_defect:<name>` | both statistics files and the district file | The value includes a source figure suspected to be wrong. It is published as reported. Each `<name>` is described, with its evidence, in `pipeline/suspected_defects.csv`. |
+| `whole_year_dated_as_rabi` | both statistics files and the district file | A `Whole Year` row dated at the second calendar year of its agricultural year, its harvest year, instead of the first, because its state files this crop by season almost only as Rabi or Summer (at least 99 % of its seasonal area in every year it does). Like a Rabi row, it belongs to the agricultural year one before its `year`. The rule and its evidence are in `pipeline/_whole_year_rule.py` and the deposit's `supplementary/whole_year_rabi_dating.csv`. |
 | `shared_id` | the district file | The source reported a new district before it officially existed, so its rows are filed under the district it came from, e.g. Raipur, Baloda Bazar and Gariaband all under Raipur in 2011. The stable statistics are unaffected. In the district file, group by district name, not by `ADM2_ID`, around such years. |
 
 ## What is in this repository

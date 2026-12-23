@@ -65,12 +65,15 @@ intermediates/           lineage, baseline, name changes, crop crosswalk,
                          the two large derived CSVs (02_crop_stats_merged,
                          04_..._with_ids), both cut at agricultural year
                          2022-23 (so they hold its Rabi and Summer rows,
-                         harvest year 2023, which stage 05 needs)
+                         harvest year 2023, which stage 05 needs, and the
+                         Whole Year rows the Whole Year rule dates at 2023)
 adaptive/                the adaptive-coarsening breakpoint counts behind the appendix
                          figure (seeded, 1998-2022) and their provenance
 posteriors/              the two BEAST breakpoint files the figures read
 supplementary/           the partial harvest years 1997, 2023 and 2024, as reported and
-                         not stabilized; not part of the dataset (see its README.txt)
+                         not stabilized; not part of the dataset (see its README.txt);
+                         and the evidence for the Whole Year rule
+                         (whole_year_rabi_dating.csv, one row per state-crop pair)
 ```
 
 Total about 0.9 GB (`package_deposit.py --dry-run`). The dataset (`products/`) ends at
@@ -277,9 +280,9 @@ Since 2026-12-17 the release and the analysis cover the same years:
 
 |                                    | years      | district-level records |
 | ---------------------------------- | ---------- | ---------------------- |
-| **released dataset**         | 1998–2022 | 700,745                |
-| **analysis window**          | 1998–2022 | 700,745                |
-| stage 05's long form (not stabilized) | 1997–2024 | 741,809                |
+| **released dataset**         | 1998–2022 | 701,097                |
+| **analysis window**          | 1998–2022 | 701,097                |
+| stage 05's long form (not stabilized) | 1997–2024 | 741,811                |
 
 The source also publishes harvest year 1997, and 2023 and 2024, and stage 05 keeps them in
 its internal long form. They are not in the stabilized dataset. They ship, as reported and
@@ -294,7 +297,7 @@ statistics to 1998–2022 before aggregation and `package_deposit.py` cuts the d
 intermediates at 2022 (they keep 1997, as reported). Both windows come from
 `pipeline/_window.py`.
 
-The stabilized product carries **yield** as well as area and production: 284,745 yield
+The stabilized product carries **yield** as well as area and production: 284,919 yield
 rows, one per (crop, season, year, stable group) in which at least one district reported
 both production and area. A yield is computed only from the districts that reported both,
 so its `constituent_ids` can be a subset of the area row's; this is stablebound's
@@ -325,7 +328,7 @@ was spread over eight columns; see "Changes to the data".)
 and did not report (`missing_unit_ids`), and whether that list is empty (`complete`). A
 missing district may simply not grow the crop; the source cannot tell the two apart. The
 wide file keeps one flag for its three measures, `complete_all` (every measure present was
-complete), and the yield's district list, `yield_constituent_ids`. In 667 of its 284,745 rows
+complete), and the yield's district list, `yield_constituent_ids`. In 667 of its 284,919 rows
 with a yield, area, production and yield do not all come from the same districts; the long
 file has the detail.
 
@@ -334,7 +337,8 @@ file has the detail.
 | code | in | meaning | rows | the cases are listed in |
 |---|---|---|---|---|
 | `suspected_defect:<name>` | long, wide, district file | the cell contains a source value suspected to be wrong (Known issues below); the value is published as reported | 1,872 long, 668 wide, 849 district | `pipeline/suspected_defects.csv`, one row per defect with its evidence |
-| `shared_id` | district file | this row's `ADM2_ID` carries more than one source district name in this year: the source reported a new district before our list has it, so its rows are filed under the district it came from (Raipur, Baloda Bazar and Gariaband all under old Raipur in 2011). The stable statistics are unaffected, because every part lies in the same stable group; group the district file by `Admin 2`, not by `ADM2_ID`, around such years | 1,319 rows in 31 id-years | the district file itself (filter `notes`); `intermediates/04_matching/match_log.csv` gives each name's match |
+| `whole_year_dated_as_rabi` | long, wide, district file | a `Whole Year` row dated at the second calendar year of its agricultural year, its harvest year, because its state files the crop by season almost only as Rabi or Summer (Changes to the data, 2026-12-23); it belongs to the agricultural year one before its `year`, like a Rabi row | 7,660 long, 2,560 wide, 2,731 district | `pipeline/_whole_year_rule.py` (the rule); the deposit's `supplementary/whole_year_rabi_dating.csv` (the 32 state–crop pairs and their evidence) |
+| `shared_id` | district file | this row's `ADM2_ID` carries more than one source district name in this year: the source reported a new district before our list has it, so its rows are filed under the district it came from (Raipur, Baloda Bazar and Gariaband all under old Raipur in 2011). The stable statistics are unaffected, because every part lies in the same stable group; group the district file by `Admin 2`, not by `ADM2_ID`, around such years | 1,327 rows in 32 id-years | the district file itself (filter `notes`); `intermediates/04_matching/match_log.csv` gives each name's match |
 
 Two properties of the record are not marked row by row, because they cannot be told from a
 single row; both are under Known issues: in the year a district splits, the old district's
@@ -406,9 +410,11 @@ Worth knowing before you plot anything:
   Rabi area and production (4.48 Mha and 4.75 million MT for the state against about 0.01 Mha and
   10,000 MT in the years around): a total row filed as a crop
   (`mh_2011_rabi_small_millets_total_row`); Madhya Pradesh's 2009-10 record is filed
-  under `Whole Year` rather than split across seasons, so a harvest-year series carries its
-  2010 Rabi harvests at 2009 (`mp_2009_whole_year_filing`, flagged for the 18 crops the state
-  files seasonally in the neighbouring years; its values are right, their season is not);
+  under `Whole Year` rather than split across seasons, so a season-filtered series loses the
+  state that year (`mp_2009_whole_year_filing`, flagged for the 18 crops the state
+  files seasonally in the neighbouring years; its values are right, their season is not;
+  since 2026-12-23 the Whole Year rule dates the seven it otherwise files only as Rabi,
+  wheat among them, at their harvest year, 2010, while barley and the rest stay at 2009);
   Rajgarh's 1999-00 Kharif soybean reads 3 ha (`mp_rajgarh_1999_kharif_soybean`); and four
   production figures added on 2026-12-15: Gujarat's 2021-22 cotton at about 1/100 of its usual
   crop (`gj_2021_kharif_cotton_production`), Haryana's 2020-21 cotton entered in thousands of
@@ -508,11 +514,12 @@ fingerprint (`tests/fingerprint.py`) pins the new values.
   lacks Rabi and Summer, because agricultural year 1996-97 is not in the source, so it is no
   longer in the release or the analysis, and the stable boundary is now built for 1998, the
   first complete harvest year (`pipeline/_window.py`). The release covers 1998-2022. The
-  rows outside it, 1997 (11,740), 2023 (22,440) and 2024 (6,884), are written as reported,
+  rows outside it, 1997 (11,370), 2023 (22,460) and 2024 (6,884), are written as reported,
   by district id and not stabilized, to `out/05_model_inputs/crop_stats_partial_years.csv`,
   shipped in the deposit's `supplementary/` folder and not part of the dataset; each row's
-  `notes` names the seasons its year lacks (1997: Rabi, Summer; 2023: Autumn, Whole Year,
-  Winter; 2024: all but Rabi and Summer). The finer base gives 518 stable polygons with
+  `notes` names the seasons its year lacks (1997: Rabi, Summer; 2023: Autumn, Winter; 2024:
+  all but Rabi and Summer). (Until the Whole Year rule of 2026-12-23 this gave 11,740 rows
+  for 1997 and 22,440 for 2023, and 2023 lacked Whole Year too.) The finer base gives 518 stable polygons with
   statistics instead of 475, and 288,079 area rows instead of 268,498. National area and
   production totals for 1998-2022 are unchanged. The breakpoint comparison now runs both
   series over the same years, 1998-2022 (before, the name-matched series kept 1997).
@@ -527,9 +534,29 @@ fingerprint (`tests/fingerprint.py`) pins the new values.
   to 3,214,428 km2 (the disputed feature is not counted): at base 1998, name-only matching
   misplaces 24.47 % of India's area instead of 24.69 % (21.43 % misattributed and 3.03 %
   unmatched, instead of 21.63 % and 3.07 %).
+- **Whole Year rows of Rabi-only state-crops are dated at their harvest year** (2026-12-23,
+  Michael; `pipeline/_whole_year_rule.py`). A `Whole Year` row has no season and was dated
+  at the first calendar year of its agricultural year, a sowing-year label. Where a state
+  files a crop by season almost only as Rabi or Summer, that put its `Whole Year` harvests a
+  year early: Madhya Pradesh's 2009-10 record, filed entirely as `Whole Year`, set national
+  wheat area 16.4% above FAOSTAT in 2009 and 15.6% below in 2010. The rule: for a state and
+  an annual crop with at least 99% of its seasonal area in Rabi or Summer in every
+  agricultural year it reports the crop by season, over at least five such years in
+  1998-2022, its `Whole Year` rows are dated at the second year, like its Rabi rows, take
+  the Rabi period (1 October to 30 April) in the district file, and carry
+  `whole_year_dated_as_rabi` in `notes`. It selects 32 state-crop pairs (2,731 district
+  rows, 10.77 Mha); any share threshold from 90% to 99% and any minimum from three to five
+  years selects the same pairs. Their list and evidence ship in the deposit's
+  `supplementary/whole_year_rabi_dating.csv`. National wheat area then reads 0.3% and 0.1%
+  above FAOSTAT in 2009 and 2010. National totals by agricultural year are unchanged; by
+  harvest year, the moved rows change years, and those at the window's edges enter (1997-98
+  rows, now 1998) or leave (2022-23 rows, now 2023, in the partial years file) the release.
+  The ICRISAT comparison moves the marked rows back to their agricultural year, so it is
+  unchanged. Released records 700,745 to 701,097; stabilized long rows 857,569 to 858,091.
 
-The released dataset (1998-2022) therefore has 700,745 district-level records and the
-stabilized long file 857,569 rows (`tests/fingerprint.py`, 2026-12-17). The last release with
+The released dataset (1998-2022) therefore has 701,097 district-level records and the
+stabilized long file 858,091 rows (`tests/fingerprint.py`, 2026-12-23; 700,745 and 857,569
+before the Whole Year rule of that date). The last release with
 base year 1997 had 712,485 and 799,294 (1997-2022); the first release had 713,437 and
 800,330. (Until 2026-12-17 this sentence gave 713,431 and 799,834, which an earlier fix had
 already changed.)

@@ -68,16 +68,19 @@ ensure_proj()
 import geopandas as gpd  # noqa: E402
 
 VAR_RE = re.compile(r"^(?P<crop>.+)_(?P<kind>area_ha|production_mt)$")
-# --- Season overlap, rechecked on current data (2026-12-17) ---
+# --- Season overlap, recounted at base 1998 after the Whole Year rule (2026-12-23) ---
 # Why: the earlier note said seasonal and "Whole Year" rows never coexist for the same
-# (id, year). That holds for rice (0 of 11,437 (id, year) area cells) but not for every
-# crop: 774 of 228,171 (id, crop, year) area cells carry both, in 24 crops. In 772 the
+# (id, year). That holds for rice (0 of 12,098 (id, year) area cells) but not for every
+# crop: 453 of 244,381 (id, crop, year) area cells carry both, in 16 crops. In 441 the
 # same district has both, because it switched between season and Whole Year reporting:
 # harvest year Y then holds Rabi or Summer of agricultural year Y-1 and Whole Year of Y
 # (Adilabad dry chillies 1999: Rabi 1998-99 700 ha + Whole Year 1999-00 8,980 ha; stage
-# 05 has 941 such district cells, none pairing Whole Year with Kharif, Autumn or
-# Winter). The other 2 are different districts of one group. No source row is summed
-# twice, but such an "All seasons" total spans two agricultural years. Recorded, not changed.
+# 05 has 490 such district cells, none pairing Whole Year with Kharif, Autumn or Winter,
+# and none with a Whole Year row the rule dated at the second year). The other 12 are
+# different districts of one group. No source row is summed twice, but such an "All
+# seasons" total spans two agricultural years. Recorded, not changed. The Whole Year rule
+# (pipeline/_whole_year_rule.py) halved these: it dates a Rabi-only state's Whole Year rows
+# with its Rabi rows (stage 05 had 941 such district cells before it).
 TOTAL_SEASON = "Total (all seasons)"
 
 #: Shown under the panel when the base year on screen is not the release's. {base} is

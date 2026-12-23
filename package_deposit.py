@@ -96,6 +96,11 @@ PIPELINE_OUTPUTS = [
     # Michael). Copied whole: no year filter, since these rows are the years outside the window.
     ("out/05_model_inputs/crop_stats_partial_years.csv", "supplementary/crop_stats_partial_years.csv", True, None),
     # --- the partial harvest years (end) ---
+    # The Whole Year rule's evidence (2026-12-23, Michael; pipeline/_whole_year_rule.py): the
+    # state-crops whose Whole Year rows are dated at the second year of their agricultural year,
+    # with the filings behind each. Copied whole. It documents the `whole_year_dated_as_rabi`
+    # code in the products' `notes` column.
+    ("out/02_diagnostics/whole_year_rabi_dating.csv", "supplementary/whole_year_rabi_dating.csv", True, None),
     # --- the adaptive-coarsening counts (begin, 2026-12-17) --- why: they replace the frozen
     # 1997-2022 table (analysis/adaptive/breakpoint_counts_1997_2022.csv) that TREES used to ship.
     # The appendix figure and its macros read these; analysis/adaptive_coarsening.py writes them,
@@ -119,6 +124,19 @@ The rows are as reported, by district id (unit_id), and are NOT stabilized: they
 any stable boundary, and a district id here refers to that year's district. Columns: unit_id,
 year (harvest year), season, variable, value, notes. Use them with care, and never pool them
 with the stabilized files in products/.
+
+whole_year_rabi_dating.csv -- documents how the dataset dates some Whole Year rows.
+
+A Whole Year row has no season and is dated at the first calendar year of its agricultural
+year, except where its state files the crop only as Rabi or Summer: those rows are dated at
+the second year, the harvest year, like the state's Rabi rows, and carry the code
+`whole_year_dated_as_rabi` in the `notes` column of the files in products/ and of the
+district file. This file lists every such state-crop, one row each: Admin 1 (state, as
+reported), Source crop, whole_year_rows and whole_year_area_ha (its Whole Year rows, all
+years), n_years (agricultural years with seasonal planted area whose harvest year is in
+{start}-{end}) and min_share (the lowest yearly share of that seasonal area in Rabi or
+Summer). A state-crop is listed when it is not perennial, n_years is at least 5 and
+min_share at least 0.99.
 """
 
 
