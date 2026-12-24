@@ -29,9 +29,10 @@
 # **Why it is not polygons times years.** Pooling changes which cells exist. Two
 # districts that must be pooled from the base year report as one polygon; from a base year
 # after their split they report as two. So the count can rise with a later base year
-# even though the window shrinks by a year. The dashed line isolates the effect: the
-# base-year mesh restricted to the same years, which is what a user gets by keeping the
-# coarsest product and simply starting later.
+# even though the window shrinks by a year. The base-year mesh restricted to the same
+# years (`n_data_points_base_mesh`, what a user gets by keeping the coarsest product and
+# simply starting later) isolates that effect; it stays in the counts table but is no
+# longer drawn (2026-12-23, Michael: a coauthor found the second line confusing).
 
 # %% [markdown]
 # ## 1. Setup & constants
@@ -74,7 +75,6 @@ FIG_HEIGHT = pc.W_MID * 0.46                                     # EDIT
 XTICK_STEP = 5                                                   # EDIT: base-year tick spacing
 LINES = {
     'product':   pc.Line('Product built at the base year', color=pc.C_OURS, marker='o', ms=pc.MARKER_REF, lw=pc.LINE_OURS),
-    'base_mesh': pc.Line(f'{BASE_YEAR} mesh, same years', color=pc.C_SEAM, ls='--', lw=pc.LINE_GUIDE),   # the first base year's mesh, years >= B
     'polygons':  pc.Line('Stable polygons with statistics', color=pc.C_OURS, marker='o', ms=pc.MARKER_REF, lw=pc.LINE_OURS),
     'ceiling':   pc.Line('Present-day districts', color=pc.C_SEAM, ls=':', lw=pc.LINE_GUIDE),
 }
@@ -82,7 +82,6 @@ LINES = {
 # legend labels, which existed only in the Jupyter twin and were lost; restored here so the paper
 # figure is reproducible.
 LINES['product'].label = 'Base year $t_0$'
-LINES['base_mesh'].label = f'Base year {BASE_YEAR}'
 LINES['polygons'].label = 'Stable polygons\nwith statistics'
 LINES['ceiling'].label = 'Modern districts'
 # --- end paper wording ---
@@ -104,8 +103,7 @@ print(table[['base_year', 'n_years', 'n_data_points', 'n_data_points_base_mesh',
 # %% [markdown]
 # ## 3. Draw
 #
-# Panel (a): data points in the product built at each base year, against the first
-# base year's mesh over the same years. Panel (b): stable polygons carrying statistics,
+# Panel (a): data points in the product built at each base year. Panel (b): stable polygons carrying statistics,
 # with the number of present-day districts (shapefile features matched to a unit) as the
 # ceiling no base year can pass.
 
@@ -114,7 +112,6 @@ fig, (ax_points, ax_polys) = plt.subplots(1, 2, figsize=(FIG_WIDTH, FIG_HEIGHT),
 years = table['base_year']
 
 LINES['product'].plot(ax_points, years, table['n_data_points'])
-LINES['base_mesh'].plot(ax_points, years, table['n_data_points_base_mesh'])
 ax_points.set_ylabel('Data points\n(area and production values)')
 ax_points.yaxis.set_major_formatter(FuncFormatter(pc.format_thousands))
 ax_points.set_ylim(bottom=0)

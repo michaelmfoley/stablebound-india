@@ -285,7 +285,7 @@ for crop in CROPS:
 LINES['icrisat_size'].vline(ax, icrisat_q)
 ax.text(icrisat_q + 0.008, 0.02, 'ICRISAT district size', transform=ax.get_xaxis_transform(),
         rotation=90, ha='left', va='bottom', color='0.35', fontsize='small')
-ax.set_xlabel('$q$ (adaptive coarsening percentile threshold)')
+ax.set_xlabel('Adaptive coarsening percentile threshold ($q$)')   # 2026-12-23, Michael: name first, symbol after
 ax.set_ylabel(f'Breakpoints per polygon-year\n(posterior > {BP_THRESHOLD})')
 ax.legend(loc=LEGEND_LOC)
 ax.set_ylim(bottom=0)

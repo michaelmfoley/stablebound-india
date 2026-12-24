@@ -534,7 +534,7 @@ ax.set_xlim(X_MIN, X_MAX)
 ax.set_ylim(0, 1)
 if PAPER_WORDING:
     ax.set_xlabel("Difference between\nStableBound-India and ICRISAT (%)")
-    ax.set_ylabel("Share of All Records\n(District-crop-year combinations)")
+    ax.set_ylabel("Fraction of All Records\n(District-crop-year combinations)")   # 2026-12-23, Michael: "fraction", not "share"
 else:
     ax.set_xlabel("Gap between StableBound-India and ICRISAT (%)")
     ax.set_ylabel("Share of district-crop-years")
