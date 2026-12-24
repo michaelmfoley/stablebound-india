@@ -433,7 +433,11 @@ def make_map(district_info, split_years_all, id_to_name, id_to_state):
         ax_inset.set_ylabel('Split events')
         ax_inset.tick_params(labelsize=pc.TICK_SIZE - 1)
         ax_inset.set_title('Splits by year', loc='left', pad=3)
-        ax_inset.set_xticks(ax_inset.get_xticks()[::3])
+        # The x-axis starts at the window (2026-12-24, Michael). Thinning matplotlib's automatic
+        # ticks kept a 1990 tick, which stretched the axis back to 1990 and left white space
+        # before the first bar (the window began in 1991 until the 1998 cut). Ticks every decade.
+        ax_inset.set_xlim(WINDOW_START - 0.6, WINDOW_END + 0.6)
+        ax_inset.set_xticks(range(-(-WINDOW_START // 10) * 10, WINDOW_END + 1, 10))
 
     # The paper figure split_overview_map.*
     pc.save_figure(fig, 'split_overview_map', fig_dir=FIG_OUT, lines=LINES)

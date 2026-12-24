@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math  # 2026-12-24: the pooled background-rate test (BreakpointExpectedPooled)
 import re   # 2026-12-17: the decimal-claim comparison in compute()
 import sys
 from pathlib import Path
@@ -146,6 +147,7 @@ CLAIM_CHECKS: list[tuple[str, bool]] = []
 # Keep in step with the reads in compute() and main().
 PAPER_INPUTS = (
     "02b_crop_stats_coded.csv", "03_admin_snapshots.csv", "04_crop_stats_with_ids.csv",
+    "04_matching/match_log.csv",
     "05_model_inputs/crop_stats_long.csv", "05_model_inputs/dropped_whole_year.csv",
     "02_diagnostics/whole_year_rabi_dating.csv", "05_model_inputs/whole_year_rabi_dated.csv",
     f"06_stabilized/stable_{BASE_YEAR}.geojson", "06_stabilized/crop_stats_stabilized.csv",
@@ -379,6 +381,24 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             ("NlineageWarnings", n_findings_warning, "0", "of which warning severity"),
         ]
 
+    # Name matches filed under an ancestor district (2026-12-24, Michael): Sect. 2 and Appendix C
+    # typed "413 of the 16,314", which no longer reproduced. Stage 04's match log has one row per
+    # (state, district, year) name; rows tagged "+ancestor_walk" are names the statistics report
+    # before the district's official creation, filed under the parent that still covered the area.
+    # The 'filter' rows (Delhi's state total, 2008-2020) are dropped, not matched, so they are not
+    # counted as name matches.
+    match_log_path = out / "04_matching" / "match_log.csv"
+    if match_log_path.exists():
+        match_log = pd.read_csv(match_log_path, usecols=["method"])
+        matched = match_log[match_log["method"] != "filter"]
+        quantities += [
+            section(S_LINEAGE),
+            ("NnameMatches", len(matched), "-",
+             "stage 04 match log: (state, district, year) names matched to a district (Delhi's filtered state total excluded)"),
+            ("NmatchMovedToParent", int(matched["method"].str.contains("ancestor_walk", regex=False).sum()), "-",
+             "stage 04 match log: of those, names filed under the parent district (reported before official creation)"),
+        ]
+
     # Stage 08 -- naive name-matching against a modern shapefile. The figures
     # moved when the duplicate-id gate was enforced: with two features sharing
     # one id, one district's area was counted against another's lineage.
@@ -473,6 +493,46 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 ("EnrichmentStableLo", round(enrichment["stable_ci_at_0_9"][0], 1), "-",
                  "breakpoint_enrichment: 95% bootstrap interval of the stable-boundary enrichment at tau=0.9, low"),
                 ("EnrichmentStableHi", round(enrichment["stable_ci_at_0_9"][1], 1), "-", "breakpoint_enrichment: same, high"),
+            ]
+        # The share of (event, crop) pairs that would be flagged by chance, for the abstract
+        # (2026-12-24, Michael and coauthor): it sets BreakpointPnaive / BreakpointPstable against
+        # what the background rate alone predicts. Expected flagged data points = background rate
+        # x the data points inside the +-1 year windows of the pairs, as a share of the pairs.
+        # The rates count each stable series once (Fig 7); the window counts, like the observed
+        # shares, count a series shared by several pairs once per pair.
+        if "naive_rate_bg_at_0_9" in enrichment and breakpoints and "naive_window_years" in breakpoints:
+            pairs = breakpoints["n_event_crop_pairs"]
+            quantities += [
+                ("BreakpointExpectedNaive",
+                 round(100 * enrichment["naive_rate_bg_at_0_9"] * breakpoints["naive_window_years"] / pairs, 2), "-",
+                 "share of event-crop pairs expected flagged from the background rate alone, name matching (%)"),
+                ("BreakpointExpectedStable",
+                 round(100 * enrichment["stable_rate_bg_at_0_9"] * breakpoints["stable_window_years"] / pairs, 2), "-",
+                 "same under the stable boundary (%)"),
+            ]
+            # One baseline for both records (2026-12-24, Michael): the two background rates do not
+            # differ beyond sampling noise (two-proportion z-test below, years treated as independent;
+            # within-series correlation only widens the noise), so the abstract states one expected
+            # share from the pooled rate. Pooled rate = all flagged background data points / all
+            # background data points; window = the mean of the two records' window data points.
+            # Rounding the two separate shares instead would not work: 2.69 -> 3 but 2.45 -> 2.
+            # The flagged counts are recovered as round(rate x n). numbers.json stores the rates to 4
+            # decimals, so rate x n is off by at most n x 0.00005; below 0.5 the rounding is exact.
+            n_bg = (enrichment["naive"]["n_bg"], enrichment["stable"]["n_bg"])
+            if max(n_bg) * 0.00005 >= 0.5:
+                raise SystemExit("BreakpointExpectedPooled: background counts too large to recover "
+                                 "flagged counts from 4-decimal rates; write the counts to numbers.json")
+            k_bg = (round(enrichment["naive_rate_bg_at_0_9"] * n_bg[0]),
+                    round(enrichment["stable_rate_bg_at_0_9"] * n_bg[1]))
+            pooled_rate = sum(k_bg) / sum(n_bg)
+            z = ((k_bg[0] / n_bg[0] - k_bg[1] / n_bg[1])
+                 / math.sqrt(pooled_rate * (1 - pooled_rate) * (1 / n_bg[0] + 1 / n_bg[1])))
+            p_value = math.erfc(abs(z) / math.sqrt(2))
+            window = (breakpoints["naive_window_years"] + breakpoints["stable_window_years"]) / 2
+            quantities += [
+                ("BreakpointExpectedPooled", round(100 * pooled_rate * window / pairs, 2), "-",
+                 "share of event-crop pairs expected flagged from the pooled background rate of both "
+                 f"records (%); the two rates differ by z={z:.2f}, p={p_value:.2f}"),
             ]
 
     # Stable polygons that pool more than one district, and the share of the record in them.

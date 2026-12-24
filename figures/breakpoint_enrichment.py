@@ -327,6 +327,28 @@ naive_event_years = (
 # Stable: restrict to the event universe.
 stable_universe = stable_post[stable_post['stable_id'].isin(stable_event_years)].copy()
 
+# --- top three crops per child district (2026-12-24, Michael) ---
+# Why: the text and the 2x2 in analysis/breakpoint_attribution.py count breakpoints on the
+# three largest crops of each child district; until today this figure used every crop, so
+# its ratios and the 2x2's counts described different series. Keep exactly the
+# (event, crop) and (stable group, crop) pairs of that 2x2, read from its own output
+# (written by the line before this script in `make paper`), so the two cannot drift apart.
+# Tested in scratch on the ec926a8 build: 457 name-matched and 353 stable series remain
+# (rows 67,894 -> 10,339 and 51,449 -> 8,444); tau = 0.9 ratio 4.40 -> 8.86 name-matched,
+# 1.52 -> 1.56 stable.
+TOP_PAIRS = REPO / 'out' / 'analysis' / 'breakpoint_attribution' / 'event_attribution_top.csv'
+_top = pd.read_csv(TOP_PAIRS)
+_naive_keys = set(zip(_top['naive_id'], _top['crop']))
+_stable_keys = set(zip(_top['stable_id'], _top['crop']))
+_n_naive, _n_stable = (naive_post.groupby(['naive_id', 'crop']).ngroups,
+                       stable_universe.groupby(['stable_id', 'crop']).ngroups)
+naive_post = naive_post[[k in _naive_keys for k in zip(naive_post['naive_id'], naive_post['crop'])]].reset_index(drop=True)
+stable_universe = stable_universe[[k in _stable_keys for k in zip(stable_universe['stable_id'], stable_universe['crop'])]].reset_index(drop=True)
+print(f'top-3 crops per child district ({len(_top)} event-crop pairs): name-matched series '
+      f'{_n_naive:,} -> {naive_post.groupby(["naive_id", "crop"]).ngroups:,}; stable series '
+      f'{_n_stable:,} -> {stable_universe.groupby(["stable_id", "crop"]).ngroups:,}')
+# --- end top three crops ---
+
 naive_tab = enrichment_table(naive_post, 'naive_id', naive_event_years, WINDOW, THRESHOLDS)
 stable_tab = enrichment_table(stable_universe, 'stable_id', stable_event_years, WINDOW, THRESHOLDS)
 
@@ -445,7 +467,7 @@ fig, ax = plt.subplots(figsize=(FIG_WIDTH, FIG_HEIGHT), layout='constrained')
 x = np.asarray(THRESHOLDS)
 LINES['unity'].hline(ax, 1.0)
 if LINES['unity'].show:                                          # the note belongs to the guide
-    ax.text(x[0], 0.75, ' No different from background', va='bottom', ha='left',
+    ax.text(x[0], 0.25, ' No different from background', va='bottom', ha='left',   # 0.25: below the stable band (Michael, 2026-12-24)
             fontsize=pc.TICK_SIZE, color=pc.C_SEAM)              # EDIT: annotation position
 
 for key, tab, lo, hi in [('naive', naive_tab, naive_lo, naive_hi),
@@ -456,7 +478,10 @@ for key, tab, lo, hi in [('naive', naive_tab, naive_lo, naive_hi),
 
 ax.set_xlabel('BEAST breakpoint posterior threshold $\\tau$')
 ax.set_ylabel('Breakpoint rate at events / background')
-ax.set_ylim(bottom=0)
+# Top just above the highest band edge (2026-12-24: Michael capped the axis at a typed 19.0 to drop
+# the empty space; computed instead, because 19.0 clipped the name-matched band, whose upper edge at
+# tau = 0.99 was 19.38, and a typed value would drift with the data).
+ax.set_ylim(bottom=0, top=1.02 * float(np.nanmax(np.r_[naive_hi, stable_hi])))
 ax.legend(loc=LEGEND_LOC)
 
 pc.save_figure(fig, 'breakpoint_enrichment', fig_dir=OUT_DIR, lines=LINES)   # the paper figure
@@ -510,6 +535,7 @@ numbers = {
     'posteriors_missing_mode': _provenance.get('missing', 'interpolate' if _provenance else None),
     'posteriors_source': str(POSTERIORS),
     'thresholds': [float(t) for t in THRESHOLDS],
+    'series': 'top three crops per child district (pairs in event_attribution_top.csv)',   # 2026-12-24
     'naive': {
         'n_event': int(naive_tab['n_event'].iloc[0]),
         'n_bg': int(naive_tab['n_bg'].iloc[0]),
