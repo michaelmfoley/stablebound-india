@@ -99,7 +99,7 @@ these codes separated by `;`:
 pipeline/    the steps that build the dataset, 01 to 09, run in order by the Makefile
 analysis/    the paper's checks: comparisons with ICRISAT and FAOSTAT, the breakpoint analyses
 figures/     one script per figure in the paper
-viewer/      builds the interactive map
+viewer/      builds the two interactive pages: crop explorer and district lineage explorer
 tools/       preparing the district boundary file
 tests/       automated checks (pytest)
 docs/        guides for users, and the full reference

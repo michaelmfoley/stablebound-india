@@ -561,6 +561,7 @@ HTML = r"""<!doctype html>
    border:1px solid var(--line);padding:16px 18px;
    max-height:calc(100% - 28px);overflow:auto}
  h1{font-size:15px;margin:0 0 14px;font-weight:700}
+ .other{display:block;margin:-8px 0 14px;font-size:12px;color:var(--dim)}
  .row{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;
    gap:10px;margin-bottom:10px}
  /* Grid and flex items default to min-width:auto, so a number input's intrinsic
@@ -622,6 +623,7 @@ HTML = r"""<!doctype html>
 <div id="map"><svg id="svg"><g id="g"></g></svg></div>
 <div id="panel">
   <h1>Stable Boundary Crop Explorer</h1>
+  <a class="other" href="./lineage.html">How the districts changed: lineage explorer</a>
   <div class="row"><label for="crop">Crop</label><select id="crop"></select></div>
   <div class="row"><label for="season">Season</label><select id="season"></select></div>
   <div class="row"><label for="vari">Variable</label><select id="vari">
