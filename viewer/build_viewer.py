@@ -540,75 +540,100 @@ def build_payload(root: Path, products: list[tuple[int, Path]], simplify: float,
 
 HTML = r"""<!doctype html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stable Boundary Crop Explorer — India</title>
 <style>
- :root{--bg:#0d1117;--panel:#161b22e6;--line:#30363d;--txt:#e6edf3;--dim:#8b949e;
-       --accent:#2dd4bf;--nodata:#2a2f37}
+ /* --- light style, matching the lineage explorer (begin, 2026-12-24) --- why: Michael
+    wanted one look for both pages: white ground, dark ink, square edges, the same text sizes.
+    The panel and legend share the left column, clear of the map (2026-12-27). */
+ :root{color-scheme:light;--bg:#fff;--panel:#fff;--line:#d9dcde;--txt:#22262a;--dim:#61686e;
+       --accent:#22262a;--focus:#0b7d5d;--wash:#f4f5f5;--nodata:#e4e6e7}
  *{box-sizing:border-box}
  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
-   font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
- #map{position:absolute;inset:0}
+   font:500 14px/1.45 "Avenir Next","Avenir","Nunito Sans","Helvetica Neue",Arial,sans-serif}
+ button,input,select{font-family:inherit;font-weight:inherit}
+ :focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+ #map{position:absolute;inset:10px 10px 10px 420px}   /* right of the panel and legend, which hide no district */
  svg{width:100%;height:100%;display:block;cursor:grab}
  svg.drag{cursor:grabbing}
- path.u{stroke:#0d1117;stroke-width:.4;vector-effect:non-scaling-stroke}
- path.u:hover{stroke:#fff;stroke-width:1.4}
+ path.u{stroke:#4a4f54;stroke-width:.4;vector-effect:non-scaling-stroke}
+ path.u:hover{stroke:#22262a;stroke-width:1.4}
  #panel{position:absolute;top:14px;left:14px;width:392px;background:var(--panel);
-   border:1px solid var(--line);border-radius:10px;padding:16px 18px;
-   backdrop-filter:blur(8px);max-height:calc(100% - 28px);overflow:auto}
- h1{font-size:15px;margin:0 0 14px;font-weight:600}
+   border:1px solid var(--line);padding:16px 18px;
+   max-height:calc(100% - 156px);overflow:auto}
+ h1{font-size:17px;margin:0 0 12px;font-weight:700}
+ .other{display:inline-block;margin:0 0 14px;padding:5px 10px;border:1px solid var(--line);color:inherit;text-decoration:none}
+ .other:hover{background:var(--wash)}
  .row{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;
    gap:10px;margin-bottom:10px}
  /* Grid and flex items default to min-width:auto, so a number input's intrinsic
     width (~150px) stops the row shrinking and pushes the reset button out of the
     panel. Both levels need an explicit 0. */
  .row > *{min-width:0}
- label{font-size:10.5px;letter-spacing:.09em;color:var(--dim);text-transform:uppercase}
+ label{color:var(--txt)}
  select,input[type=range]{width:100%}
- select{background:#0d1117;color:var(--txt);border:1px solid var(--line);
-   border-radius:6px;padding:7px 9px;font-size:13px}
- .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
- .seg button{flex:1;background:#0d1117;color:var(--dim);border:0;padding:7px 4px;
-   font-size:12px;cursor:pointer}
- .seg button[aria-pressed=true]{background:#1f6f68;color:#fff}
+ select{appearance:none;-webkit-appearance:none;color:var(--txt);border:1px solid var(--line);
+   border-radius:0;padding:6px 26px 6px 10px;font-size:14px;
+   background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%2322262a'/%3E%3C/svg%3E") right 10px center no-repeat}
+ input[type=range]{appearance:none;-webkit-appearance:none;height:16px;margin:2px 0;border-radius:0;
+   background:linear-gradient(var(--line),var(--line)) center/100% 3px no-repeat}
+ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:16px;background:var(--txt)}
+ input[type=range]::-moz-range-thumb{width:11px;height:16px;border:0;border-radius:0;background:var(--txt)}
+ .seg{display:flex;border:1px solid var(--line);overflow:hidden}
+ .seg button{flex:1;background:var(--bg);color:var(--txt);border:0;padding:6px 4px;
+   font-size:14px;cursor:pointer}
+ .seg button+button{box-shadow:inset 1px 0 var(--line)}
+ .seg button[aria-pressed=true]{background:var(--txt);color:#fff;box-shadow:none}
+ .seg button:not([aria-pressed=true]):hover,#play:hover,.mm button:not(:disabled):hover{background:var(--wash)}
  .mm{display:flex;gap:6px;align-items:center;min-width:0}
- .mm input{flex:1 1 0;width:100%;min-width:0;background:#0d1117;color:var(--txt);
-   border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px}
- .mm button{flex:0 0 28px;background:#0d1117;border:1px solid var(--line);
-   color:var(--dim);border-radius:6px;height:29px;cursor:pointer;padding:0}
+ .mm input{flex:1 1 0;width:100%;min-width:0;background:var(--bg);color:var(--txt);
+   border:1px solid var(--line);border-radius:0;padding:5px 8px;font-size:13px}
+ .mm button{flex:0 0 28px;background:var(--bg);border:1px solid var(--line);
+   color:var(--txt);height:29px;cursor:pointer;padding:0}
  /* Shown at all times so the range in use is always visible, but only editable
     under Custom -- hiding the row entirely made Custom undiscoverable. */
  .mm input:disabled,.mm button:disabled{opacity:.45;cursor:not-allowed}
  .yr{display:flex;align-items:center;gap:10px}
  .yr b{font-size:17px;color:var(--accent);min-width:46px;text-align:right}
- #play{background:#0d1117;border:1px solid var(--line);color:var(--accent);
-   border-radius:6px;width:32px;height:28px;cursor:pointer;font-size:11px}
- .ends{display:flex;justify-content:space-between;color:var(--dim);font-size:10px;
+ #play{background:var(--bg);border:1px solid var(--line);color:var(--accent);
+   width:32px;height:28px;cursor:pointer;font-size:11px}
+ .ends{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;
    margin:-6px 0 10px 114px}
  #status{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;
-   color:var(--dim);font-size:12px}
+   color:var(--dim);font-size:13px}
  #status b{color:var(--accent)}
- #status .note{margin-top:8px;font-size:11px;line-height:1.4}
+ #status .note{margin-top:8px;font-size:12px;line-height:1.4}
  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
- .chip{background:#0d1117;border:1px solid var(--line);border-radius:5px;
-   padding:3px 8px;font-size:10.5px;color:var(--dim)}
- #legend{position:absolute;right:16px;bottom:16px;background:var(--panel);
-   border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:250px}
- #legend h2{font-size:12px;margin:0 0 8px;font-weight:600}
- #bar{height:11px;border-radius:3px;margin-bottom:5px}
- .lends{display:flex;justify-content:space-between;color:var(--dim);font-size:10.5px}
- .nod{display:flex;align-items:center;gap:7px;margin-top:9px;color:var(--dim);font-size:10.5px}
- .sw{width:13px;height:13px;border-radius:3px;background:var(--nodata);
+ .chip{background:var(--bg);border:1px solid var(--line);
+   padding:3px 8px;font-size:12px;color:var(--dim)}
+ #legend{position:absolute;left:14px;bottom:14px;width:392px;background:var(--panel);
+   border:1px solid var(--line);padding:12px 18px}
+ #legend h2{font-size:13px;margin:0 0 8px;font-weight:600}
+ #bar{height:11px;margin-bottom:5px}
+ .lends{display:flex;justify-content:space-between;color:var(--dim);font-size:12px}
+ .nod{display:flex;align-items:center;gap:7px;margin-top:9px;color:var(--dim);font-size:12px}
+ .sw{width:13px;height:13px;background:var(--nodata);
    border:1px solid var(--line)}
- #tip{position:absolute;pointer-events:none;background:#161b22f2;border:1px solid var(--line);
-   border-radius:7px;padding:7px 10px;font-size:12px;display:none;max-width:250px}
+ #tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--txt);
+   padding:6px 9px;font-size:12.5px;line-height:1.35;display:none;max-width:270px}
  #tip .n{font-weight:600;margin-bottom:2px}
  #tip .v{color:var(--accent)}
- #tip .m{color:var(--dim);font-size:10.5px;margin-top:3px}
+ #tip .m{color:var(--dim);font-size:12px;margin-top:3px}
  #err{position:absolute;inset:0;display:none;place-items:center;padding:40px;text-align:center}
+ /* Narrow screens: the map on top, kept in view while the controls scroll under it. */
+ @media(max-width:820px){
+   html,body{height:auto}
+   #map{position:sticky;inset:0 0 auto 0;z-index:1;height:min(105vw,52vh);background:var(--bg);border-bottom:1px solid var(--line)}
+   #panel,#legend{position:static;width:auto;max-height:none;border:0}
+   #panel{padding:14px 16px 4px}
+   #legend{padding:12px 16px 18px}
+   #tip{position:fixed;z-index:2}}
+ /* --- light style, matching the lineage explorer (end) --- */
 </style>
 <div id="map"><svg id="svg"><g id="g"></g></svg></div>
 <div id="panel">
   <h1>Stable Boundary Crop Explorer</h1>
+  <a class="other" href="./lineage.html">Lineage explorer</a>
   <div class="row"><label for="crop">Crop</label><select id="crop"></select></div>
   <div class="row"><label for="season">Season</label><select id="season"></select></div>
   <div class="row"><label for="vari">Variable</label><select id="vari">
@@ -624,17 +649,17 @@ HTML = r"""<!doctype html>
     <div class="yr"><input type="range" id="year"><b id="ylab"></b>
       <button id="play" title="Animate">&#9654;</button></div></div>
   <div class="ends"><span id="y0"></span><span id="y1"></span></div>
-  <div class="row"><label>Colour range</label>
+  <div class="row"><label>Color range</label>
     <div class="seg" id="scale">
-      <button data-v="auto" aria-pressed="false" title="Scale to the year on screen. Best contrast within a year, but colours mean something different each year.">Auto</button>
-      <button data-v="fixed" aria-pressed="true" title="Scale across every year for this crop, season and variable, so colour means the same thing as the slider moves.">Fixed</button>
-      <button data-v="custom" aria-pressed="false" title="Set the range by hand. Values outside it clamp to the end colours rather than dropping out.">Custom</button>
+      <button data-v="auto" aria-pressed="false" title="Scale to the year on screen. Best contrast within a year, but colors mean something different each year.">Auto</button>
+      <button data-v="fixed" aria-pressed="true" title="Scale across every year for this crop, season and variable, so color means the same thing as the slider moves.">Fixed</button>
+      <button data-v="custom" aria-pressed="false" title="Set the range by hand. Values outside it clamp to the end colors rather than dropping out.">Custom</button>
     </div></div>
   <div class="row" id="rngrow"><label>Min / max</label>
     <div class="mm"><input type="text" inputmode="decimal" id="cmin" placeholder="min">
       <input type="text" inputmode="decimal" id="cmax" placeholder="max">
       <button id="rreset" title="Reset to the data range">&#8635;</button></div></div>
-  <div class="row"><label>Colour scale</label>
+  <div class="row"><label>Color scale</label>
     <div class="seg" id="norm">
       <button data-v="log" aria-pressed="true">Log</button>
       <button data-v="linear" aria-pressed="false">Linear</button>
@@ -646,7 +671,7 @@ HTML = r"""<!doctype html>
   <div class="nod"><span class="sw"></span> No data</div></div>
 <div id="tip"></div>
 <div id="err"><div><h2>This browser cannot inflate the embedded data.</h2>
-  <p style="color:#8b949e">The viewer needs <code>DecompressionStream</code>
+  <p style="color:var(--dim)">The viewer needs <code>DecompressionStream</code>
   (Chrome&nbsp;80+, Safari&nbsp;16.4+, Firefox&nbsp;113+).</p></div></div>
 <script id="payload" type="application/octet-stream">__PAYLOAD__</script>
 <script>

@@ -5,8 +5,8 @@
 #   make paper          every paper number, table and figure, from raw (about 50 min)
 #   make verify         re-run every stage's diff against its reference
 #   make check-geometry shapefile ids vs the lineage -- run before any map figure
-#   make viewer         self-contained interactive crop explorer, every base year (about 20 min the first time)
-#   make pages          publish that explorer to the gh-pages branch for GitHub Pages
+#   make viewer         the two interactive pages: crop explorer (every base year; about 20 min the first time) and lineage explorer
+#   make pages          publish the landing page and both viewers to the gh-pages branch for GitHub Pages
 #
 # Data location is resolved by pipeline/_paths.py, in this order:
 #   --data-root  >  $STABLEBOUND_INDIA_DATA  >  .data_root
@@ -222,12 +222,13 @@ viewer: ## build the self-contained interactive crop explorer (every base year)
 	  fi; \
 	done
 	$(PY) viewer/build_viewer.py --bases-dir $(VBASES)
+	$(PY) viewer/build_lineage_explorer.py --out $(OUT)/viewer/lineage_explorer.html
 
-# GitHub Pages serves the gh-pages branch as a static site. The viewer is one
-# self-contained file, so the site is index.html + .nojekyll, rebuilt as a
+# GitHub Pages serves the gh-pages branch as a static site. The site is
+# the landing page (index.html), crops.html, lineage.html and .nojekyll, rebuilt as a
 # single parentless commit each time (see viewer/publish_pages.sh). Pushing is
 # a separate, deliberate step.
-pages: viewer ## write the built viewer to the gh-pages branch (then: git push --force origin gh-pages)
+pages: viewer ## write the landing page and both viewers to the gh-pages branch (then: git push --force origin gh-pages)
 	PY=$(PY) viewer/publish_pages.sh out/viewer/stable_boundary_viewer.html gh-pages
 
 # Every paper figure at the width it is placed at, at 300 dpi, plus a contact

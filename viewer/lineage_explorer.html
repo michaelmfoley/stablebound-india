@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>District Lineage Explorer — India</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Layout: toolbar, then map (left) and lineage panel (right) sharing one year and one selection. Light only, to match the paper's figures. */
+:root{color-scheme:light;--ink:#22262a;--soft:#61686e;--rule:#d9dcde;--paper:#fff;--wash:#f4f5f5;--accent:#0b7d5d;
+--none:#cccccc;--new:#fdd49e;--k1:#ef6548;--k2:#d7301f;--k3:#990000;--name:#1f5f99;--state:#0b8f6a;
+--body:"Avenir Next","Avenir","Nunito Sans","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:500 14px/1.45 var(--body);display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+header{padding:10px 16px;border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+h1{font-size:17px;margin:0;font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--rule);overflow:hidden;background:var(--paper)}
+.seg button{border:0;background:none;padding:5px 12px;cursor:pointer;border-right:1px solid var(--rule)}
+.seg button:last-child{border:0}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg button:not([aria-pressed=true]):hover,.btn:hover{background:var(--wash)}
+.btn,select,#q{border:1px solid var(--rule);background:var(--paper);padding:5px 10px}
+.btn{cursor:pointer}select{max-width:210px;appearance:none;-webkit-appearance:none;border-radius:0;padding-right:26px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%2322262a'/%3E%3C/svg%3E") right 10px center no-repeat}#period{max-width:none}#q{margin-left:6px}[hidden]{display:none!important}#q{width:200px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:14px;height:14px;margin:0;border:1px solid var(--ink);background:var(--paper)}input[type=checkbox]:checked{background:var(--ink);box-shadow:inset 0 0 0 2px var(--paper)}
+.yr output{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;min-width:42px}
+.soft{color:var(--soft)}label.ck{display:inline-flex;gap:6px;align-items:center}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}body.open main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body:not(.open) #side{display:none}main{position:relative}
+#fold{display:none;position:absolute;top:50%;right:50%;transform:translateY(-50%);z-index:2;height:52px;min-width:22px;padding:0 6px;border:1px solid var(--rule);border-right:0;background:var(--paper);cursor:pointer;font-size:13px;align-items:center;justify-content:center;gap:7px}#fold:hover{background:var(--wash)}#fold svg{display:block}
+body.open #fold,body.shut #fold{display:flex}body.shut #fold{right:0;padding:0 10px}body.shut #fold svg{transform:scaleX(-1)}body.open #fold span{display:none}
+#opt{position:relative}#opt summary{list-style:none}#opt summary::-webkit-details-marker{display:none}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:4;background:var(--paper);border:1px solid var(--ink);padding:14px 16px;display:grid;gap:12px;width:max-content;max-width:calc(100vw - 32px)}
+#guide{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--rule);font-size:15px}
+#guide p{margin:0;flex:1 1 420px;max-width:78ch;text-wrap:pretty}.where{display:block;margin-top:3px;font-size:13.5px;color:var(--soft)}.where b{color:var(--ink)}.cue{outline:2px solid var(--accent);outline-offset:2px}#guide .go{background:var(--ink);color:#fff;border-color:var(--ink)}#guide .go:hover{background:#444a50}
+#legend{position:absolute;right:16px;top:14px;display:grid;gap:12px;background:#ffffffd9;padding:6px 8px;font-size:13px}#mapkey{display:grid;gap:4px}#mapkey i{display:inline-block;width:22px;height:13px;border:1px solid #777;margin-right:8px;vertical-align:-2px}
+#time{display:grid;grid-template-columns:auto minmax(120px,1fr) minmax(150px,auto);gap:16px;align-items:end;padding:8px 16px 12px;border-top:1px solid var(--rule)}
+.track{min-width:0}#bars svg{display:block}#time input{display:block;width:100%;margin:0;-webkit-appearance:none;appearance:none;height:19px;background:linear-gradient(var(--rule),var(--rule)) center/100% 3px no-repeat}
+#time input::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:19px;background:var(--ink)}#time input::-moz-range-thumb{width:11px;height:19px;border:0;border-radius:0;background:var(--ink)}
+.when{display:grid;font-size:12.5px;line-height:1.3;width:176px}.when output{font-weight:700;font-size:21px;font-variant-numeric:tabular-nums}
+#crumb{display:flex;flex-wrap:wrap;gap:4px 7px;align-items:baseline;flex:1;min-width:0}#crumb b{font-size:16px}
+body.fam #scroll{flex:0 1 auto}body.fam #hist{flex:1;max-height:none;border-top:1px solid var(--rule)}
+.pane{min-width:0;min-height:0;display:flex;flex-direction:column}#side{border-left:1px solid var(--rule)}
+.bar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--rule);min-height:49px}
+.key{display:flex;flex-wrap:wrap;gap:3px 14px;padding:6px 14px;border-top:1px solid var(--rule);font-size:12px}
+.key i{display:inline-block;width:17px;height:11px;border:1px solid #666;margin-right:6px;vertical-align:-1px}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#zoom{position:absolute;left:14px;top:14px;display:flex;gap:5px}
+#tip{position:fixed;z-index:5;pointer-events:none;background:var(--paper);border:1px solid var(--ink);padding:6px 9px;font-size:12.5px;max-width:270px;display:none;line-height:1.35}
+#axis{flex:none;border-bottom:1px solid var(--rule);overflow:hidden}#axis svg{display:block;cursor:pointer}
+#scroll{flex:1;min-height:0;overflow:auto}#scroll svg{display:block}
+svg text{font-family:var(--body);fill:var(--ink)}
+.row{cursor:pointer}.row.on .hl{fill:#e3ecf5}
+#hist{flex:none;max-height:34%;overflow-y:auto;border-top:2px solid var(--ink);padding:10px 14px}
+#hist h2{font-size:15px;margin:0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+#hist ol{list-style:none;margin:6px 0 0;padding:0}#hist li{display:grid;grid-template-columns:40px 1fr;gap:8px;padding:4px 0;border-top:1px solid var(--rule);font-size:13px}
+#hist b{font-variant-numeric:tabular-nums}.warn{border:1px solid var(--ink);padding:5px 9px;margin:8px 0;font-size:13px}
+@media(max-width:820px){body #fold,body.shut #fold{position:static;transform:none;width:100%;height:40px;border:0;border-top:1px solid var(--rule)}body.open #fold svg{transform:rotate(-90deg)}body.shut #fold svg{transform:rotate(90deg)}body.open #fold span{display:inline}html,body{height:auto}main,body.open main{display:block}#legend{position:static;padding:8px 14px}#stage{overflow:visible;margin-bottom:0}canvas{height:62vh}#time{grid-template-columns:auto 1fr}.when{grid-column:1/-1;width:auto}#stage{flex:none}#legend{margin-top:62vh}#side{border-left:0;border-top:1px solid var(--rule)}#scroll{max-height:70vh}#hist{max-height:none}}
+.lk.big{color:var(--ink);font-weight:600}.lk{border:0;background:none;padding:0;text-decoration:underline;cursor:pointer;color:var(--soft)}
+</style>
+</head>
+<body>
+<header>
+  <h1>How India's districts changed, <span id="span"></span></h1>
+  <input id="q" list="names" placeholder="Find a district or state" aria-label="Find a district or state"><datalist id="names"></datalist>
+  <a class="btn" href="./crops.html" style="color:inherit;text-decoration:none;margin-left:auto">Crop viewer</a>
+  <details id="opt"><summary class="btn">Options</summary><div class="menu">
+    <label>Period <select id="period"><option value="stat">1998–2023, as in the paper's map</option><option value="full">1991–2025, full record</option></select></label>
+    <div>Map shows <span class="seg" id="lvl"><button data-v="district" aria-pressed="true">Districts</button><button data-v="state" aria-pressed="false">States</button></span></div>
+    <label class="ck"><input type="checkbox" id="cN"> Mark renamings <svg width="12" height="12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" transform="rotate(45 6 6)" fill="#1f5f99"/></svg></label>
+    <label class="ck"><input type="checkbox" id="cS"> Mark moves between states <svg width="6" height="15" aria-hidden="true"><rect x="1" width="4" height="15" fill="#0b8f6a"/></svg></label>
+    <label class="ck"><input type="checkbox" id="un"> List unchanged districts in timelines</label>
+    <span class="soft">National boundary from geoBoundaries (2021).</span>
+  </div></details>
+</header>
+<div id="guide" aria-live="polite"></div>
+<main>
+  <section class="pane" aria-label="Map">
+    <div id="stage"><canvas id="cv" aria-label="Map of India for the chosen year. Search for a district to read its history as text."></canvas>
+      <div id="zoom"><button class="btn" id="zi" aria-label="Zoom in">+</button><button class="btn" id="zo" aria-label="Zoom out">−</button><button class="btn" id="zr">Whole map</button></div>
+      <div id="legend"><div id="mapkey"></div><label class="ck" id="connl"><input type="checkbox" id="conn"> Show connections</label></div></div>
+    <div id="time"><button class="btn" id="play">Play</button>
+      <div class="track"><div id="bars"></div><input type="range" id="year" aria-label="Year"></div>
+      <div class="when"><output id="yo"></output><span id="cnt" class="soft"></span></div></div>
+  </section>
+  <button id="fold" aria-controls="side"><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span></span></button>
+  <section class="pane" id="side" aria-label="History">
+    <div class="bar"><nav id="crumb" aria-label="Level"></nav>
+      <div class="seg" id="mode"><button data-v="time" aria-pressed="true">Timeline</button><button data-v="tree" aria-pressed="false">Tree</button></div>
+      <button class="btn" id="cl">Close</button></div>
+    <div id="axis"></div><div id="scroll" tabindex="0" aria-label="History rows"></div>
+    <div id="hist" hidden aria-live="polite"></div>
+    <div class="key" id="linkey"></div>
+  </section>
+</main>
+<div id="tip"></div>
+<script>__D3__</script>
+<script>__DATA__</script>
+<script>
+const {nodes:N,comps:CS,polys:P,borders:B,H:MH}=DATA,$=i=>document.getElementById(i);
+const FILL={none:'#cccccc',new:'#fdd49e',k1:'#ef6548',k2:'#d7301f',k3:'#990000'},INK='#22262a',BLUE='#1f5f99',GREEN='#0b8f6a'; // FILL: the paper's Figure 4 classes
+const RAMP=['#f1f1f1','#d6d6d6','#b3b3b3','#8a8a8a','#5f5f5f'],FONT='"Avenir Next","Avenir","Nunito Sans","Helvetica Neue",Arial,sans-serif';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SR=DATA.stateRenames,sn=(q,y=9999)=>{const v=SR.find(m=>m[1]===q);return shortS(v&&y<v[0]?(v[2]==='Pondicherry U.T.'?'Pondicherry':v[2]):q)};
+const shortS=s=>s.replace('Dadra And Nagar Haveli And Daman And Diu','Dadra & Nagar Haveli, Daman & Diu').replace(/ And /g,' & ');
+const NOTE={}; // district name -> a caution shown with its family
+// ---- graph
+N.forEach((n,i)=>{n.i=i;n.pa=[];n.ps=CS[n.c];n.last=n.r.length?n.r[n.r.length-1][2]:n.n});
+N.forEach(n=>n.ch.forEach(([j,t,s])=>N[j].pa.push([n.i,t,s])));
+const reach=(i,f,o=new Set())=>{for(const [j] of N[i][f])if(!o.has(j)){o.add(j);reach(j,f,o)}return o};
+const canon=s=>({Orissa:'Odisha',Uttaranchal:'Uttarakhand','Pondicherry U.T.':'Puducherry',Delhi:'NCT of Delhi'}[s]||s);
+const STATES=[...new Set(CS)].sort(),MOVED={}; // present-day state -> [year it changed, the state it was in before]
+N.forEach(n=>n.m.forEach(m=>{if(canon(m[1])!==canon(m[2]))MOVED[n.ps+'|'+canon(m[1])]=[n.ps,m[0],canon(m[1])]}));
+const moves=Object.values(MOVED);
+const stateAt=(n,y)=>{for(const m of n.m)if(m[0]>y)return canon(m[1]);const v=moves.filter(q=>q[0]===n.ps);if(v.length===1&&!n.m.length&&y<v[0][1])return v[0][2];return n.ps};
+const area=r=>{let a=0,x=0,y=0;for(let i=0;i+3<r.length;i+=2){const c=r[i]*r[i+3]-r[i+2]*r[i+1];a+=c;x+=(r[i]+r[i+2])*c;y+=(r[i+1]+r[i+3])*c}return[Math.abs(a/2),a?x/(3*a):r[0],a?y/(3*a):r[1]]};
+P.forEach((p,k)=>{let s='',b=[1e9,1e9,-1e9,-1e9],best=[0,0,0],A=0;for(const r of p[1]){s+='M'+r[0]+' '+r[1];for(let i=0;i<r.length;i+=2){if(i)s+='L'+r[i]+' '+r[i+1];b=[Math.min(b[0],r[i]),Math.min(b[1],r[i+1]),Math.max(b[2],r[i]),Math.max(b[3],r[i+1])]}s+='Z';const q=area(r);if(q[0]>best[0])best=q}
+  p.k=k;p.path=new Path2D(s);p.b=b;p.a=best;p.cand=p[0]<0?[]:[p[0],...reach(p[0],'pa'),...reach(p[0],'ch')];p.cand.forEach(i=>(N[i].land=N[i].land||[]).push(k))});
+N.forEach(n=>{const l=n.land||[];let a=0,x=0,y=0;for(const k of l){const q=P[k].a;a+=q[0];x+=q[0]*q[1];y+=q[0]*q[2]}if(a){n.x=x/a;n.y=y/a}});
+const alive=(n,y)=>(!n.pa.length||n.b<=y)&&(!n.d||n.d>y),nameAt=(n,y)=>{let s=n.n;for(const r of n.r)if(r[0]<=y)s=r[2];return s};
+// ---- period: which changes count, and the families they make
+let Y0=1991,Y1=2025,year=2025,F=[],lvl='district',mode='time',scope='',yl=false,sel=null,fam=-1,hov=-1,T=null,W=0,H=0;
+function setPeriod(v){[Y0,Y1]=v==='stat'?[1998,2023]:[1991,2025];
+  const p=N.map((_,i)=>i),r=i=>p[i]===i?i:(p[i]=r(p[i]));
+  N.forEach(n=>{n.cp=n.ch.filter(c=>N[c[0]].b>=Y0&&N[c[0]].b<=Y1);n.pp=n.b>=Y0&&n.b<=Y1?n.pa:[];n.in=!(n.d&&n.d<Y0)&&(!n.pa.length||n.b<=Y1);n.cp.forEach(c=>p[r(n.i)]=r(c[0]))});
+  const m=new Map();F=[];N.forEach(n=>{n.f=-1;if(!n.in)return;const k=r(n.i);if(!m.has(k)){m.set(k,F.length);F.push({i:F.length,m:[],s:n.ps})}n.f=m.get(k);F[n.f].m.push(n)});
+  const dep=n=>n.dep??(n.dep=n.pp.length?1+Math.max(...n.pp.map(q=>dep(N[q[0]]))):0);N.forEach(n=>n.dep=null);N.forEach(n=>{if(n.in)dep(n)});
+  F.forEach(f=>{f.ch=f.m.length>1;f.ev=f.m.some(n=>n.r.some(q=>q[0]>=Y0&&q[0]<=Y1)||n.m.some(m=>m[0]>=Y0&&m[0]<=Y1&&canon(m[1])!==canon(m[2])));let q=0;const y=new Map(),put=n=>{const k=n.cp.map(c=>N[c[0]]).filter(c=>c.pp[0][0]===n.i&&!y.has(c.i));if(!k.length){y.set(n.i,q++);return}y.set(n.i,-1);k.forEach(put);const v=k.map(c=>y.get(c.i));y.set(n.i,(Math.min(...v)+Math.max(...v))/2)};
+    f.m.filter(n=>!n.pp.length).sort((a,b)=>a.y-b.y).forEach(put);f.y=y;f.h=q});
+  // Figure 4's rule: follow the parent whose name the district kept and count splits only; a merge or redistribution carries the class over
+  const cls=n=>{if(n.kc)return n.kc;let v=['none',0];if(n.pp.length){const q=n.pp.find(a=>a[2]&&a[1]==='S')||n.pp.find(a=>a[2]);if(!q)v=['new',0];else{const c=cls(N[q[0]]),k=c[1]+(q[1]==='S'?1:0);v=k?['k'+Math.min(k,3),k]:c}}return n.kc=v};
+  N.forEach(n=>n.kc=null);N.forEach(n=>{n.kind=n.in?cls(n)[0]:'none'});
+  $('span').textContent=Y0+'–'+Y1;$('year').min=Y0-1;$('year').max=Y1;fam=-1;setYear(Math.min(Math.max(year,Y0-1),Y1));if(v==='stat'||year<Y1)setYear(Y1)}
+// ---- year-dependent map geometry
+let G={};
+function geom(){const cov=P.map(p=>p.cand.filter(i=>alive(N[i],year))),key=cov.map((c,i)=>c.length?c.slice().sort((a,b)=>a-b).join():'x'+i),st=cov.map((c,i)=>c.length?stateAt(N[c[0]],year):'');
+  const d=new Path2D(),s=new Path2D(),add=(t,l)=>{t.moveTo(l[0],l[1]);for(let i=2;i<l.length;i+=2)t.lineTo(l[i],l[i+1])};
+  for(const [a,b,l] of B){if(b===-2){if(P[a][0]>=0)add(d,l);continue}if(b>=0&&(P[a][0]<0||P[b][0]<0)){add(d,l);continue}if(b<0||st[a]!==st[b]){add(s,l);continue}if(key[a]===key[b]||cov[a].some(i=>cov[b].includes(i)))continue;add(d,l)}
+  const cnt={};
+  N.forEach(n=>{if(!n.in)return;for(const c of n.pp)if(n.b<=year)cnt[n.ps]=(cnt[n.ps]||0)+1});
+  const sc={};const rep={};P.forEach((p,i)=>{if(!cov[i].length)return;(rep[st[i]]=rep[st[i]]||new Set()).add(N[cov[i][0]].ps)});for(const k in rep)sc[k]=[...rep[k]].reduce((a,q)=>a+(cnt[q]||0),0);
+  G={y:year,cov,st,d,s,sc,rep}}
+const bin=c=>c===0?0:c<=10?1:c<=25?2:c<=50?3:4;
+function out(f){const t=new Path2D();for(const [a,b,l] of B){const x=f(a)||0,y=b>=0?f(b)||0:0;if(x!==y){t.moveTo(l[0],l[1]);for(let i=2;i<l.length;i+=2)t.lineTo(l[i],l[i+1])}}return t}
+const mk=q=>$(q).checked||scope==='family';
+const inSel=p=>!sel||(p[0]>=0&&sel.includes(N[p[0]].ps)),polyFam=i=>G.cov[i].length?N[G.cov[i][0]].f:-9;
+// ---- map
+const cv=$('cv'),g=cv.getContext('2d');let raf=0;const draw=()=>{if(!raf)raf=requestAnimationFrame(paint)};
+const box=[];const free=(x,y,w,h)=>{for(const b of box)if(x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])return false;box.push([x,y,w,h]);return true};
+function label(s,x,y,sz,w=600){g.font=w+' '+sz+'px '+FONT;const m=g.measureText(s).width;if(!free(x-m/2,y-sz/2,m,sz+2))return;g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.lineJoin='round';g.strokeStyle='#ffffffd9';g.strokeText(s,x,y);g.fillStyle='#22262a';g.fillText(s,x,y)}
+function seg(a,b,col,w){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(T.x+a.x*T.k,T.y+a.y*T.k);g.lineTo(T.x+b.x*T.k,T.y+b.y*T.k);g.stroke()}
+function dot(n,r,fill,col,w){g.beginPath();g.arc(T.x+n.x*T.k,T.y+n.y*T.k,r,0,7);g.fillStyle=fill;g.fill();if(w){g.strokeStyle=col;g.lineWidth=w;g.stroke()}}
+const hatch=(()=>{const c=document.createElement('canvas');c.width=c.height=12;const x=c.getContext('2d');x.fillStyle='#f3f3f3';x.fillRect(0,0,12,12);x.strokeStyle='#a9a9a9';x.lineWidth=1.6;for(const o of[-12,0,12]){x.beginPath();x.moveTo(o-1,13);x.lineTo(o+13,-1);x.stroke()}return c})();
+const renamedIn=(n,y)=>n.r.some(q=>q[0]===y),movedIn=(n,y)=>n.m.some(m=>m[0]===y&&canon(m[1])!==canon(m[2])),shown=n=>(!sel||sel.includes(n.ps))&&(fam<0||n.f===fam);
+const noData=()=>lvl==='state'?'#ffffff':'#ebebeb'; // the polygon with no district id
+function paint(){raf=0;if(!T||!W)return;if(G.y!==year)geom();const dpr=devicePixelRatio||1,k=T.k;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);g.save();g.translate(T.x,T.y);g.scale(k,k);
+  const pat=g.createPattern(hatch,'repeat');pat.setTransform(new DOMMatrix().scale(.5/k));
+  P.forEach((p,i)=>{const c=G.cov[i];g.fillStyle=!c.length?noData():lvl==='state'?RAMP[bin(G.sc[G.st[i]])]:c.length>1?pat:FILL[N[c[0]].kind];g.globalAlpha=!inSel(p)?.28:fam>=0&&polyFam(i)!==fam?.4:1;g.fill(p.path);if(c.length&&g.globalAlpha===1){g.strokeStyle=g.fillStyle;g.lineWidth=.7/k;g.stroke(p.path)}});g.globalAlpha=1;
+  const z=k/K0;if(lvl==='district'){g.strokeStyle='#fff';g.lineWidth=(z>2?1.3:.7)/k;g.stroke(G.d)}
+  g.strokeStyle='#4a4a4a';g.lineWidth=(z>2?1.4:.8)/k;g.stroke(G.s);
+  if(fam>=0){g.strokeStyle='#000';g.lineWidth=2.4/k;g.stroke(out(i=>polyFam(i)===fam))}
+  if(hov>=0){const l=new Set(N[hov].land||[]);g.strokeStyle=INK;g.lineWidth=2/k;g.stroke(out(i=>l.has(i)))}
+  const mark=(on,f,col)=>{if(!on)return;const o=new Map();for(const n of N)if(n.in&&alive(n,year)&&shown(n)&&f(n,year))(n.land||[]).forEach(q=>o.set(q,n.i+1));if(o.size){const t=out(i=>o.get(i)||0);g.strokeStyle='#fff';g.lineWidth=4/k;g.stroke(t);g.strokeStyle=col;g.lineWidth=2.2/k;g.stroke(t)}};
+  mark(mk('cS'),movedIn,GREEN);mark(mk('cN'),renamedIn,BLUE);
+  if($('cN').checked)for(const v of SR)if(v[0]===year&&year<=Y1&&year>=Y0){const t=out(i=>G.st[i]===v[1]?1:0);g.strokeStyle=BLUE;g.lineWidth=2.2/k;g.stroke(t)}g.restore();
+  if(lvl==='district'&&($('conn').checked||scope&&fam>=0)){const rr=Math.min(3.2,1+z*.35),L=N.filter(n=>n.in&&n.pp.length&&alive(n,year)&&shown(n)&&(fam<0||n.f===fam));
+    if(fam>=0){for(const n of F[fam].m)if(n.pp.length&&n.b<=year)for(const q of n.pp)seg(N[q[0]],n,'#22262a99',.9);for(const n of F[fam].m)if(n.d&&n.d<=year)dot(n,2.2,'#fff','#22262a99',.9)}
+    else for(const n of L)if(n.b!==year)for(const q of n.pp)seg(N[q[0]],n,'#22262a70',Math.min(.9,.4+z*.1));
+    for(const n of L)if(n.b===year)for(const q of n.pp)seg(N[q[0]],n,INK,1.5);
+    for(const n of L)n.b===year?dot(n,rr+1.2,'#fff',INK,1.4):dot(n,rr,'#22262ab0')}
+  box.length=0;
+  if(lvl==='state'){const m={};P.forEach((p,i)=>{const s=G.st[i];if(!s)return;const q=m[s]=m[s]||[0,0,0];q[0]+=p.a[0];q[1]+=p.a[0]*p.a[1];q[2]+=p.a[0]*p.a[2]});Object.entries(m).sort((a,b)=>b[1][0]-a[1][0]).forEach(([s,q])=>label(sn(s,year),T.x+q[1]/q[0]*k,T.y+q[2]/q[0]*k,Math.min(14,10.5+z*.6),700))}
+  else if(sel||fam>=0||z>2.4){const L=N.filter(n=>n.in&&alive(n,year)&&(!sel||sel.includes(n.ps))&&(fam<0||n.f===fam));L.sort((a,b)=>(b.i===hov)-(a.i===hov)||(b.land||[]).length-(a.land||[]).length);for(const n of L){const x=T.x+n.x*k,y=T.y+n.y*k;if(x>0&&x<W&&y>0&&y<H)label(nameAt(n,year),x,y+(($('conn').checked||scope&&fam>=0)&&n.pp.length?10:0),Math.min(13,10+z*.25))}
+}}
+let K0=1;const home=()=>{K0=Math.min((W-16)/1000,(H-16)/MH);return d3.zoomIdentity.translate((W-1000*K0)/2,(H-MH*K0)/2).scale(K0)};
+const zoom=d3.zoom().on('zoom',e=>{T=e.transform;draw()}).filter(e=>!e.button),C=d3.select(cv).call(zoom).on('dblclick.zoom',null),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let goal=null; // where a running zoom is heading, so a resize midway still ends there
+const go=(t,a=true)=>{if(!a||calm){goal=null;C.call(zoom.transform,t);return}goal=t;C.transition().duration(600).on('end interrupt',()=>{if(goal===t)goal=null}).call(zoom.transform,t)};
+function fit(ps,a,pad=.86){if(!ps.length)return;const b=[d3.min(ps,p=>p.b[0]),d3.min(ps,p=>p.b[1]),d3.max(ps,p=>p.b[2]),d3.max(ps,p=>p.b[3])],k=Math.min(K0*30,pad*Math.min(W/(b[2]-b[0]),H/(b[3]-b[1])));go(d3.zoomIdentity.translate(W/2-k*(b[0]+b[2])/2,H/2-k*(b[1]+b[3])/2).scale(k),a)}
+const focus=a=>fam>=0?fit(P.filter(p=>p[0]>=0&&N[p[0]].f===fam),a,.5):sel?fit(P.filter(inSel),a):go(home(),a);
+function size(){const r=$('stage').getBoundingClientRect(),c=cv.getBoundingClientRect(),dpr=devicePixelRatio||1,w=c.width,h=c.height;if(!w||(w===W&&h===H))return;const dx=(w-W)/2,dy=(h-H)/2,first=!T||!W;W=w;H=h;cv.width=W*dpr;cv.height=H*dpr;const o=K0,g=goal||T,q=home();zoom.scaleExtent([q.k*.8,q.k*40]);
+  // keep what the reader was looking at; the whole-India view is refitted
+  if(first||(!sel&&fam<0&&Math.abs(g.k-o)<1e-6))go(q,false);else go(d3.zoomIdentity.translate(g.x+dx,g.y+dy).scale(g.k),false);bars();panel();cancelAnimationFrame(raf);paint()}
+// ---- right panel
+const RH=25,LP=16,RP=150;let xs=null;
+function svgAxis(w,lp,rp){xs=y=>lp+(y-(Y0-1))*(w-lp-rp)/(Y1-Y0+1.4);const by=lp>60?40:26,gap=xs(Y0+5)-xs(Y0)<34?10:5;let s='';for(let y=Math.ceil(Y0/gap)*gap;y<=Y1;y+=gap)if(xs(y)-lp>(lp>60?30:95)&&Math.abs(xs(y)-xs(year))>36)s+='<text x="'+xs(y)+'" y="'+by+'" text-anchor="middle" font-size="11.5" fill-opacity=".7">'+y+'</text>';
+  s+='<text x="'+(lp>60?12:lp-6)+'" y="'+by+'" font-size="11.5" fill-opacity=".7">'+(lp>60?'State':'Start of '+Y0)+'</text>';if(lp>60)s+='<text x="'+(w-12)+'" y="12" font-size="11.5" text-anchor="end" font-weight="700">Districts</text>'+[year>=Y0?'start '+Y0:'start of',year>=Y0?'→ end '+year:Y0].map((t,i)=>'<text x="'+(w-12)+'" y="'+(26+14*i)+'" font-size="11.5" text-anchor="end" fill-opacity=".7">'+t+'</text>').join('');if(year>=Y0){s+='<rect x="'+(xs(year)-19)+'" y="'+(by-13)+'" width="38" height="18" fill="#22262a"/><text x="'+xs(year)+'" y="'+by+'" text-anchor="middle" font-size="11.5" font-weight="700" style="fill:#fff">'+year+'</text>'}
+  $('axis').innerHTML='<svg width="'+w+'" height="'+(by+7)+'">'+s+'</svg>'}
+const grid=h=>{let s='';for(let y=Math.ceil(Y0/5)*5;y<=Y1;y+=5)s+='<line x1="'+xs(y)+'" x2="'+xs(y)+'" y1="0" y2="'+h+'" stroke="#e4e6e7"/>';return s},cursor=h=>year>=Y0?'<line x1="'+xs(year)+'" x2="'+xs(year)+'" y1="0" y2="'+h+'" stroke="#22262a" stroke-width="1.1" stroke-dasharray="4 3" pointer-events="none"/>':'';
+function panel(){keys();if(!scope)return;const w=Math.max(330,$('scroll').clientWidth);$('mode').hidden=scope!=='state';document.body.classList.toggle('fam',scope==='family');
+  const b=(k,t)=>'<button class="lk" data-to="'+k+'">'+t+'</button> <span class="soft">/</span>',st=sel?sel.map(q=>sn(q,year)).join(' and '):'';
+  $('crumb').innerHTML=scope==='india'?'<b>All states</b>':scope==='state'?b('india','All states')+'<b>'+esc(st)+'</b>':b('india','All states')+b('state',esc(st))+'<b>'+esc(F[fam].m.filter(n=>!n.pp.length).map(n=>nameAt(n,Y0-1)).join(', '))+'</b>';
+  document.querySelectorAll('#crumb [data-to]').forEach(e=>e.onclick=()=>show(e.dataset.to,e.dataset.to==='india'?null:sel));
+  if(scope==='india')overview(w);else if(mode==='time'||scope==='family')timeline(w);else tree(w);history();notes()}
+function overview(w){const lp=w<480?134:150,rp=96;svgAxis(w,lp,rp);const cnt=STATES.map(s=>{const y={};let a=0,z=0,t=0;for(const n of N){if(n.ps!==s||!n.in)continue;if(!n.pp.length)a++;if(alive(n,year))z++;for(const c of n.pp){y[n.b]=(y[n.b]||0)+1;t++}}return{s,y,a,z,t}}).sort((a,b)=>b.t-a.t||a.s.localeCompare(b.s));
+  const cB=true,cN=$('cN').checked,cS=$('cS').checked,rh=26,h=cnt.length*rh+8;let s=grid(h);cnt.forEach((c,i)=>{const y=i*rh+rh/2+4;s+='<g class="row" data-s="'+esc(c.s)+'" tabindex="0" role="button" aria-label="'+esc(c.s)+'"><rect class="hl" x="0" y="'+(y-rh/2)+'" width="'+w+'" height="'+rh+'" fill="transparent"/><line x1="'+lp+'" x2="'+(w-rp)+'" y1="'+y+'" y2="'+y+'" stroke="#d9dcde"/><text x="12" y="'+(y+4)+'" font-size="12.5" font-weight="600">'+esc(sn(c.s,year).slice(0,18)+(sn(c.s,year).length>18?'…':''))+'</text>';
+    const op=k=>k>year?.22:1,by=f=>{const o={};for(const n of N)if(n.in&&n.ps===c.s)f(n).forEach(([k,t])=>{if(k>=Y0&&k<=Y1)(o[k]=o[k]||[]).push(t)});return o};
+    const mv=cS?by(n=>n.m.filter(m=>canon(m[1])!==canon(m[2])).map(m=>[m[0],'moved from '+shortS(canon(m[1]))])):{};
+    for(const k in mv)s+='<rect x="'+(xs(+k)-2)+'" y="'+(y-rh/2+1)+'" width="4" height="'+(rh-2)+'" fill="'+GREEN+'" fill-opacity="'+op(+k)+'"><title>'+k+': '+mv[k].length+' districts '+esc(mv[k][0])+'</title></rect>';
+    if(cB)for(const k in c.y)s+='<circle cx="'+xs(+k)+'" cy="'+y+'" r="'+Math.min(11,1.9*Math.sqrt(c.y[k])+.8).toFixed(1)+'" fill="#ef6548" stroke="'+(+k===year?INK:'#fff')+'" stroke-width="'+(+k===year?1.8:1)+'" fill-opacity="'+(+k>year?.22:1)+'"><title>'+esc(c.s)+', '+k+': '+c.y[k]+' parent-to-child links</title></circle>';
+    const rn=cN?by(n=>n.r.map(q=>[q[0],q[1]+' → '+q[2]])):{};if(cN)SR.filter(v=>v[1]===c.s&&v[0]>=Y0&&v[0]<=Y1).forEach(v=>(rn[v[0]]=rn[v[0]]||[]).push('State: '+v[2]+' → '+v[3]));
+    for(const k in rn)s+='<rect x="'+(xs(+k)-3.8)+'" y="'+(y-3.8)+'" width="7.6" height="7.6" transform="rotate(45 '+xs(+k)+' '+y+')" fill="'+BLUE+'" stroke="#fff" opacity="'+op(+k)+'"><title>Renamed '+k+': '+esc(rn[k].join('; '))+'</title></rect>';
+    s+='<text x="'+(w-12)+'" y="'+(y+4)+'" font-size="12" text-anchor="end">'+c.a+(c.a===c.z?'':' → '+c.z)+'</text></g>'});
+  $('scroll').innerHTML='<svg width="'+w+'" height="'+h+'">'+s+cursor(h)+'</svg>'}
+const famsOf=s=>scope==='family'?[F[fam]]:F.filter(f=>f.s===s&&(f.ch||f.ev||$('un').checked||f.i===fam)).sort((a,b)=>b.ch-a.ch||b.m.length-a.m.length||a.m[0].n.localeCompare(b.m[0].n));
+function head(s,y,w){const m=N.filter(n=>n.ps===s&&n.in),same=F.filter(f=>f.s===s&&!f.ch).length;return'<text x="12" y="'+(y+17)+'" font-size="15" font-weight="700">'+esc(sn(s,year))+'</text><text x="'+(w-12)+'" y="'+(y+17)+'" font-size="12" text-anchor="end" paint-order="stroke" stroke="#fff" stroke-width="4" style="fill:#61686e">'+m.filter(n=>!n.pp.length).length+' districts at the start of '+Y0+(year>=Y0?', '+m.filter(n=>alive(n,year)).length+' in '+year:'')+'</text>'}
+const ren=(n,y)=>n.r.filter(r=>r[0]>=y);
+function timeline(w){svgAxis(w,LP,RP);let y=0,s='',E='',R='';for(const st of sel){const y0=y;const hh=scope==='family'?28:44;if(scope!=='family')s+=head(st,y,w);y+=hh;
+    for(const f of famsOf(st)){const top=y,on=fam<0||f.i===fam,op=on?1:.25;f.top=top;const Y=n=>top+f.y.get(n.i)*RH+RH/2;let e='',r='';
+      for(const n of f.m){const x0=n.pp.length?xs(n.b):xs(Y0-1),dead=n.d&&n.d<=Y1,x1=dead?xs(n.d):xs(Y1+.4),yy=Y(n),fu=n.pp.length&&n.b>year?.25:1,el=dead?Math.min(8,(x1-x0)*.5):0;
+        for(const [j] of n.cp)e+='<path d="M'+(x1-el)+' '+yy+'C'+x1+' '+yy+' '+(x1-el)+' '+Y(N[j])+' '+x1+' '+Y(N[j])+'" fill="none" stroke="'+(N[j].b===year?INK:'#7A7A7B')+'" stroke-width="'+(N[j].b===year?1.8:1)+'" stroke-opacity="'+(N[j].b>year?.25:1)+'"/>';
+        r+='<g class="row" data-n="'+n.i+'" opacity="'+fu+'"><rect class="hl" x="'+(x0-6)+'" y="'+(yy-RH/2+1)+'" width="'+((dead?x1:w-8)-x0+6)+'" height="'+(RH-2)+'" fill="transparent"/><rect x="'+x0+'" y="'+(yy-2.5)+'" width="'+(x1-el-x0)+'" height="5" fill="'+FILL[n.kind]+'"/><circle cx="'+x0+'" cy="'+yy+'" r="3.6" fill="'+FILL[n.kind]+'" stroke="'+(n.pp.length>1?'#000':'#555')+'" stroke-width="'+(n.pp.length>1?2:.8)+'"/>';
+        const q=ren(n,Y0).filter(v=>v[0]<=Y1),cN=mk('cN'),cS=mk('cS');
+        if(cS)for(const m of n.m)if(canon(m[1])!==canon(m[2])&&m[0]>=Y0&&m[0]<=Y1)r+='<rect x="'+(xs(m[0])-2)+'" y="'+(yy-RH/2+1)+'" width="4" height="'+(RH-2)+'" fill="'+GREEN+'"><title>'+m[0]+': moved from '+esc(m[1])+' to '+esc(m[2])+'</title></rect>';
+        if(cN)for(const v of q)r+='<rect x="'+(xs(v[0])-3.8)+'" y="'+(yy-3.8)+'" width="7.6" height="7.6" transform="rotate(45 '+xs(v[0])+' '+yy+')" fill="'+BLUE+'" stroke="#fff"><title>Renamed '+v[0]+': '+esc(v[1])+' → '+esc(v[2])+'</title></rect>';
+        const L=nameAt(n,Y1);if(!dead)r+='<text x="'+(x1+7)+'" y="'+(yy+4)+'" font-size="12" font-weight="600">'+esc(L.length>21?L.slice(0,20)+'…':L)+(NOTE[n.n]?' *':'')+'</text>';
+        // names above the bar: one per stretch between renamings
+        const cut=[x0,...(cN?q.map(v=>xs(v[0])):[]),x1];for(let i=0;i<cut.length-1;i++){if(!dead&&cut.length===2)break;const nm=!cN?nameAt(n,Y1):i?q[i-1][2]:nameAt(n,Math.max(n.pa.length?n.b:0,Y0-1));if(nm.length*6<cut[i+1]-cut[i]-10)r+='<text x="'+(cut[i]+6)+'" y="'+(yy-5)+'" font-size="11" paint-order="stroke" stroke="#fff" stroke-width="3" font-weight="600"'+(i?' style="fill:'+BLUE+'"':'')+'>'+esc(nm)+'</text>'}r+='</g>'}
+      s+='<g opacity="'+op+'">'+e+r+'</g>';y+=f.h*RH+(f.ch?9:0)}
+    if(mk('cS'))for(const m of moves.filter(q=>q[0]===st&&q[1]>=Y0&&q[1]<=Y1).slice(0,1))s+='<text x="'+(xs(m[1])+5)+'" y="'+(y0+hh-9)+'" font-size="11" paint-order="stroke" stroke="#fff" stroke-width="3" style="fill:'+GREEN+'" font-weight="600">In '+esc(moves.filter(q=>q[0]===st).map(q=>shortS(q[2])).join(' or '))+' until '+m[1]+'</text>';
+    if(mk('cN'))for(const v of SR)if(v[1]===st&&v[0]>=Y0&&v[0]<=Y1)s+='<rect x="'+(xs(v[0])-3.8)+'" y="'+(y0+hh-17)+'" width="7.6" height="7.6" transform="rotate(45 '+xs(v[0])+' '+(y0+hh-13.2)+')" fill="'+BLUE+'"/><text x="'+(xs(v[0])+9)+'" y="'+(y0+hh-9)+'" font-size="11" paint-order="stroke" stroke="#fff" stroke-width="3" style="fill:'+BLUE+'" font-weight="600">State renamed '+esc(v[3])+'</text>';
+    y+=16}
+  $('scroll').innerHTML='<svg width="'+w+'" height="'+y+'">'+grid(y)+cursor(y)+s+'</svg>'}
+function tree(w){$('axis').innerHTML='';let y=8,s='',mw=w;for(const st of sel){s+=head(st,y,w);y+=32;const fs=famsOf(st),deep=1+Math.max(0,...fs.flatMap(f=>f.m.map(n=>n.dep||0))),cw=Math.max(138,Math.min(185,(w-20)/deep)),bw=cw-30,bh=20,rh=25;mw=Math.max(mw,deep*cw+10);
+    for(const f of fs){f.top=y;const on=fam<0||f.i===fam,X=n=>12+(n.dep||0)*cw,Y=n=>y+f.y.get(n.i)*rh;let e='',r='';for(const n of f.m){for(const [j] of n.cp){const c=N[j],xa=X(n)+bw,ya=Y(n)+bh/2,xb=X(c),yb=Y(c)+bh/2,m=(xa+xb)/2;e+='<path d="M'+xa+' '+ya+'C'+(xb-15)+' '+ya+' '+(xb-15)+' '+yb+' '+xb+' '+yb+'" fill="none" stroke="'+(c.b===year?INK:'#7A7A7B')+'" stroke-width="'+(c.b===year?1.8:1)+'" stroke-opacity="'+(c.b>year?.25:1)+'"/>'}
+        const nm=nameAt(n,n.d&&n.d<=Y1?n.d-1:Y1),yr=n.pp.length,avail=bw-(yr?36:10),fl=nm.length*6.4>avail?' textLength="'+avail+'" lengthAdjust="spacingAndGlyphs"':'';
+        r+='<g class="row" data-n="'+n.i+'" opacity="'+(yr&&n.b>year?.25:1)+'"><rect class="hl" x="'+(X(n)-4)+'" y="'+(Y(n)-2.5)+'" width="'+(bw+8)+'" height="'+(bh+5)+'" fill="transparent"/><rect x="'+X(n)+'" y="'+Y(n)+'" width="'+bw+'" height="'+bh+'" fill="'+FILL[n.kind]+'" stroke="'+(n.pp.length>1?'#000':'#555')+'" stroke-width="'+(n.pp.length>1?2:.7)+'"/><text x="'+(X(n)+5)+'" y="'+(Y(n)+14)+'" font-size="11.5" font-weight="600"'+fl+(n.kind==='k2'||n.kind==='k3'?' style="fill:#fff"':'')+'>'+esc(nm)+'</text>'+(yr?'<text x="'+(X(n)+bw-4)+'" y="'+(Y(n)+14)+'" font-size="10" text-anchor="end"'+(n.kind==='k2'||n.kind==='k3'?' style="fill:#fff"':'')+'>'+n.b+'</text>':'');
+        const rq=ren(n,Y0).filter(v=>v[0]<=Y1);if(mk('cN')&&rq.length)r+='<rect x="'+(X(n)+bw-3.8)+'" y="'+(Y(n)-3.8)+'" width="7.6" height="7.6" transform="rotate(45 '+(X(n)+bw)+' '+Y(n)+')" fill="'+BLUE+'" stroke="#fff"><title>'+esc(rq.map(v=>v[0]+': '+v[1]+' → '+v[2]).join('; '))+'</title></rect>';
+        if(mk('cS')&&n.m.some(m=>canon(m[1])!==canon(m[2])&&m[0]>=Y0&&m[0]<=Y1))r+='<rect x="'+(X(n)-2)+'" y="'+(Y(n)-1)+'" width="4" height="'+(bh+2)+'" fill="'+GREEN+'"><title>Moved state</title></rect>';r+='</g>'}
+      s+='<g opacity="'+(on?1:.25)+'">'+e+r+'</g>';y+=f.h*rh+(f.ch?10:0)}y+=16}
+  $('scroll').innerHTML='<svg width="'+mw+'" height="'+y+'">'+s+'</svg>'}
+function events(f){const ev=[];for(const [y,ps] of d3.group(f.m.filter(n=>n.cp.length),n=>n.d)){const left=new Set(ps);while(left.size){const gr=new Set([left.values().next().value]),ch=new Set();let grew=true;while(grew){grew=false;for(const p of gr)for(const c of p.cp)ch.add(c[0]);for(const c of ch)for(const q of N[c].pp)if(!gr.has(N[q[0]])){gr.add(N[q[0]]);grew=true}}
+      gr.forEach(p=>left.delete(p));const t=new Set([...gr].flatMap(p=>p.cp.map(c=>c[1])));ev.push([y,t.has('R')?'Redistribution':t.has('M')?'Merge':'Split',[...gr].map(p=>nameAt(p,y-1)).join(' + ')+' → '+[...ch].map(c=>N[c].n).join(', ')])}}
+  for(const n of f.m)for(const r of n.r)if(r[0]>=Y0&&r[0]<=Y1)ev.push([r[0],'Renamed',r[1]+' → '+r[2]]);
+  for(const [k,v] of d3.rollup(f.m.flatMap(n=>n.m.filter(m=>m[1]!==m[2]&&m[0]>=Y0&&m[0]<=Y1).map(m=>[m[0]+'|'+m[1]+' → '+m[2],n])),v=>v.map(x=>x[1].n).join(', '),x=>x[0])){const [y,s]=k.split('|');ev.push([+y,'State changed',s+': '+v])}
+  return ev.sort((a,b)=>a[0]-b[0])}
+function yearList(){const y=year,h=$('hist');h.hidden=y<Y0;if(y<Y0)return;const li=(k,t,c)=>'<li style="grid-template-columns:104px 1fr"><span class="soft">'+k+'</span><span>'+t+(c>=0?' <button class="lk" data-f="'+c+'">Show</button>':'')+'</span></li>';let o='';
+  {const m=d3.rollups(N.filter(n=>n.in&&shown(n)&&movedIn(n,y)),v=>v.length,n=>{const q=n.m.find(a=>a[0]===y);return shortS(q[1])+' to '+shortS(q[2])});for(const [k,v] of m)o+=li('State',v+' district'+(v>1?'s':'')+' moved from '+esc(k)+'.',-1);
+    const id=d3.rollups(N.filter(n=>n.in&&shown(n)&&n.m.some(a=>a[0]===y)&&!movedIn(n,y)),v=>v.length,n=>shortS(n.m.find(a=>a[0]===y)[2]));if(id.length)o+=li('State ID only',id.map(([k,v])=>v+' in '+esc(k)).join(', ')+'. The state kept its name but has a new ID in the table.',-1)}
+  for(const v of SR)if(v[0]===y&&(!sel||sel.includes(v[1])))o+=li('Name (state)',esc(v[2]+' → '+v[3]),-1);
+  for(const f of F){if(!shown(f.m[0]))continue;for(const e of events(f))if(e[0]===y){if(e[1]==='State changed')continue;o+=li(e[1]==='Renamed'?'Name':e[1],esc(e[2])+(sel?'':' <span class="soft">'+esc(sn(f.s,y))+'</span>'),f.i)}}
+  const c=(o.match(/<li/g)||[]).length;h.innerHTML='<button class="lk big" id="ylb" aria-expanded="'+yl+'">'+(yl?'Hide':'List')+' the changes in '+y+' ('+c+')</button>'+(yl?'<ol>'+(o||'<li style="display:block">None recorded.</li>')+'</ol>':'');
+  $('ylb').onclick=()=>{yl=!yl;yearList()};h.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.f];setLvl('district');show('family',[f.s],f.i)})}
+function history(){const h=$('hist');if(fam<0)return yearList();h.hidden=false;const f=F[fam],a=f.m.filter(n=>!n.pp.length),z=f.m.filter(n=>alive(n,Y1)),ev=events(f);
+  h.innerHTML='<p style="margin:0"><span>'+a.length+' district'+(a.length>1?'s':'')+' at the start of '+Y0+', '+z.length+' at the end of '+Y1+'.</span></p>'+f.m.filter(n=>NOTE[n.n]).map(n=>'<p class="warn">'+esc(NOTE[n.n])+'</p>').join('')+'<ol>'+(ev.map(e=>'<li><b>'+e[0]+'</b><span><span class="soft">'+e[1]+'.</span> '+esc(e[2])+'</span></li>').join('')||'<li><b></b><span>No recorded changes in this period.</span></li>')+'</ol>';}
+function keys(){const c=(a,t)=>'<span><i style="background:'+a+'"></i>'+t+'</span>',live=N.filter(n=>n.in&&alive(n,year)),k={};live.forEach(n=>k[n.kind]=(k[n.kind]||0)+1);const e=(q,t)=>c(FILL[q],t+' <span class="soft">('+(k[q]||0)+')</span>');
+  $('mapkey').innerHTML=(lvl==='state'?'<span class="soft">District changes since '+Y0+'</span>'+['0','1–10','11–25','26–50','Over 50'].map((t,i)=>c(RAMP[i],t)).join(''):e('none','No split')+e('new','New district from a split')+e('k1','Kept parent name, 1 split')+e('k2','Kept parent name, 2 splits')+e('k3','Kept parent name, 3+ splits')+(P.some(p=>p.cand.filter(i=>alive(N[i],year)).length>1)?c('repeating-linear-gradient(135deg,#f3f3f3 0 3px,#999 3px 4px)','Earlier boundary not known'):''))+c(noData(),'No district statistics');$('connl').hidden=lvl==='state'}
+function notes(){const h=$('scroll').innerHTML,o=[];if(scope==='india')o.push('Circle size: links from parent to child districts that year. The 12 changes to states themselves are not counted. Click a state to open it.');else{if(h.includes('stroke="#000"'))o.push('Black ring: more than one parent.');if(mode==='time'&&scope==='state')o.push('Click a row for its history.')}
+  if(h.includes(BLUE))o.push('Blue diamond: renamed.');if(h.includes(GREEN))o.push('Green bar: moved to another state.');if(scope!=='india'&&year<Y1)o.push('Faded: after '+Math.max(year,Y0)+'.');$('linkey').innerHTML=o.map(t=>'<span>'+t+'</span>').join('');$('linkey').hidden=!o.length}
+// Splits per year, counted as in the paper's Figure 4 inset: districts that split
+function bars(){const w=$('year').clientWidth,h=34,a=Y0-1,X=y=>5.5+(w-11)*(y-a)/(Y1-a),c={};N.forEach(n=>{if(n.cp.some(q=>q[1]==='S'))c[n.d]=(c[n.d]||0)+1});const m=Math.max(...Object.values(c)),bw=Math.max(2,Math.min(9,(w-11)/(Y1-a)*.7));let o='';
+  for(let y=Y0;y<=Y1;y++)if(c[y]){const q=c[y]/m*(h-14);o+='<rect x="'+(X(y)-bw/2).toFixed(1)+'" y="'+(h-q).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+q.toFixed(1)+'" fill="'+(y===year?INK:FILL.k1)+'" opacity="'+(y>year?.3:1)+'"><title>'+y+': '+c[y]+' districts split</title></rect>'}
+  $('bars').innerHTML='<svg width="'+w+'" height="'+h+'"><text x="5" y="10" font-size="11" fill-opacity=".7">Districts that split, by year ('+Y0+'–'+Y1+')</text>'+o+'</svg>';return c}
+// ---- shared selection
+// scope: '' map only, 'india' all states, 'state', 'family' (one group of linked districts)
+let hid=false; // panel folded away by the reader; map clicks leave it folded
+function fold(){const b=$('fold'),c=document.body.classList,t=hid?'Show timeline':'Hide timeline';c.toggle('open',!!scope&&!hid);c.toggle('shut',!!scope&&hid);b.setAttribute('aria-expanded',!hid);b.setAttribute('aria-label',t);b.title=t;b.querySelector('span').textContent=t}
+$('fold').onclick=()=>{hid=!hid;fold();size();if(!hid)panel();draw()};
+function show(sc,s=null,f=-1,zoomTo=true){scope=sc;sel=s;fam=f;fold();size();$('scroll').scrollTop=0;panel();draw();if(zoomTo)focus()}
+const choose=(s,f=-1,z=true)=>show(f>=0?'family':s?'state':'india',s,f,z);
+function hover(i,scroll){if(i===hov)return;hov=i;document.querySelectorAll('#scroll .row.on').forEach(e=>e.classList.remove('on'));if(i>=0){const e=document.querySelector('#scroll [data-n="'+i+'"]')||document.querySelector('#scroll [data-s="'+N[i].ps+'"]');if(e)e.classList.add('on')}draw()}
+function tip(e,h){const t=$('tip');if(!h){t.style.display='none';return}t.innerHTML=h;t.style.display='block';t.style.left=Math.max(4,Math.min(e.clientX+14,innerWidth-285))+'px';t.style.top=Math.min(e.clientY+14,innerHeight-t.offsetHeight-8)+'px'}
+const about=n=>'<b>'+esc(nameAt(n,Math.max(n.b,Math.min(year,(n.d||9999)-1))))+'</b>, '+esc(sn(stateAt(n,Math.max(n.pa.length?n.b:1990,Math.min(year,(n.d||9999)-1))),year))+' <span class="soft">IN.ADM2.'+n.id+'</span><br>'+(n.pa.length?'Created '+n.b+' from '+esc(n.pa.map(p=>nameAt(N[p[0]],n.b-1)).join(' and ')):'In place at the start of 1991')+(n.d?'<br>Ended '+n.d+': '+esc(n.ch.map(c=>N[c[0]].n).join(', ')):'');
+function at(e){const r=cv.getBoundingClientRect(),q=T.invert([e.clientX-r.left,e.clientY-r.top]);g.save();g.setTransform(1,0,0,1,0,0);const i=P.findIndex(p=>q[0]>=p.b[0]&&q[0]<=p.b[2]&&q[1]>=p.b[1]&&q[1]<=p.b[3]&&g.isPointInPath(p.path,q[0],q[1]));g.restore();return i}
+cv.addEventListener('pointermove',e=>{if(e.buttons){tip();return}const i=at(e);if(i<0||!G.cov||!G.cov[i].length){hover(-1);i>=0?tip(e,'No district statistics'):tip();cv.style.cursor='grab';return}cv.style.cursor='pointer';const c=G.cov[i];
+  if(lvl==='state'){const s=G.st[i];tip(e,'<b>'+esc(sn(s,year))+'</b><br>'+G.sc[s]+' links from the start of '+Y0+(year>=Y0?' to '+year:''));return}
+  hover(c[0]);tip(e,c.length>1?'Land covered by '+c.map(j=>'<b>'+esc(nameAt(N[j],year))+'</b>').join(' and ')+' in '+year+(N[c[0]].b>=2024?'. The map is from 2024 and does not show the line between them.':'. The line between them is not known.'):about(N[c[0]]))});
+cv.addEventListener('pointerleave',()=>{hover(-1);tip()});
+cv.addEventListener('click',e=>{const i=at(e);if(i<0&&hid&&scope)return show('',null,-1,false);if(i<0||!G.cov[i].length)return;leave();if(lvl==='state'){setLvl('district');choose([...G.rep[G.st[i]]].sort());return}
+  const n=N[G.cov[i][0]];if(n.f!==fam||!scope)choose([n.ps],n.f)});
+$('scroll').addEventListener('pointerover',e=>{const r=e.target.closest('.row');if(!r)return;if(r.dataset.n){hover(+r.dataset.n);tip(e,about(N[+r.dataset.n]))}});
+$('scroll').addEventListener('pointerleave',()=>{hover(-1);tip()});$('scroll').addEventListener('scroll',()=>tip());
+const open=r=>{if(!r)return;if(r.dataset.s){setLvl('district');choose([r.dataset.s])}else if(scope!=='family'){const n=N[+r.dataset.n];show('family',[n.ps],n.f)}};
+$('scroll').addEventListener('click',e=>open(e.target.closest('.row')));$('scroll').addEventListener('keydown',e=>{if(e.key==='Enter')open(e.target.closest('.row'))});
+$('axis').addEventListener('click',e=>{const r=$('axis').getBoundingClientRect();let b=Y0,d=1e9;for(let y=Y0;y<=Y1;y++){const q=Math.abs(xs(y)-(e.clientX-r.left));if(q<d){d=q;b=y}}setYear(b)});
+function setYear(y){year=y;$('year').value=y;$('yo').textContent=y<Y0?'Start of '+Y0:y;const cn=q=>N.filter(n=>alive(n,q)).length;$('cnt').textContent=y<Y0?cn(y)+' districts':cn(y-1)+' districts on 1 January, '+cn(y)+' after this year’s changes';const t=$('scroll').scrollTop;if(W){panel();bars()}$('scroll').scrollTop=t;draw()}
+function setLvl(v){lvl=v;document.querySelectorAll('#lvl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));hov=-1;keys();draw()}
+document.querySelectorAll('#lvl button').forEach(b=>b.onclick=()=>{setLvl(b.dataset.v);leave();if(b.dataset.v==='state')show('')});
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.v;document.querySelectorAll('#mode button').forEach(q=>q.setAttribute('aria-pressed',q===b));panel()});
+$('year').oninput=e=>setYear(+e.target.value);let timer=0;const stop=()=>{clearInterval(timer);timer=0;$('play').textContent='Play'};
+$('play').onclick=()=>{if(step>=0){leave();show('')}if(timer)return stop();if(year>=Y1)setYear(Y0-1);$('play').textContent='Pause';timer=setInterval(()=>year>=Y1?stop():setYear(year+1),900)};
+$('period').onchange=e=>{stop();leave();scope='';setPeriod(e.target.value);list();show('')};$('conn').onchange=draw;$('cl').onclick=()=>{leave();show('')};$('zr').onclick=()=>go(home());for(const q of['cN','cS'])$(q).onchange=()=>{panel();draw()};$('un').onchange=()=>panel();
+document.addEventListener('click',e=>{if(!e.target.closest('#opt'))$('opt').open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape')$('opt').open=false});
+$('zi').onclick=()=>C.transition().duration(200).call(zoom.scaleBy,1.7);$('zo').onclick=()=>C.transition().duration(200).call(zoom.scaleBy,1/1.7);
+let opt;function list(){opt=new Map();STATES.forEach(s=>opt.set(shortS(s)+' (state)',s));N.forEach(n=>{if(n.in)for(const m of new Set([n.n,n.last]))opt.set(m+', '+shortS(n.ps)+' ('+(n.pa.length?n.b:1991)+'–'+(n.d||'now')+')',n)});$('names').innerHTML=[...opt.keys()].sort().map(k=>'<option value="'+esc(k)+'">').join('')}
+$('q').onchange=e=>{const v=e.target.value.trim(),l=v.toLowerCase(),o=opt.get(v)||STATES.find(s=>shortS(s).toLowerCase()===l)||N.filter(n=>n.in&&(n.n.toLowerCase()===l||n.last.toLowerCase()===l)).pop();if(!o)return;hid=false;leave();setLvl('district');typeof o==='string'?choose([o]):choose([o.ps],o.f)};
+// ---- the short introduction. Each step sets the whole page, so Back works
+let step=0;const bastar=()=>N.find(n=>n.in&&n.last==='Bastar'&&alive(n,Y1)),only=(conn)=>{$('conn').checked=conn;setLvl('district');setYear(Y1)};
+const STEPS=[
+  [()=>{only(false);show('')},()=>{const l=N.filter(n=>n.in&&alive(n,Y1)),a=l.filter(n=>n.kind!=='none').length;return'<b>'+a+' of the '+l.length+' districts on this map</b> come from a split since '+Y0+'. Gray districts have not split in that time.'},['zr','opt'],'Close any timeline and click <b>Whole map</b>. <b>Options</b> switches to the full 1991–2025 record.'],
+  [()=>{only(false);show('',null,bastar().f)},()=>'<b>Names hide the change.</b> Bastar split in 1998, 2007 and 2012 and kept its name each time, but the name covers less land after every split. Darker red means more splits under one name.',['q'],'Type <b>Bastar</b> in the search box, or click it on the map.'],
+  [()=>{only(true);show('')},()=>'<b>Every new district has a parent.</b> A line joins each district to the one it was cut from. White dots mark the changes of the selected year, '+Y1+'.',['connl'],'Tick <b>Show connections</b>, under the map colors.'],
+  [()=>{only(false);const n=bastar();show('family',[n.ps],n.f)},()=>{const f=F[bastar().f];return'<b>Click a district to read its history.</b> The one Bastar of '+Y0+' is now '+f.m.filter(n=>alive(n,Y1)).length+' districts. Its colors match the map.'},['q','fold'],'Click any district on the map, or type its name in the search box. The <b>arrow</b> beside the timeline hides it.'],
+  [()=>{only(false);show('india')},()=>'<b>Changes come in waves.</b> Each row is a state, and larger circles mean more changes that year. Click a state to open it.',['all'],'Click <b>Compare all states</b>, which stays in this bar after the introduction.']];
+function guide(){const g=$('guide');document.querySelectorAll('.cue').forEach(e=>e.classList.remove('cue'));if(step<0){g.innerHTML='<p>Click a district for its history, or drag the year.</p><button class="btn" data-g="all" id="all">Compare all states</button><button class="btn" data-g="0">Introduction</button>'}
+  else g.innerHTML='<p>'+STEPS[step][1]()+'<span class="where">Where to find it: '+STEPS[step][3]+'</span></p>'+(step===STEPS.length-1?'<button class="btn" data-g="all" id="all">Compare all states</button>':'')+'<span class="soft">'+(step+1)+' of '+STEPS.length+'</span><button class="btn" data-g="'+(step-1)+'"'+(step?'':' hidden')+'>Back</button><button class="btn go" data-g="'+(step+1)+'">'+(step===STEPS.length-1?'Explore the map':'Next')+'</button><button class="lk" data-g="x">Skip</button>';if(step>=0)STEPS[step][2].forEach(i=>$(i).classList.add('cue'));
+  g.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{stop();const v=b.dataset.g;if(v==='all'){hid=false;return show('india')};if(v==='x'||+v>=STEPS.length){leave();only(false);show('');return}play(+v)})}
+function play(i){hid=false;step=i;if($('period').value!=='stat'){$('period').value='stat';setPeriod('stat');list()}STEPS[i][0]();guide()}
+function leave(){if(step<0)return;step=-1;guide();requestAnimationFrame(size)}
+const u=new URLSearchParams(location.search);$('period').value=u.get('p')||'stat';setPeriod($('period').value);list();guide();
+if(u.get('fold'))addEventListener('load',()=>setTimeout(()=>$('fold').click(),3000));if(u.get('step'))addEventListener('load',()=>setTimeout(()=>play(+u.get('step')),300));if(u.get('s'))addEventListener('load',()=>setTimeout(()=>{leave();if(u.get('y'))setYear(+u.get('y'));choose(u.get('s')==='all'?null:u.get('s').split('|'))},300));
+new ResizeObserver(()=>requestAnimationFrame(size)).observe($('stage'));
+</script>
+</body>
+</html>

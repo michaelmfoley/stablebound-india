@@ -3,7 +3,8 @@
 **District-level crop statistics for India, 1998–2022, on boundaries that do not change.**
 
 - **Download the data:** https://doi.org/10.5281/zenodo.21653283 (Zenodo)
-- **Explore it on a map:** https://michaelmfoley.github.io/stablebound-india/
+- **Explore it on a map:** https://michaelmfoley.github.io/stablebound-india/crops.html
+- **See how the districts changed:** https://michaelmfoley.github.io/stablebound-india/lineage.html
 - **Read the paper:** Foley et al., *Earth System Science Data*, submitted
 - **The method as a Python package:** [stablebound](https://github.com/michaelmfoley/stablebound)
 
@@ -99,7 +100,7 @@ these codes separated by `;`:
 pipeline/    the steps that build the dataset, 01 to 09, run in order by the Makefile
 analysis/    the paper's checks: comparisons with ICRISAT and FAOSTAT, the breakpoint analyses
 figures/     one script per figure in the paper
-viewer/      builds the interactive map
+viewer/      builds the two interactive pages: crop explorer and district lineage explorer
 tools/       preparing the district boundary file
 tests/       automated checks (pytest)
 docs/        guides for users, and the full reference
