@@ -11,12 +11,12 @@ first release; looking ahead to the UPAG portal; figures.
 
 ## Setup details
 
-The interactive explorer is also hosted at
+The interactive viewers are also hosted at
 [https://michaelmfoley.github.io/stablebound-india/](https://michaelmfoley.github.io/stablebound-india/) (GitHub Pages, served from
 the `gh-pages` branch; `make pages` rebuilds that branch from the current
-outputs). The site has two self-contained HTML files, the same ones `make viewer`
-writes to `out/viewer/`: the crop explorer (`index.html`) and the district lineage
-explorer (`lineage.html`), which draws the districts of any year from 1991 to 2025 and the
+outputs). The site has a landing page (`index.html`, from `viewer/index.html`) and two
+self-contained HTML files, the same ones `make viewer` writes to `out/viewer/`: the crop
+viewer (`crops.html`) and the district lineage explorer (`lineage.html`), which draws the districts of any year from 1991 to 2025 and the
 splits, merges and renamings between them. `viewer/build_lineage_explorer.py` builds the
 second from the released lineage table, 1991 baseline, name-change list and district file
 in a few seconds. The page code is `viewer/lineage_explorer.html`; `viewer/vendor/` holds

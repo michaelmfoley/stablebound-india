@@ -1,10 +1,11 @@
 #!/usr/bin/env sh
-# Publish the two built pages to the `gh-pages` branch as a single-commit site.
+# Publish the landing page and the two built viewers to the `gh-pages` branch as a single-commit site.
 #
 # GitHub Pages serves a branch as static files. Each page is one self-contained
-# HTML file (no external scripts, styles or data), so the site is the crop explorer
-# (`index.html`), the lineage explorer (`lineage.html`) and an empty `.nojekyll`
-# (which tells Pages not to run Jekyll).
+# HTML file (no external scripts, styles or data), so the site is the landing page
+# (`index.html`, copied from viewer/index.html), the crop viewer (`crops.html`), the
+# lineage explorer (`lineage.html`) and an empty `.nojekyll` (which tells Pages not to
+# run Jekyll). The paper cites these addresses: do not rename the files.
 #
 # The branch is rebuilt from scratch every time -- one commit, no parent -- so
 # its history never grows by two megabytes per rebuild, and the commit message
@@ -21,9 +22,10 @@ set -eu
 VIEWER=${1:-out/viewer/stable_boundary_viewer.html}
 BRANCH=${2:-gh-pages}
 LINEAGE=${3:-out/viewer/lineage_explorer.html}
+LANDING=viewer/index.html
 PY=${PY:-python}
 
-for f in "$VIEWER" "$LINEAGE"; do
+for f in "$VIEWER" "$LINEAGE" "$LANDING"; do
   [ -f "$f" ] || { echo "publish_pages: $f not found; run 'make viewer' first" >&2; exit 2; }
 done
 
@@ -44,18 +46,20 @@ cmp -s "$LINEAGE" "$tmp/lineage.html" || {
   echo "publish_pages: lineage explorer is not byte-reproducible; not publishing" >&2; exit 1; }
 
 src=$(git rev-parse --short HEAD)
-html=$(git hash-object -w "$VIEWER")
+landing=$(git hash-object -w "$LANDING")
+crops=$(git hash-object -w "$VIEWER")
 lineage=$(git hash-object -w "$LINEAGE")
 empty=$(git hash-object -w /dev/null)
 export GIT_INDEX_FILE="$tmp/index"
-git update-index --add --cacheinfo "100644,$html,index.html"
+git update-index --add --cacheinfo "100644,$landing,index.html"
+git update-index --add --cacheinfo "100644,$crops,crops.html"
 git update-index --add --cacheinfo "100644,$lineage,lineage.html"
 git update-index --add --cacheinfo "100644,$empty,.nojekyll"
 tree=$(git write-tree)
 unset GIT_INDEX_FILE
 commit=$(git commit-tree "$tree" -m "Interactive viewers built from $src
 
-Two self-contained HTML files produced by 'make viewer' (viewer/build_viewer.py and
+A landing page (viewer/index.html) and two self-contained HTML files produced by 'make viewer' (viewer/build_viewer.py and
 viewer/build_lineage_explorer.py) at commit $src of the main branch. This branch is regenerated whole on each
 publish and has no history of its own.")
 git branch -f "$BRANCH" "$commit"

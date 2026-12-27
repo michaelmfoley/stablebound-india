@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StableBound-India viewers</title>
+<style>
+ /* Same look as the viewers: white ground, dark ink, square edges. To add a viewer, copy one <li>. */
+ :root{color-scheme:light;--ink:#22262a;--soft:#61686e;--rule:#d9dcde;--wash:#f4f5f5;--focus:#0b7d5d}
+ *{box-sizing:border-box}
+ body{margin:0;background:#fff;color:var(--ink);
+   font:500 16px/1.5 "Avenir Next","Avenir","Nunito Sans","Helvetica Neue",Arial,sans-serif}
+ main{max-width:680px;margin:0 auto;padding:clamp(32px,10vh,96px) 20px 40px}
+ h1{font-size:28px;line-height:1.2;margin:0 0 10px;font-weight:700}
+ p{margin:0;text-wrap:pretty}
+ ul{list-style:none;margin:32px 0;padding:0;border-top:1px solid var(--rule)}
+ li{border-bottom:1px solid var(--rule)}
+ li a{display:block;padding:18px 12px;margin:0 -12px;color:inherit;text-decoration:none}
+ li a:hover{background:var(--wash)}
+ h2{font-size:18px;margin:0 0 4px;font-weight:700;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+ li p,footer{color:var(--soft)}
+ footer{font-size:14px}
+ footer a{color:inherit}
+ :focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+</style>
+<main>
+ <h1>StableBound-India</h1>
+ <p>District crop statistics for India placed on boundaries that stay the same over time.</p>
+ <ul>
+  <li><a href="./crops.html"><h2>Crop viewer</h2>
+   <p>Statistics of planted area, production, and yield by crop, season and year: 1998–2022</p></a></li>
+  <li><a href="./lineage.html"><h2>Lineage explorer</h2>
+   <p>Evolution of districts through splits, merges, redistributions, and renames: 1991–2025</p></a></li>
+ </ul>
+ <footer>Code: <a href="https://github.com/michaelmfoley/stablebound-india">this dataset</a> and the <a href="https://github.com/michaelmfoley/stablebound">StableBound package</a></footer>
+</main>
+</html>

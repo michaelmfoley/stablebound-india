@@ -171,9 +171,10 @@ Other outputs worth knowing about:
 - `out/viewer/stable_boundary_viewer.html` — a self-contained interactive map, built by
   `make viewer`, with a slider for the base year (1998–2022) as well as the harvest year. The
   first build runs stage 06 once per base year (about 20 minutes); later builds reuse those
-  runs. The same file is hosted at <https://michaelmfoley.github.io/stablebound-india/>.
+  runs. The same file is hosted at <https://michaelmfoley.github.io/stablebound-india/crops.html>.
 - `out/viewer/lineage_explorer.html` — a self-contained map and timeline of how the districts
-  changed from 1991 to 2025, also built by `make viewer`.
+  changed from 1991 to 2025, also built by `make viewer` and hosted at
+  <https://michaelmfoley.github.io/stablebound-india/lineage.html>.
 
 ---
 
