@@ -48,9 +48,10 @@ does not publish.
 Autumn, Winter and Whole Year as well; about 33,800 cells sit in those seasons. Autumn and
 Winter matter for eastern rice, and Whole Year carries the perennials. UPAG folds Autumn
 into Kharif and Winter into Rabi for agricultural years up to 2022-23 — verified exactly,
-in 100% of 84,376 comparable cells — and from 2023-24 the DES tables themselves fold
-Autumn *and* Winter into Kharif. That taxonomy change is why this release stops at harvest
-year 2022 (see `docs/RUNNING.md` §6).
+in 100% of 84,376 comparable cells — and from 2023-24 the DES tables themselves drop
+Autumn and Winter. For rice, eight of the ten states that used them now file them as Kharif,
+but Tamil Nadu and Kerala file their Winter rice as Rabi. That taxonomy change is why this release stops at harvest
+year 2022 (see `docs/RUNNING_PIPELINE.md` §6).
 
 **Years.** UPAG runs to agricultural year 2024-25; the DES district tables stop earlier,
 and the 2021-22 to 2024-25 rows in this record come from a DES workbook downloaded through
