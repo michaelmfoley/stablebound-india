@@ -1,8 +1,5 @@
 """The paper's macros — generate the manuscript's numbers from the data, and check the typed ones.
 
-(Until 2026-12-16 this was pipeline/07_paper_stats.py, "stage 07". It makes paper evidence, not
-the product, so it lives in analysis/.)
-
 This stage generates every number reported in the paper. It computes what the pipeline can compute, writes
 LaTeX macros, and reports each value against what the manuscript currently claims.
 
@@ -13,7 +10,7 @@ It reports values but does not edit the paper.
 
 WHAT IT CANNOT YET COMPUTE
 --------------------------
-Everything in the paper has been fully resolved, but checks exist for if this changes in the future.
+Nothing at present. UNRESOLVED lists any quantity the pipeline cannot compute, and the report shows it.
 
 OUTPUTS
 -------
@@ -28,8 +25,8 @@ from __future__ import annotations
 
 import argparse
 import json
-import math  # 2026-12-24: the pooled background-rate test (BreakpointExpectedPooled)
-import re   # 2026-12-17: the decimal-claim comparison in compute()
+import math  # the pooled background-rate test (BreakpointExpectedPooled)
+import re   # the decimal-claim comparison in compute()
 import sys
 from pathlib import Path
 
@@ -48,7 +45,7 @@ TERRITORIAL = {"Split", "Merge", "Redistribute"}
 
 #: The shapefile's vintage window. NOT the publication window, and the difference
 #: is deliberate — see the note at the counting site in compute(). It starts at the base
-#: year (a typed 1997 until 2026-12-17): an event dated Y first appears in the snapshot of
+#: year: an event dated Y first appears in the snapshot of
 #: Y+1, so splits dated before the base year are already inside the base-year boundary.
 #: Same rule as split_overview_map's WINDOW_START.
 SHAPEFILE_VINTAGE = (BASE_YEAR, 2023)
@@ -133,7 +130,7 @@ def _fmt(value) -> str:
 
 
 #: Quantities the pipeline cannot yet produce, and why. Listed so the coverage
-#: report shows the gap instead of implying full coverage [FULLY RESOLVED].
+#: report shows the gap instead of implying full coverage.
 UNRESOLVED: list[tuple[str, str, str, str]] = []
 
 #: Sentences that assert a pattern, checked against the outputs: (the claim, holds?). Filled
@@ -141,10 +138,9 @@ UNRESOLVED: list[tuple[str, str, str, str]] = []
 CLAIM_CHECKS: list[tuple[str, bool]] = []
 
 
-# --- every file under out/ that feeds a macro or table (begin, 2026-12-16) --- why: compute()
-# skips the macros of an absent input (so 07 can run before the analyses), which on a fresh
-# build would silently drop paper numbers. `--strict` (used by `make paper`) stops instead.
-# Keep in step with the reads in compute() and main().
+# Every file under out/ that feeds a macro or table. compute() skips the macros of an absent
+# input, so this script can run before the analyses; `--strict` (used by `make paper`) stops
+# instead when any of these is missing. Keep in step with the reads in compute() and main().
 PAPER_INPUTS = (
     "02b_crop_stats_coded.csv", "03_admin_snapshots.csv", "04_crop_stats_with_ids.csv",
     "04_matching/match_log.csv",
@@ -165,7 +161,6 @@ PAPER_INPUTS = (
     "figures/adaptive_coarsening_rate/numbers.json",
     "figures/stable_boundary_map/numbers.json",
 )
-# --- every file under out/ that feeds a macro or table (end) ---
 
 
 def compute(root: Path, layout: str, out: Path) -> list[dict]:
@@ -209,13 +204,13 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     
     # How much of the record sits in merged stable polygons, which affects the breakpoint analysis.
     constituents = stabilized.groupby("stable_id")["n_constituents"].max()
-    # --- merged-group size from the boundaries (begin, 2026-12-22, Michael) --- why:
-    # n_constituents is the most districts that reported in any one row, so a group whose
-    # districts never reported side by side (DES kept reporting the parent, or the split
-    # came after the window) counted as one district: 123 merged groups where the base-year
-    # boundaries hold 139. The adaptive experiment counts present-day districts from the
-    # same file, so the two sides of the paper's comparison now count the same thing.
-    # Groups with statistics only, as before. SharePointsSingleDistrict keeps the old count.
+    # Merged-group size from the base-year boundaries: each stable group's present-day districts
+    # (n_modern in the stable geojson), for the groups with statistics. n_constituents is the most
+    # districts that reported in any one row, so it would count a group whose districts never
+    # reported side by side (DES kept reporting the parent, or the split came after the window)
+    # as one district. The adaptive experiment counts present-day districts from the same file,
+    # so the two sides of the paper's comparison count the same thing.
+    # SharePointsSingleDistrict counts by n_constituents.
     _features = json.loads((out / "06_stabilized" / f"stable_{BASE_YEAR}.geojson").read_text())["features"]
     districts = pd.Series({f["properties"]["stable_id"]: int(f["properties"]["n_modern"])
                            for f in _features}).reindex(constituents.index)
@@ -225,7 +220,6 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     n_merged_polygons = int((districts > 1).sum())
     merged_median_constituents = int(districts[districts > 1].median())
     merged_mean_constituents = round(float(districts[districts > 1].mean()), 1)
-    # --- merged-group size from the boundaries (end) ---
     area_rows = stabilized[stabilized["variable"].str.endswith("_area_ha")]
     share_points_single = int(round(100 * (area_rows["stable_id"].map(constituents) <= 1).mean()))
     stable_geojson = out / "06_stabilized" / f"stable_{BASE_YEAR}.geojson"
@@ -273,8 +267,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
 
     # (macro name, computed value, what the paper says, how it was derived).
     # "-" as the claim means the paper does not state it, so nothing is compared.
-    # The "paper says" column records what the submitted manuscript states.
-    # Against an earlier draft every one of these read NO, which is the point. "-" means the paper
+    # The "paper says" column records what the submitted manuscript states. "-" means the paper
     # states the quantity only through its macro, so there is nothing to compare.
     quantities = [
         section(S_LINEAGE),
@@ -286,9 +279,9 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
          n_district_territorial + n_state_territorial + n_hierarchy_changes + n_renames,
          "1031", "sum of the above"),
         section(S_STATS),
-        # --- crop count (2026-12-09) --- Michael on Overleaf: Other Pulses of Kharif and of Rabi are
-        # different crops, so it counts once per CPCv2 code it carries (was distinct Source crop, 50).
-        # max(..., 0): since 2026-12-15 Other Pulses is excluded, and "- 1" alone undercounted by one.
+        # Crop count: Other Pulses of Kharif and of Rabi are different crops, so Other Pulses
+        # counts once per CPCv2 code it carries. max(..., 0) keeps the count right when the
+        # statistics carry no Other Pulses.
         ("Ncrops", int(stats["Source crop"].nunique())
          + max(int(stats.loc[stats["Source crop"] == "Other Pulses", "Crop"].nunique()) - 1, 0), "48",
          "distinct Source crop - other kharif pulses and other rabi pulses are distinct"),
@@ -381,8 +374,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             ("NlineageWarnings", n_findings_warning, "0", "of which warning severity"),
         ]
 
-    # Name matches filed under an ancestor district (2026-12-24, Michael): Sect. 2 and Appendix C
-    # typed "413 of the 16,314", which no longer reproduced. Stage 04's match log has one row per
+    # Name matches filed under an ancestor district (Sect. 2 and Appendix C). Stage 04's match log has one row per
     # (state, district, year) name; rows tagged "+ancestor_walk" are names the statistics report
     # before the district's official creation, filed under the parent that still covered the area.
     # The 'filter' rows (Delhi's state total, 2008-2020) are dropped, not matched, so they are not
@@ -399,9 +391,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
              "stage 04 match log: of those, names filed under the parent district (reported before official creation)"),
         ]
 
-    # Stage 08 -- naive name-matching against a modern shapefile. The figures
-    # moved when the duplicate-id gate was enforced: with two features sharing
-    # one id, one district's area was counted against another's lineage.
+    # Stage 08 -- naive name-matching against a modern shapefile.
     if misattrib:
         quantities += [
             section(S_MATCH),
@@ -494,8 +484,8 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                  "breakpoint_enrichment: 95% bootstrap interval of the stable-boundary enrichment at tau=0.9, low"),
                 ("EnrichmentStableHi", round(enrichment["stable_ci_at_0_9"][1], 1), "-", "breakpoint_enrichment: same, high"),
             ]
-        # The share of (event, crop) pairs that would be flagged by chance, for the abstract
-        # (2026-12-24, Michael and coauthor): it sets BreakpointPnaive / BreakpointPstable against
+        # The share of (event, crop) pairs that would be flagged by chance, for the abstract:
+        # it sets BreakpointPnaive / BreakpointPstable against
         # what the background rate alone predicts. Expected flagged data points = background rate
         # x the data points inside the +-1 year windows of the pairs, as a share of the pairs.
         # The rates count each stable series once (Fig 7); the window counts, like the observed
@@ -510,7 +500,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                  round(100 * enrichment["stable_rate_bg_at_0_9"] * breakpoints["stable_window_years"] / pairs, 2), "-",
                  "same under the stable boundary (%)"),
             ]
-            # One baseline for both records (2026-12-24, Michael): the two background rates do not
+            # One baseline for both records: the two background rates do not
             # differ beyond sampling noise (two-proportion z-test below, years treated as independent;
             # within-series correlation only widens the noise), so the abstract states one expected
             # share from the pooled rate. Pooled rate = all flagged background data points / all
@@ -561,7 +551,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         # Wheat's late-window area gap: the one FAOSTAT offset the text quotes as a number.
         if "wheat" in nc.index:
             quantities.append(("WheatFaoAreaLate", round(float(nc.loc["wheat", "faostat_area_offset_pct_late"]), 1), "-",
-                               "national comparison: wheat area vs FAOSTAT, 2018-2022, harvest year as published (%)"))
+                               "national comparison: wheat area vs FAOSTAT, agricultural years 2018-2021 (%)"))
 
         # The label test's findings: the crops for which FAOSTAT's label is one year later
         # than ours (throughout, or from a change year), with the year-to-year correlation
@@ -641,20 +631,8 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
              "national comparison: the crops with no national reference series"),
         ]
 
-        # The crops joined to FAOSTAT's next label (Whole Year crops and sugarcane), and the
-        # district-level agreement (mean over ICRISAT districts of the year-to-year r of log yield).
-        joined = national.get("faostat_next_label_names", [])
+        # The district-level agreement (mean over ICRISAT districts of the year-to-year r of log yield).
         district = national.get("district_r", {})
-        quantities += [
-            ("NcropsFaoNextLabel", len(joined), "-",
-             "national comparison: crops whose series is joined to FAOSTAT's next label (Whole Year crops and sugarcane)"),
-            ("CropsFaoNextLabel", ", ".join(_escape_tex(c) for c in joined) or "none", "-",
-             "national comparison: those crops"),
-            ("WholeYearShareMin", int(round(100 * national.get("whole_year_share_min", 0))), "-",
-             "national comparison: Whole Year share of planted area at which a crop is joined to FAOSTAT's next label (%)"),
-            ("SeasonLabelMaterialityPct", int(round(100 * national.get("season_label_materiality", 0))), "-",
-             "national comparison: share of a national total the season-label rows must reach for the year to be left out (%)"),
-        ]
         if district:
             quantities += [
                 ("DistrictYieldRMedian", district["median_over_crops"]["yield"], "-",
@@ -672,20 +650,11 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 if crop in nc.index and pd.notna(nc.loc[crop, "icrisat_district_r"]):
                     quantities.append((f"{stem}DistrictYieldR", round(float(nc.loc[crop, "icrisat_district_r"]), 2), "-",
                                        f"national comparison: {crop} mean district-level r of yield changes vs ICRISAT"))
-        # The weakest national year-to-year r of production against ICRISAT, and the crops
-        # whose FAOSTAT-axis 2009 and 2010 the Madhya Pradesh season-label flag leaves out.
+        # The weakest national year-to-year r of production against ICRISAT.
         icrisat_r = nc["icrisat_r"].dropna()
         if len(icrisat_r):
             quantities.append(("IcrisatProdRMin", round(float(icrisat_r.min()), 2), "-",
                                "national comparison: smallest year-to-year r of production vs ICRISAT over the crops both carry"))
-        excluded = national.get("excluded_years", {})
-        with_fao = set(nc.index[nc["faostat_n_years"] > 0])
-        season_label_crops = [nc.loc[c, "name"] for c in nc.index
-                              if c in with_fao and c in excluded
-                              and any(k.startswith("faostat") and 2009 in v for k, v in excluded[c].items())]
-        quantities.append(("CropsSeasonLabelExcluded", ", ".join(_escape_tex(c) for c in season_label_crops) or "none", "-",
-                           "national comparison: crops whose FAOSTAT-axis 2009 and 2010 are left out (Madhya Pradesh's "
-                           "2009-10 Whole Year filing at or above the materiality share)"))
         # The crops the Madhya Pradesh season-label flag covers, counted from the release itself.
         release_flags = pd.read_csv(out / "06_stabilized" / "crop_stats_stabilized.csv",
                                     usecols=["crop", "notes"], low_memory=False)
@@ -695,7 +664,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     else:
         print(f"note: {nc_csv.name} / {nc_json.name} absent; run analysis/national_comparison.py or `make paper` (the national macros are skipped)")
 
-    # --- Quantities the review of 2026-09-10 asked to be macros rather than literals -------
+    # --- Further quantities the text states, as macros rather than literals -------
     # Territorial events as opposed to parent-to-child rows: the connected components of the
     # parent-child graph within each event year (a split with three children is one event and
     # three rows). Union-find, so no graph library is needed here.
@@ -724,7 +693,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         quantities.append(("NwholeYearRowsDropped", len(pd.read_csv(dropped_path)), "-",
                            "stage 05: Whole Year rows dropped in favour of seasonal rows for the same cell"))
 
-    # The Whole Year rule (2026-12-23, pipeline/_whole_year_rule.py): its settings, the state-crops
+    # The Whole Year rule (pipeline/_whole_year_rule.py): its settings, the state-crops
     # it moves (stage 02's evidence table) and the district records it re-dates, counted as
     # NstatRecords is (stage 05's long form, release window), from stage 05's list of them.
     import _whole_year_rule as WY
@@ -750,15 +719,15 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
     if tidy_path.exists():
         quantities.append(section(S_STABLE))
         tidy = pd.read_csv(tidy_path, low_memory=False)
-        # The release has no late_reporting column since 2026-12-16 (stage 06 refuses late
-        # rows); the count comes from the package file, which still carries the flag.
+        # The release has no late_reporting column (stage 06 refuses late rows); the count
+        # comes from the package file, which carries the flag.
         late = stabilized[stabilized["late_reporting"].astype(str).str.lower().eq("true")]
         late_indicator = late["variable"].str.extract(r"_(area|production|yield)_[a-z_]+$")[0]
         for indicator, stem in (("area", "Area"), ("production", "Prod"), ("yield", "Yield")):
             quantities.append((f"NlateReporting{stem}", int((late_indicator == indicator).sum()), "-",
                                f"06: late-reporting {indicator} rows on the {BASE_YEAR} product (stage 06 refuses any)"))
         # How many districts each row rests on, counted from its constituent_ids (the
-        # release dropped the n_constituents count column, 2026-12-16).
+        # release has no n_constituents count column).
         keys = ["stable_id", "year", "season", "crop"]
         n_ids = tidy["constituent_ids"].fillna("").astype(str).map(lambda v: len([i for i in v.split(",") if i]))
         area_n = n_ids[tidy["indicator"] == "area"].set_axis(pd.MultiIndex.from_frame(tidy.loc[tidy["indicator"] == "area", keys]))
@@ -772,12 +741,6 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             incomplete = ~sub["complete"].astype(str).str.lower().eq("true")
             quantities.append((f"ShareValueIncomplete{stem}", round(100 * float(sub.loc[incomplete, "value"].sum() / sub["value"].sum()), 2), "-",
                                f"06b: share of {indicator} value in rows that fail the complete filter, {ANALYSIS_START}-{ANALYSIS_END} (%)"))
-        # (Until 2026-12-18 the parent-and-child overlap measures, OverlapRows ... OverlapCleanSharePct and
-        # NterritorialEventsRelease, were computed here; the paragraph that used them was deleted 2026-12-17.)
-
-
-    # (Until 2026-12-16 a block here wrote NstableLowCoverage and ShareAreaLowCoverage from fig06's
-    # outputs; the paper used neither, and fig06 is archived with the ICRISAT extension.)
 
     # stable_boundary_map: the stable boundary map's counts, so its caption types none.
     map_numbers_path = out / "figures" / "stable_boundary_map" / "numbers.json"
@@ -823,8 +786,8 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 ("MaizeFaoR", round(float(nc.loc["maize", "faostat_r"]), 2), "-", "national comparison: maize year-to-year r of production against FAOSTAT"),
                 ("MaizeIcrisatR", round(float(nc.loc["maize", "icrisat_r"]), 2), "-", "national comparison: maize year-to-year r of production against ICRISAT"),
             ]
-            # --- label-test columns (2026-12-09) --- Stage B (11-22) dropped the fitted label test and its
-            # columns; these two are written only while the CSV still carries them (the paper does not use them).
+            # The label-test columns: these two are written only when the CSV carries them (the paper
+            # does not use them).
             if {"faostat_r_shifted", "faostat_label"} <= set(nc.columns):
                 quantities += [
                     ("MaizeFaoRShifted", round(float(nc.loc["maize", "faostat_r_shifted"]), 2), "-", "national comparison: same with FAOSTAT composed at the label test's change year"),
@@ -871,17 +834,13 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 ("EnrichmentStableSeedMax", round(float(sens["enrichment_stable_seed_max"]), 1), "-", "breakpoint sensitivity: largest stable-boundary enrichment over the swept seeds"),
             ]
 
-    # --- ICRISAT reference (begin) ---------------------------------------------
-    # Why: the paper's sentence on name matching, StableBound-India and ICRISAT scored on one
-    # matched sample (analysis/matched_event_breakpoints.py section 2b, 2026-11-22). Every block is
+    # --- ICRISAT reference ---------------------------------------------------
+    # The paper's sentence on name matching, StableBound-India and ICRISAT scored on one
+    # matched sample (analysis/matched_event_breakpoints.py section 2b). Every block is
     # skipped when its file is absent.
     #   out/analysis/matched_event_breakpoints/numbers.json: [variable]["event_ratio_matched"].
     #   out/analysis/breakpoint_sensitivity/ (analysis/breakpoint_sensitivity.py, `production` variant):
     #     the attribution 2x2 and breakpoint_enrichment's event-to-background ratio scored on production.
-    # Until 2026-12-16 this block also wrote macros for breakpoint rates against ICRISAT, ICRISAT's
-    # event-to-background ratio, the extension seam, the overlay counts and production on adaptive_coarsening_rate's
-    # adaptive polygons. The paper used none of them; their sections of breakpoint_comparisons (now matched_event_breakpoints) were
-    # removed with the ICRISAT extension (archive/README.md).
     comparisons = _numbers("analysis/matched_event_breakpoints")
 
     def with_interval(stem, entry, key, description):
@@ -932,7 +891,6 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         for stem, side in (("EnrichmentNaiveProduction", "naive"), ("EnrichmentStableProduction", "stable")):
             entry = {"ratio": enrichment_p[f"{side}_enrichment_at_0_9"], "ci": enrichment_p[f"{side}_ci_at_0_9"]}
             quantities += with_interval(stem, entry, "ratio", f"production: {side} event-to-background ratio at 0.9")
-    # --- ICRISAT reference (end) -----------------------------------------------
 
     # The base-year trade-off (analysis/base_year_tradeoff.py, base_year_tradeoff_plot): data points and
     # polygons in the product built at every base year. Absent until it has been run.
@@ -991,21 +949,18 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 quantities.append((f"AdaptiveGroupMedianQ{words[q]}", value, "-",
                                    f"adaptive_coarsening_rate: median present-day districts per merged polygon, all crops, q={q}"))
 
-    # --- ICRISAT size marker on the adaptive figure (begin, 2026-12-17) --- why: the caption
-    # states where the marker sits and the size it stands for; generated, never typed.
+    # ICRISAT size marker on the adaptive figure: the caption states where the marker sits and
+    # the size it stands for.
     marker = bp_rate.get("icrisat_size_marker")
     if marker:
         quantities.append(("IcrisatSizeQ", f"{marker['q_at_icrisat_size']:.2f}", "-",
                            "adaptive_coarsening_rate: q at which merged polygons' mean area equals ICRISAT's mean district area"))
         quantities.append(("IcrisatMeanDistrictKm", f"{marker['icrisat_mean_km2']:,.0f}", "-",
                            "adaptive_coarsening_rate: mean area of ICRISAT's 1966 districts (km2, equal-area)"))
-    # --- ICRISAT size marker on the adaptive figure (end) ---
 
-    # --- ICRISAT comparison macros (begin, 2026-12-09) --- why: the paper's \Icr... macros were pasted
-    # into Overleaf's stats.tex by hand on 11-22 (STAGE_A_REPORT.md section 6), so a copy of the generated stats.tex
-    # would have removed them. Same names; values from analysis/icrisat_comparison.py's numbers.json,
-    # formatted from its "unrounded" key so nothing is rounded twice. Strings, so 88.0 and 0.10 keep
-    # their digits.
+    # ICRISAT comparison macros (the paper's \Icr... macros), from analysis/icrisat_comparison.py's
+    # numbers.json, formatted from its "unrounded" key so nothing is rounded twice. Strings, so
+    # 88.0 and 0.10 keep their digits.
     icr_path = out / "analysis" / "icrisat_comparison" / "numbers.json"
     if icr_path.exists():
         icr = json.loads(icr_path.read_text())
@@ -1043,8 +998,7 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
         icr_q += [("IcrRouteNameShare", pct(route["icrisat_1966_name"], 1), "% of our area routed by 1966 name"),
                   ("IcrRouteTableShare", pct(route["icrisat_table"], 1), "% of our area routed by Appendix 3 percentages"),
                   ("IcrRouteGeometryShare", pct(route["geometry_whole"], 1), "% of our area routed whole, by geometry")]
-        # Where ICRISAT's figures depart from its own Appendix 3 (2026-12-16): typed by hand in
-        # appendix_comparisons.tex until their only source, extension_apportioning, was archived.
+        # Where ICRISAT's figures depart from its own Appendix 3.
         F = icr["findings"]
         icr_q += [("IcrTamilNaduAsPrinted", pct(F["tamil_nadu"]["within_0_5pct_as_printed"], 0),
                    "% of Tamil Nadu parent-district cells within 0.5%, Appendix 3 rows as printed"),
@@ -1060,13 +1014,11 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                    "median share of Chirang's area ICRISAT's Goalpara leaves out, from 2005")]
         quantities += [(m, val.replace("-0.0", "0.0") if val.startswith("-0.0") and float(val) == 0 else val, "-",
                         f"ICRISAT comparison: {how}") for m, val, how in icr_q]
-    # --- ICRISAT comparison macros (end) ---
 
-    # --- headline tables as macros (begin, 2026-12-17) --- why: every cell of the ICRISAT and FAOSTAT
-    # headline tables (tab:icrisat_headline, tab:faostat_headline) was typed by hand and went stale with
-    # the 2026-12-15/16 data fixes. The third field is the number typed in the paper on 2026-12-17, so
-    # this run reports each cell against it (updated 2026-12-18 to the macros the paper now prints). "Table" macros are whole percents rounded once, from the
-    # unrounded values, for the cells the table prints without decimals.
+    # Headline tables as macros: every cell of the ICRISAT and FAOSTAT headline tables
+    # (tab:icrisat_headline, tab:faostat_headline). The third field is the number the paper
+    # prints, so this run reports each cell against it. "Table" macros are whole percents rounded
+    # once, from the unrounded values, for the cells the table prints without decimals.
     if icr_path.exists():
         typed = {"Area": ((81, 83), (89, 92), (0.98,)), "Production": ((79, 81), (88, 91), (0.98,)),
                  "Yield": ((81, 84), (93, 95), (1.00,))}
@@ -1104,12 +1056,11 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                     (f"FaoHeadMedianOffset{N}", f"{b['weighted_median_abs_offset_pct']:.1f}", f"{offset:.1f}", f"area-weighted median absolute offset, {v} (%)"),
                     (f"FaoHeadRGoodShare{N}", f"{u['r_good_area_share_pct_of_compared']:.0f}", f"{r_share}%", f"% of compared area with year-to-year r at least FaoHeadR, {v}")]
         quantities += [(m, val, said, f"FAOSTAT headline table: {how}") for m, val, said, how in fao]
-    # --- headline tables as macros (end) ---
 
-    # --- Typed numbers made macros, part 1: abstract to Released Data Products (2026-12-15) ---
-    # Why: every number the paper takes from the statistics or the stabilization is a macro, so a
-    # rerun cannot leave a stale value in the text. The "paper says" column holds the number that
-    # was typed before the change, so this run reports each new macro against it. Sentences that
+    # --- Numbers from the abstract to Released Data Products ---
+    # Every number the paper takes from the statistics or the stabilization is a macro, so a
+    # rerun cannot leave a stale value in the text. The "paper says" column holds the number the
+    # text states, so this run reports each macro against it. Sentences that
     # assert a pattern get a check in CLAIM_CHECKS instead (or as well): a macro keeps a number
     # current, not the claim around it.
     # Source statistics: the number of flagged defects, the Odisha 2012-13 defect at state and
@@ -1193,8 +1144,8 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
             ("NstableGroupsLastBase", _matched_groups(base_files[last_base]), "732",
              f"06_stabilized: stable groups in stable_{last_base}.geojson (matched polygons)"),
         ]
-        # 2026-12-18: the Records section quotes the 2005 base year as a midpoint ("reaching ... groups
-        # for 2005"); it was typed by hand until now.
+        # The Records section quotes the 2005 base year as a midpoint ("reaching ... groups
+        # for 2005").
         if 2005 in base_files:
             quantities.append(("NstableGroupsTwoThousandFive", _matched_groups(base_files[2005]), "580",
                                "06_stabilized: stable groups in stable_2005.geojson (matched polygons)"))
@@ -1243,12 +1194,10 @@ def compute(root: Path, layout: str, out: Path) -> list[dict]:
                 agrees = round(float(value), decimals) == claimed_pct
             except ValueError:
                 agrees = None
-        # --- decimal claims (begin, 2026-12-17) --- why: the headline-table macros state r and bias
-        # as plain decimals (0.98, -0.7); compared at the precision the paper writes, like a percent.
-        # No claim before this date was a plain decimal, so no earlier comparison changes.
+        # Decimal claims: the headline-table macros state r and bias as plain decimals
+        # (0.98, -0.7); compared at the precision the paper writes, like a percent.
         elif re.fullmatch(r"-?\d+\.\d+", claimed):
             agrees = round(float(value), len(claimed.partition(".")[2])) == float(claimed)
-        # --- decimal claims (end) ---
         else:
             agrees = (claimed_digits.isdigit() and int(claimed_digits) == value)
         reported.append({"macro": macro, "value": value, "claimed": claimed,
@@ -1318,10 +1267,7 @@ def _escape_tex(value: object) -> str:
 def write_crop_table(root: Path, layout: str, out: Path, coded_stats: Path) -> int:
     """Generate `tab:crop_names` from the crosswalk, for \\input into the appendix.
 
-    The manuscript's table is currently maintained by hand, and
-    `india_temp/apply_cpcv2.py` builds its code mapping by PARSING that table — a
-    dependency that runs backwards, since the paper should follow the data. This
-    generates the table from the pinned crosswalk instead, restricted to crops the
+    The table is generated from the pinned crosswalk, restricted to crops the
     shipped statistics actually contain, so it cannot drift from the product.
 
     Returns the number of rows written.
@@ -1347,7 +1293,7 @@ def write_crop_table(root: Path, layout: str, out: Path, coded_stats: Path) -> i
     out.write_text(
         "% Generated by analysis/paper_macros.py from the pinned CPCv2 crosswalk.\n"
         "% Do not edit by hand. \\input this between the longtable header and \\end{longtable}\n"
-        # --- crop count (2026-12-09) --- Other Pulses of Kharif and Rabi counted as two crops (Overleaf wording)
+        # Crop count: Other Pulses of Kharif and Rabi count as two crops
         f"% {len(table_rows)} rows covering {len(crops_present) + max(int(table_rows['Source crop'].eq('Other Pulses').sum()) - 1, 0)} crops"
         + ("; 'Other Pulses' carries a\n% separate code per season and represents different crops in\n"
            "% Kharif and Rabi\n" if table_rows["Source crop"].eq("Other Pulses").any() else "\n")

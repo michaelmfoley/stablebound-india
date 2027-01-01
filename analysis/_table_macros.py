@@ -6,7 +6,7 @@ WHY THIS IS A MODULE
 FAOSTAT table) write table bodies whose cells carry each value in a macro (`\\binOne{81}`,
 `\\binOff{-6}{6}`, ...). The paper's preamble carries `PREAMBLE_BLOCK` once: it defines those
 macros and the thresholds that colour them, so the thresholds are set on Overleaf and changed
-without rerunning anything (decision 2026-11-22). One block serves both tables, so it lives here.
+without rerunning anything. One block serves both tables, so it lives here.
 
 The paper already defines the three colours (`essd_current.tex`, lines 4-7):
 cvAgree DDEFD9, cvPartial F7DFA4, cvDisagree F2A99F.
@@ -77,13 +77,16 @@ def bias(value, mark=""):
     return f"\\binBias{{{signed}}}{{{abs(100 * value):.1f}}}" + _mark(mark)
 
 
-def offset(value, mark=""):
-    """A median offset (already in percent), as a signed whole percent."""
+def offset(value, mark="", exact=None):
+    """A median offset (already in percent), as a signed whole percent.
+
+    `value` is rounded to one decimal; `exact` is the same offset unrounded. The printed
+    whole percent is rounded once, from `exact`, so -12.549 prints as -13, not -12."""
     if is_missing(value):
         return dash(mark)
-    whole = int(round(value))
+    whole = int(round(value if exact is None else exact))
     signed = "0" if whole == 0 else f"{whole:+d}"
-    # Coloured by the unrounded value (one decimal), as the agree/disagree verdict uses it.
+    # Coloured by the one-decimal value, as the agree/disagree verdict uses it.
     return f"\\binOff{{{signed}}}{{{abs(value):.1f}}}" + _mark(mark)
 
 

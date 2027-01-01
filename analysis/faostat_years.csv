@@ -1,0 +1,1489 @@
+crop,measure,agricultural_year,faostat_year,basis,sources
+arecanut,area,1998,1999,no match,
+arecanut,area,1999,2000,no match,
+arecanut,area,2000,2001,no match,
+arecanut,area,2001,2002,no match,
+arecanut,area,2002,2003,matched,ASG 2014 horticulture tables
+arecanut,area,2003,2004,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+arecanut,area,2004,2005,both years match,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+arecanut,area,2005,2006,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+arecanut,area,2006,2007,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+arecanut,area,2007,2008,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+arecanut,area,2008,2009,both years match,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+arecanut,area,2009,2010,matched,ASG 2014; ASG 2014 horticulture tables; IHD 2011; IHD 2014
+arecanut,area,2010,2011,both years match,ASG 2014; ASG 2014 horticulture tables; ASG 2015; IHD 2011; IHD 2014
+arecanut,area,2011,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; IHD 2014
+arecanut,area,2012,2013,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+arecanut,area,2013,2014,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+arecanut,area,2014,2015,matched,ASG 2016; ASG 2017
+arecanut,area,2015,2016,matched,ASG 2016; ASG 2017; ASG 2018
+arecanut,area,2016,2017,matched,ASG 2018; ASG 2019
+arecanut,area,2017,2018,matched,ASG 2019
+arecanut,area,2018,2019,no match,
+arecanut,area,2019,2020,matched,ASG 2023; ASG 2024
+arecanut,area,2020,2021,matched,ASG 2023; ASG 2024
+arecanut,area,2021,2022,matched,ASG 2023; ASG 2024
+arecanut,production,1998,1999,matched,ASG 2014 horticulture tables
+arecanut,production,1999,2000,no match,
+arecanut,production,2000,2001,no match,
+arecanut,production,2001,2002,no match,
+arecanut,production,2002,2003,matched,ASG 2014 horticulture tables
+arecanut,production,2003,2004,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+arecanut,production,2004,2005,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+arecanut,production,2005,2006,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+arecanut,production,2006,2007,both years match,IHD 2011; IHD 2014
+arecanut,production,2007,2008,matched,IHD 2011; IHD 2014
+arecanut,production,2008,2009,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+arecanut,production,2009,2010,matched,ASG 2014; ASG 2014 horticulture tables; IHD 2011; IHD 2014
+arecanut,production,2010,2011,both years match,ASG 2014; ASG 2014 horticulture tables; ASG 2015; IHD 2011; IHD 2014
+arecanut,production,2011,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; IHD 2014
+arecanut,production,2012,2013,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+arecanut,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; IHD 2014
+arecanut,production,2014,2015,matched,ASG 2016; ASG 2017
+arecanut,production,2015,2016,matched,ASG 2017; ASG 2018
+arecanut,production,2016,2017,matched,ASG 2018; ASG 2019
+arecanut,production,2017,2018,matched,ASG 2019
+arecanut,production,2018,2019,no match,
+arecanut,production,2019,2020,matched,ASG 2023; ASG 2024
+arecanut,production,2020,2021,matched,ASG 2023; ASG 2024
+arecanut,production,2021,2022,matched,ASG 2023; ASG 2024
+arhartur,area,1998,1999,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,1999,2000,both years match,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2000,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2001,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2004,2005,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2005,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2010,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2011,2012,no match,
+arhartur,area,2012,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2013,2014,both years match,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2017,2018,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+arhartur,area,2021,2022,matched,ASG 2023; ASG 2024
+arhartur,production,1998,1999,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,1999,2000,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2000,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2001,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2003,2004,no match,
+arhartur,production,2004,2005,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2005,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2010,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2012,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+arhartur,production,2021,2022,matched,ASG 2023; ASG 2024
+bajra,area,1998,1998,no published total,
+bajra,area,1999,1999,no published total,
+bajra,area,2000,2000,matched,Pocket Book 2003; Pocket Book 2004; Pocket Book 2005; Pocket Book 2008
+bajra,area,2001,2001,matched,Pocket Book 2003
+bajra,area,2002,2002,matched,Pocket Book 2004; Pocket Book 2005
+bajra,area,2003,2003,matched,Pocket Book 2004; Pocket Book 2005; Pocket Book 2006
+bajra,area,2004,2004,matched,Pocket Book 2005; Pocket Book 2006
+bajra,area,2005,2005,matched,Pocket Book 2006; Pocket Book 2008
+bajra,area,2006,2006,other year matches,Pocket Book 2008
+bajra,area,2007,2007,no match,
+bajra,area,2008,2008,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,area,2009,2009,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,area,2010,2010,no match,
+bajra,area,2011,2012,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,area,2012,2013,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,area,2013,2014,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,area,2014,2015,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,area,2015,2016,no match,
+bajra,area,2016,2017,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,area,2017,2018,matched,ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,area,2018,2019,matched,ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,area,2019,2020,matched,ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,area,2020,2021,matched,ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,area,2021,2022,matched,ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,production,1998,1998,no published total,
+bajra,production,1999,1999,no published total,
+bajra,production,2000,2000,matched,Pocket Book 2004; Pocket Book 2005; Pocket Book 2008
+bajra,production,2001,2001,no match,
+bajra,production,2002,2002,matched,Pocket Book 2003; Pocket Book 2004; Pocket Book 2005
+bajra,production,2003,2003,matched,Pocket Book 2005; Pocket Book 2006
+bajra,production,2004,2004,matched,Pocket Book 2005; Pocket Book 2006
+bajra,production,2005,2005,matched,Pocket Book 2006; Pocket Book 2008
+bajra,production,2006,2006,matched,Pocket Book 2008
+bajra,production,2007,2007,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean; Pocket Book 2008
+bajra,production,2008,2008,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,production,2009,2009,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,production,2010,2010,no match,
+bajra,production,2011,2011,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,production,2012,2012,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,production,2013,2013,no match,
+bajra,production,2014,2015,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,production,2015,2016,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,production,2016,2017,matched,ASG 2017 bajra + index x Pocket Book 2005-07 mean; ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,production,2017,2018,matched,ASG 2018 bajra + index x Pocket Book 2005-07 mean; ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,production,2018,2019,matched,ASG 2019 bajra + index x Pocket Book 2005-07 mean; ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,production,2019,2020,matched,ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,production,2020,2021,matched,ASG 2021 bajra + index x Pocket Book 2005-07 mean; ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+bajra,production,2021,2022,matched,ASG 2022 bajra + index x Pocket Book 2005-07 mean; ASG 2023 bajra + index x Pocket Book 2005-07 mean; ASG 2024 bajra + index x Pocket Book 2005-07 mean
+banana,area,1998,1998,no match,
+banana,area,1999,1999,no match,
+banana,area,2000,2000,no match,
+banana,area,2001,2001,matched,IHD 2011; IHD 2014
+banana,area,2002,2002,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+banana,area,2003,2003,matched,IHD 2011; IHD 2014
+banana,area,2004,2004,matched,IHD 2011; IHD 2014
+banana,area,2005,2005,matched,IHD 2011; IHD 2014
+banana,area,2006,2006,matched,IHD 2011; IHD 2014
+banana,area,2007,2007,matched,IHD 2011; IHD 2014
+banana,area,2008,2008,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+banana,area,2009,2009,matched,ASG 2014; ASG 2014 horticulture tables; IHD 2011; IHD 2014
+banana,area,2010,2010,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; IHD 2011; IHD 2014
+banana,area,2011,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; IHD 2014
+banana,area,2012,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+banana,area,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; IHD 2014
+banana,area,2014,2015,matched,ASG 2016; ASG 2017
+banana,area,2015,2016,matched,ASG 2017; ASG 2018
+banana,area,2016,2017,matched,ASG 2018; ASG 2019
+banana,area,2017,2018,editions differ,ASG 2019; ASG 2020
+banana,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+banana,area,2019,2020,matched,ASG 2022; ASG 2023; ASG 2024
+banana,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+banana,area,2021,2022,matched,ASG 2022; ASG 2023; ASG 2024
+banana,production,1998,1998,no match,
+banana,production,1999,1999,no match,
+banana,production,2000,2000,no match,
+banana,production,2001,2001,matched,IHD 2011; IHD 2014
+banana,production,2002,2002,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+banana,production,2003,2003,matched,IHD 2011; IHD 2014
+banana,production,2004,2004,matched,IHD 2011; IHD 2014
+banana,production,2005,2005,matched,IHD 2011; IHD 2014
+banana,production,2006,2006,matched,IHD 2011; IHD 2014
+banana,production,2007,2007,matched,IHD 2011; IHD 2014
+banana,production,2008,2008,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+banana,production,2009,2009,matched,ASG 2014; ASG 2014 horticulture tables; IHD 2011; IHD 2014
+banana,production,2010,2010,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; IHD 2011; IHD 2014
+banana,production,2011,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; IHD 2014
+banana,production,2012,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+banana,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; IHD 2014
+banana,production,2014,2015,matched,ASG 2016; ASG 2017
+banana,production,2015,2016,matched,ASG 2016
+banana,production,2016,2017,matched,ASG 2018; ASG 2019
+banana,production,2017,2018,matched,ASG 2019; ASG 2020
+banana,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+banana,production,2019,2020,matched,ASG 2022; ASG 2023; ASG 2024
+banana,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+banana,production,2021,2022,matched,ASG 2023; ASG 2024
+barley,area,1998,1999,no published total,
+barley,area,1999,2000,no published total,
+barley,area,2000,2001,matched,Pocket Book
+barley,area,2001,2002,matched,Pocket Book
+barley,area,2002,2003,matched,Pocket Book
+barley,area,2003,2004,matched,Pocket Book
+barley,area,2004,2005,matched,Pocket Book
+barley,area,2005,2006,matched,Pocket Book
+barley,area,2006,2007,matched,Pocket Book
+barley,area,2007,2008,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2008,2009,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2009,2010,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2010,2011,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2011,2012,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2012,2013,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2013,2014,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2014,2015,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2015,2016,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2016,2017,matched,ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2017,2018,matched,ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2018,2019,matched,ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2019,2020,matched,ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2020,2021,matched,ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,area,2021,2022,matched,ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,1998,1999,no published total,
+barley,production,1999,2000,no published total,
+barley,production,2000,2001,matched,Pocket Book
+barley,production,2001,2002,matched,Pocket Book
+barley,production,2002,2003,matched,Pocket Book
+barley,production,2003,2004,matched,Pocket Book
+barley,production,2004,2005,matched,Pocket Book
+barley,production,2005,2006,matched,Pocket Book
+barley,production,2006,2007,matched,Pocket Book
+barley,production,2007,2008,no match,
+barley,production,2008,2009,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2009,2010,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2010,2011,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2011,2012,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2012,2013,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2013,2014,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2014,2015,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2015,2016,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2016,2017,matched,ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2017,2018,matched,ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2018,2019,matched,ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2019,2020,matched,ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2020,2021,matched,ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+barley,production,2021,2022,matched,ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+black_pepper,area,1998,1999,matched,ASG 2014 horticulture tables
+black_pepper,area,1999,2000,matched,ASG 2014 horticulture tables
+black_pepper,area,2000,2001,matched,ASG 2014 horticulture tables
+black_pepper,area,2001,2002,matched,ASG 2014 horticulture tables
+black_pepper,area,2002,2003,no match,
+black_pepper,area,2003,2004,matched,ASG 2014 horticulture tables
+black_pepper,area,2004,2005,matched,ASG 2014 horticulture tables
+black_pepper,area,2005,2006,matched,ASG 2014 horticulture tables
+black_pepper,area,2006,2007,matched,ASG 2014 horticulture tables
+black_pepper,area,2007,2008,matched,ASG 2014 horticulture tables
+black_pepper,area,2008,2009,matched,ASG 2014 horticulture tables
+black_pepper,area,2009,2010,matched,ASG 2014; ASG 2014 horticulture tables
+black_pepper,area,2010,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015
+black_pepper,area,2011,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016
+black_pepper,area,2012,2013,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017
+black_pepper,area,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017
+black_pepper,area,2014,2015,editions differ,ASG 2016; ASG 2017
+black_pepper,area,2015,2016,both years match,ASG 2016; ASG 2017; ASG 2018
+black_pepper,area,2016,2017,matched,ASG 2018; ASG 2019
+black_pepper,area,2017,2018,matched,ASG 2019
+black_pepper,area,2018,2019,no match,
+black_pepper,area,2019,2020,no match,
+black_pepper,area,2020,2021,no match,
+black_pepper,area,2021,2022,no match,
+black_pepper,production,1998,1999,matched,ASG 2014 horticulture tables
+black_pepper,production,1999,2000,matched,ASG 2014 horticulture tables
+black_pepper,production,2000,2001,matched,ASG 2014 horticulture tables
+black_pepper,production,2001,2002,matched,ASG 2014 horticulture tables
+black_pepper,production,2002,2003,no match,
+black_pepper,production,2003,2004,matched,ASG 2014 horticulture tables
+black_pepper,production,2004,2005,both years match,ASG 2014 horticulture tables
+black_pepper,production,2005,2006,matched,ASG 2014 horticulture tables
+black_pepper,production,2006,2007,matched,ASG 2014 horticulture tables
+black_pepper,production,2007,2008,matched,ASG 2014 horticulture tables
+black_pepper,production,2008,2009,both years match,ASG 2014 horticulture tables
+black_pepper,production,2009,2010,matched,ASG 2014; ASG 2014 horticulture tables
+black_pepper,production,2010,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015
+black_pepper,production,2011,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016
+black_pepper,production,2012,2013,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017
+black_pepper,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017
+black_pepper,production,2014,2015,matched,ASG 2016; ASG 2017
+black_pepper,production,2015,2016,matched,ASG 2016; ASG 2017; ASG 2018
+black_pepper,production,2016,2017,matched,ASG 2017; ASG 2018; ASG 2019
+black_pepper,production,2017,2018,matched,ASG 2019
+black_pepper,production,2018,2019,no match,
+black_pepper,production,2019,2020,no match,
+black_pepper,production,2020,2021,no match,
+black_pepper,production,2021,2022,no match,
+cashewnut,area,1998,1999,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020
+cashewnut,area,1999,2000,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020
+cashewnut,area,2000,2001,no match,
+cashewnut,area,2001,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020
+cashewnut,area,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020
+cashewnut,area,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; IHD 2011; IHD 2014
+cashewnut,area,2004,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; IHD 2011; IHD 2014
+cashewnut,area,2005,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020
+cashewnut,area,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; IHD 2011; IHD 2014
+cashewnut,area,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; IHD 2011; IHD 2014
+cashewnut,area,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; IHD 2011; IHD 2014
+cashewnut,area,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; IHD 2011; IHD 2014
+cashewnut,area,2010,2011,matched,ASG 2014; ASG 2015; IHD 2011; IHD 2014
+cashewnut,area,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; IHD 2014
+cashewnut,area,2012,2013,editions differ,ASG 2014; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+cashewnut,area,2013,2014,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; IHD 2014
+cashewnut,area,2014,2015,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020
+cashewnut,area,2015,2016,matched,ASG 2016; ASG 2017; ASG 2018
+cashewnut,area,2016,2017,editions differ,ASG 2018; ASG 2019
+cashewnut,area,2017,2018,matched,ASG 2018; ASG 2019; ASG 2020
+cashewnut,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+cashewnut,area,2019,2020,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+cashewnut,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+cashewnut,area,2021,2022,matched,ASG 2022; ASG 2023; ASG 2024
+cashewnut,production,1998,1999,no match,
+cashewnut,production,1999,2000,no match,
+cashewnut,production,2000,2001,no match,
+cashewnut,production,2001,2002,no match,
+cashewnut,production,2002,2003,no match,
+cashewnut,production,2003,2004,matched,IHD 2011; IHD 2014
+cashewnut,production,2004,2005,matched,IHD 2011; IHD 2014
+cashewnut,production,2005,2006,no match,
+cashewnut,production,2006,2007,matched,IHD 2011; IHD 2014
+cashewnut,production,2007,2008,matched,IHD 2011; IHD 2014
+cashewnut,production,2008,2009,matched,IHD 2011; IHD 2014
+cashewnut,production,2009,2010,matched,ASG 2014; IHD 2011; IHD 2014
+cashewnut,production,2010,2011,matched,ASG 2014; ASG 2015; IHD 2011; IHD 2014
+cashewnut,production,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; IHD 2014
+cashewnut,production,2012,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+cashewnut,production,2013,2014,both years match,ASG 2015; ASG 2016; ASG 2017; IHD 2014
+cashewnut,production,2014,2015,matched,ASG 2016; ASG 2017
+cashewnut,production,2015,2016,matched,ASG 2017; ASG 2018
+cashewnut,production,2016,2017,matched,ASG 2018; ASG 2019
+cashewnut,production,2017,2018,matched,ASG 2018; ASG 2019; ASG 2020
+cashewnut,production,2018,2019,matched,ASG 2019; ASG 2020; ASG 2022; ASG 2024
+cashewnut,production,2019,2020,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+cashewnut,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+cashewnut,production,2021,2022,matched,ASG 2022; ASG 2023; ASG 2024
+castor_seed,area,1998,1998,no published total,
+castor_seed,area,1999,1999,no published total,
+castor_seed,area,2000,2000,matched,Pocket Book
+castor_seed,area,2001,2001,matched,Pocket Book
+castor_seed,area,2002,2002,matched,Pocket Book
+castor_seed,area,2003,2003,matched,Pocket Book
+castor_seed,area,2004,2004,matched,Pocket Book
+castor_seed,area,2005,2005,matched,Pocket Book
+castor_seed,area,2006,2006,no match,
+castor_seed,area,2007,2007,matched,Pocket Book
+castor_seed,area,2008,2008,no published total,
+castor_seed,area,2009,2009,no published total,
+castor_seed,area,2010,2010,no published total,
+castor_seed,area,2011,2011,no published total,
+castor_seed,area,2012,2012,no published total,
+castor_seed,area,2013,2013,no published total,
+castor_seed,area,2014,2014,no published total,
+castor_seed,area,2015,2015,no published total,
+castor_seed,area,2016,2016,no published total,
+castor_seed,area,2017,2018,no published total,
+castor_seed,area,2018,2019,no published total,
+castor_seed,area,2019,2020,no published total,
+castor_seed,area,2020,2021,no published total,
+castor_seed,area,2021,2022,no published total,
+castor_seed,production,1998,1998,no published total,
+castor_seed,production,1999,1999,no published total,
+castor_seed,production,2000,2000,matched,Pocket Book
+castor_seed,production,2001,2001,matched,Pocket Book
+castor_seed,production,2002,2002,matched,ASG 2014-2024; Pocket Book
+castor_seed,production,2003,2003,matched,ASG 2014-2024; Pocket Book
+castor_seed,production,2004,2004,matched,ASG 2014-2024; Pocket Book
+castor_seed,production,2005,2005,matched,ASG 2014-2024; Pocket Book
+castor_seed,production,2006,2006,matched,ASG 2014-2024; Pocket Book
+castor_seed,production,2007,2007,matched,ASG 2014-2024; Pocket Book
+castor_seed,production,2008,2008,matched,ASG 2014-2024
+castor_seed,production,2009,2009,matched,ASG 2014-2024
+castor_seed,production,2010,2010,matched,ASG 2014-2024
+castor_seed,production,2011,2011,matched,ASG 2014-2024
+castor_seed,production,2012,2012,matched,ASG 2014-2024
+castor_seed,production,2013,2013,matched,ASG 2014-2024
+castor_seed,production,2014,2014,matched,ASG 2014-2024
+castor_seed,production,2015,2015,matched,ASG 2014-2024
+castor_seed,production,2016,2016,both years match,ASG 2014-2024
+castor_seed,production,2017,2018,matched,ASG 2014-2024
+castor_seed,production,2018,2019,matched,ASG 2014-2024
+castor_seed,production,2019,2020,matched,ASG 2014-2024
+castor_seed,production,2020,2021,matched,ASG 2014-2024
+castor_seed,production,2021,2022,matched,ASG 2014-2024
+coconut,area,1998,1999,other year matches,ASG 2014 horticulture tables
+coconut,area,1999,2000,both years match,ASG 2014 horticulture tables
+coconut,area,2000,2001,matched,ASG 2014 horticulture tables
+coconut,area,2001,2002,matched,ASG 2014 horticulture tables
+coconut,area,2002,2003,matched,ASG 2014 horticulture tables
+coconut,area,2003,2004,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+coconut,area,2004,2005,matched,ASG 2014 horticulture tables
+coconut,area,2005,2006,no match,
+coconut,area,2006,2007,matched,IHD 2011; IHD 2014
+coconut,area,2007,2008,matched,IHD 2011; IHD 2014
+coconut,area,2008,2008,matched,IHD 2011; IHD 2014
+coconut,area,2009,2009,both years match,ASG 2014; IHD 2011; IHD 2014
+coconut,area,2010,2010,matched,ASG 2014; ASG 2015; IHD 2011; IHD 2014
+coconut,area,2011,2011,matched,ASG 2014; ASG 2015; ASG 2016; IHD 2014
+coconut,area,2012,2012,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+coconut,area,2013,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+coconut,area,2014,2014,matched,ASG 2015; ASG 2016; ASG 2017
+coconut,area,2015,2015,matched,ASG 2016
+coconut,area,2016,2016,both years match,ASG 2017; ASG 2018; ASG 2019
+coconut,area,2017,2018,editions differ,ASG 2019; ASG 2020
+coconut,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+coconut,area,2019,2020,matched,ASG 2022; ASG 2023; ASG 2024
+coconut,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+coconut,area,2021,2022,matched,ASG 2022; ASG 2023; ASG 2024
+coconut,production,1998,1999,matched,"ASG 2014 Table 5.5a (nuts / 1453.24, IHD 2011)"
+coconut,production,1999,2000,matched,"ASG 2014 Table 5.5a (nuts / 1453.24, IHD 2011)"
+coconut,production,2000,2001,matched,"ASG 2014 Table 5.5a (nuts / 1453.24, IHD 2011)"
+coconut,production,2001,2002,matched,"ASG 2014 Table 5.5a (nuts / 1453.24, IHD 2011)"
+coconut,production,2002,2003,matched,"ASG 2014 Table 5.5a (nuts / 1453.24, IHD 2011)"
+coconut,production,2003,2004,matched,"ASG 2014 Table 5.5a (nuts / 1453.24, IHD 2011); IHD 2011 (nuts / 1453.24)"
+coconut,production,2004,2005,matched,"ASG 2014 Table 5.5a (nuts / 1453.24, IHD 2011); IHD 2014"
+coconut,production,2005,2006,matched,IHD 2011 (nuts / 1453.24)
+coconut,production,2006,2007,matched,IHD 2011 (nuts / 1453.24)
+coconut,production,2007,2008,matched,IHD 2011 (nuts / 1453.24)
+coconut,production,2008,2008,matched,IHD 2011 (nuts / 1453.24)
+coconut,production,2009,2009,both years match,IHD 2011 (nuts / 1453.24)
+coconut,production,2010,2010,matched,ASG 2015; IHD 2014
+coconut,production,2011,2011,no match,
+coconut,production,2012,2012,no match,
+coconut,production,2013,2013,no match,
+coconut,production,2014,2014,no match,
+coconut,production,2015,2015,no match,
+coconut,production,2016,2016,no match,
+coconut,production,2017,2018,matched,ASG 2019; ASG 2020
+coconut,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+coconut,production,2019,2020,matched,ASG 2022; ASG 2023; ASG 2024
+coconut,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+coconut,production,2021,2022,matched,ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2000,2000,no match,
+cottonlint,area,2001,2001,no match,
+cottonlint,area,2002,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2003,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2004,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2005,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2006,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2007,2007,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2008,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2009,2009,no match,
+cottonlint,area,2010,2010,no match,
+cottonlint,area,2011,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2012,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2013,2013,matched,ASG 2014
+cottonlint,area,2014,2014,matched,ASG 2015
+cottonlint,area,2015,2015,matched,ASG 2016
+cottonlint,area,2016,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2018,2019,other year matches,ASG 2020
+cottonlint,area,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+cottonlint,area,2021,2022,matched,ASG 2023; ASG 2024
+cottonlint,production,1998,1998,yearly changes,
+cottonlint,production,1999,1999,yearly changes,
+cottonlint,production,2000,2000,yearly changes,
+cottonlint,production,2001,2001,yearly changes,
+cottonlint,production,2002,2002,yearly changes,
+cottonlint,production,2003,2003,yearly changes,
+cottonlint,production,2004,2004,yearly changes,
+cottonlint,production,2005,2005,yearly changes,
+cottonlint,production,2006,2006,yearly changes,
+cottonlint,production,2007,2007,yearly changes,
+cottonlint,production,2008,2008,yearly changes,
+cottonlint,production,2009,2009,yearly changes,
+cottonlint,production,2010,2010,yearly changes,
+cottonlint,production,2011,2011,yearly changes,
+cottonlint,production,2012,2012,yearly changes,
+cottonlint,production,2013,2013,yearly changes,
+cottonlint,production,2014,2014,yearly changes,
+cottonlint,production,2015,2015,yearly changes,
+cottonlint,production,2016,2016,yearly changes,
+cottonlint,production,2017,2017,yearly changes,
+cottonlint,production,2018,2018,yearly changes,
+cottonlint,production,2019,2019,yearly changes,
+cottonlint,production,2020,2020,no match,
+cottonlint,production,2021,2021,no match,
+dry_chillies,area,1998,1998,matched,ASG 2014 horticulture tables
+dry_chillies,area,1999,1999,matched,ASG 2014 horticulture tables
+dry_chillies,area,2000,2000,matched,ASG 2014 horticulture tables
+dry_chillies,area,2001,2001,matched,ASG 2014 horticulture tables
+dry_chillies,area,2002,2002,matched,ASG 2014 horticulture tables
+dry_chillies,area,2003,2003,matched,ASG 2014 horticulture tables
+dry_chillies,area,2004,2004,matched,ASG 2014 horticulture tables
+dry_chillies,area,2005,2005,matched,ASG 2014 horticulture tables
+dry_chillies,area,2006,2006,no match,
+dry_chillies,area,2007,2007,matched,ASG 2014 horticulture tables
+dry_chillies,area,2008,2008,matched,ASG 2014 horticulture tables
+dry_chillies,area,2009,2009,matched,ASG 2014; ASG 2014 horticulture tables
+dry_chillies,area,2010,2010,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015
+dry_chillies,area,2011,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016
+dry_chillies,area,2012,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017
+dry_chillies,area,2013,2013,both years match,ASG 2015; ASG 2016; ASG 2017
+dry_chillies,area,2014,2015,matched,ASG 2016; ASG 2017
+dry_chillies,area,2015,2016,matched,ASG 2017; ASG 2018
+dry_chillies,area,2016,2017,matched,ASG 2018; ASG 2019
+dry_chillies,area,2017,2018,matched,ASG 2019; ASG 2020
+dry_chillies,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+dry_chillies,area,2019,2020,matched,ASG 2022; ASG 2023; ASG 2024
+dry_chillies,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+dry_chillies,area,2021,2022,no match,
+dry_chillies,production,1998,1998,matched,ASG 2014 horticulture tables
+dry_chillies,production,1999,1999,matched,ASG 2014 horticulture tables
+dry_chillies,production,2000,2000,matched,ASG 2014 horticulture tables
+dry_chillies,production,2001,2001,matched,ASG 2014 horticulture tables
+dry_chillies,production,2002,2002,matched,ASG 2014 horticulture tables
+dry_chillies,production,2003,2003,matched,ASG 2014 horticulture tables
+dry_chillies,production,2004,2004,matched,ASG 2014 horticulture tables
+dry_chillies,production,2005,2005,matched,ASG 2014 horticulture tables
+dry_chillies,production,2006,2006,no match,
+dry_chillies,production,2007,2007,matched,ASG 2014 horticulture tables
+dry_chillies,production,2008,2008,matched,ASG 2014 horticulture tables
+dry_chillies,production,2009,2009,matched,ASG 2014; ASG 2014 horticulture tables
+dry_chillies,production,2010,2010,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015
+dry_chillies,production,2011,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016
+dry_chillies,production,2012,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017
+dry_chillies,production,2013,2013,both years match,ASG 2015; ASG 2016; ASG 2017
+dry_chillies,production,2014,2015,matched,ASG 2016; ASG 2017
+dry_chillies,production,2015,2016,matched,ASG 2017; ASG 2018
+dry_chillies,production,2016,2017,matched,ASG 2018; ASG 2019
+dry_chillies,production,2017,2018,matched,ASG 2019; ASG 2020
+dry_chillies,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+dry_chillies,production,2019,2020,matched,ASG 2022; ASG 2023; ASG 2024
+dry_chillies,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+dry_chillies,production,2021,2022,no match,
+garlic,area,1998,1998,matched,ASG 2014 horticulture tables
+garlic,area,1999,2000,matched,ASG 2014 horticulture tables
+garlic,area,2000,2001,no match,
+garlic,area,2001,2002,no match,
+garlic,area,2002,2003,matched,ASG 2014 horticulture tables
+garlic,area,2003,2004,matched,ASG 2014 horticulture tables
+garlic,area,2004,2005,matched,ASG 2014 horticulture tables
+garlic,area,2005,2006,matched,ASG 2014 horticulture tables
+garlic,area,2006,2007,matched,ASG 2014 horticulture tables
+garlic,area,2007,2008,no match,
+garlic,area,2008,2009,no match,
+garlic,area,2009,2010,matched,ASG 2014; ASG 2014 horticulture tables
+garlic,area,2010,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015
+garlic,area,2011,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016
+garlic,area,2012,2013,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017
+garlic,area,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017
+garlic,area,2014,2015,matched,ASG 2016; ASG 2017
+garlic,area,2015,2016,matched,ASG 2017; ASG 2018
+garlic,area,2016,2017,matched,ASG 2018; ASG 2019
+garlic,area,2017,2018,matched,ASG 2019; ASG 2020
+garlic,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+garlic,area,2019,2020,editions differ,ASG 2022; ASG 2023; ASG 2024
+garlic,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+garlic,area,2021,2022,no match,
+garlic,production,1998,1998,matched,ASG 2014 horticulture tables
+garlic,production,1999,2000,matched,ASG 2014 horticulture tables
+garlic,production,2000,2001,no match,
+garlic,production,2001,2002,no match,
+garlic,production,2002,2003,matched,ASG 2014 horticulture tables
+garlic,production,2003,2004,matched,ASG 2014 horticulture tables
+garlic,production,2004,2005,matched,ASG 2014 horticulture tables
+garlic,production,2005,2006,matched,ASG 2014 horticulture tables
+garlic,production,2006,2007,matched,ASG 2014 horticulture tables
+garlic,production,2007,2008,matched,ASG 2014 horticulture tables
+garlic,production,2008,2009,no match,
+garlic,production,2009,2010,matched,ASG 2014; ASG 2014 horticulture tables
+garlic,production,2010,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015
+garlic,production,2011,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016
+garlic,production,2012,2013,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017
+garlic,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017
+garlic,production,2014,2015,matched,ASG 2016; ASG 2017
+garlic,production,2015,2016,matched,ASG 2017; ASG 2018
+garlic,production,2016,2017,matched,ASG 2017; ASG 2018; ASG 2019
+garlic,production,2017,2018,matched,ASG 2019; ASG 2020
+garlic,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+garlic,production,2019,2020,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+garlic,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+garlic,production,2021,2022,no match,
+ginger,area,1998,1999,both years match,ASG 2014 horticulture tables
+ginger,area,1999,2000,no match,
+ginger,area,2000,2001,no match,
+ginger,area,2001,2002,no match,
+ginger,area,2002,2003,matched,ASG 2014 horticulture tables
+ginger,area,2003,2004,matched,ASG 2014 horticulture tables
+ginger,area,2004,2005,matched,ASG 2014 horticulture tables
+ginger,area,2005,2006,matched,ASG 2014 horticulture tables
+ginger,area,2006,2007,matched,ASG 2014 horticulture tables
+ginger,area,2007,2008,matched,ASG 2014 horticulture tables
+ginger,area,2008,2009,matched,ASG 2014 horticulture tables
+ginger,area,2009,2010,matched,ASG 2014; ASG 2014 horticulture tables
+ginger,area,2010,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015
+ginger,area,2011,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016
+ginger,area,2012,2013,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017
+ginger,area,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017
+ginger,area,2014,2015,matched,ASG 2016; ASG 2017
+ginger,area,2015,2016,matched,ASG 2016
+ginger,area,2016,2017,matched,ASG 2017; ASG 2018; ASG 2019
+ginger,area,2017,2018,no match,
+ginger,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+ginger,area,2019,2020,matched,ASG 2022; ASG 2023; ASG 2024
+ginger,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+ginger,area,2021,2022,matched,ASG 2022
+ginger,production,1998,1999,both years match,ASG 2014 horticulture tables
+ginger,production,1999,2000,no match,
+ginger,production,2000,2001,no match,
+ginger,production,2001,2002,no match,
+ginger,production,2002,2003,matched,ASG 2014 horticulture tables
+ginger,production,2003,2004,matched,ASG 2014 horticulture tables
+ginger,production,2004,2005,matched,ASG 2014 horticulture tables
+ginger,production,2005,2006,matched,ASG 2014 horticulture tables
+ginger,production,2006,2007,matched,ASG 2014 horticulture tables
+ginger,production,2007,2008,no match,
+ginger,production,2008,2009,matched,ASG 2014 horticulture tables
+ginger,production,2009,2010,matched,ASG 2014; ASG 2014 horticulture tables
+ginger,production,2010,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015
+ginger,production,2011,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016
+ginger,production,2012,2013,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017
+ginger,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017
+ginger,production,2014,2015,matched,ASG 2016; ASG 2017
+ginger,production,2015,2016,matched,ASG 2016; ASG 2017; ASG 2018
+ginger,production,2016,2017,matched,ASG 2018; ASG 2019
+ginger,production,2017,2018,no match,
+ginger,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+ginger,production,2019,2020,matched,ASG 2022; ASG 2023; ASG 2024
+ginger,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+ginger,production,2021,2022,no match,
+groundnut,area,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2000,2000,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2001,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2002,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2003,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2004,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2005,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2006,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2007,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2008,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2009,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2010,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2011,2011,no match,
+groundnut,area,2012,2012,no match,
+groundnut,area,2013,2013,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2014,2014,matched,ASG 2015
+groundnut,area,2015,2015,matched,ASG 2016
+groundnut,area,2016,2016,editions differ,ASG 2017
+groundnut,area,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+groundnut,area,2021,2022,matched,ASG 2023; ASG 2024
+groundnut,production,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2000,2000,no match,
+groundnut,production,2001,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2002,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2003,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2004,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2005,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2006,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2007,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2008,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2009,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2010,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2011,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2012,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2013,2013,no match,
+groundnut,production,2014,2014,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2015,2015,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2016,2016,both years match,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+groundnut,production,2021,2022,matched,ASG 2022; ASG 2023; ASG 2024
+jowar,area,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2000,2000,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2001,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2002,2003,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2004,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2005,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2010,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2012,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+jowar,area,2021,2022,matched,ASG 2022; ASG 2023; ASG 2024
+jowar,production,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2000,2000,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2001,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2004,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2005,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2010,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2012,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2016,2017,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+jowar,production,2020,2021,editions differ,ASG 2022; ASG 2023; ASG 2024
+jowar,production,2021,2022,matched,ASG 2023; ASG 2024
+jute,area,1998,1998,both years match,ASG 2014 (jute and mesta against FAOSTAT jute and kenaf)
+jute,area,1999,1999,no match,
+jute,area,2000,2000,matched,ASG 2014 (jute and mesta against FAOSTAT jute and kenaf); Pocket Book 2003; Pocket Book 2005
+jute,area,2001,2001,matched,Pocket Book 2003
+jute,area,2002,2002,matched,ASG 2014 (jute and mesta against FAOSTAT jute and kenaf); Pocket Book 2003; Pocket Book 2004; Pocket Book 2005
+jute,area,2003,2003,matched,Pocket Book 2004; Pocket Book 2005; Pocket Book 2006
+jute,area,2004,2004,matched,Pocket Book 2005; Pocket Book 2006
+jute,area,2005,2005,matched,ASG 2014 (jute and mesta against FAOSTAT jute and kenaf); Pocket Book 2006; Pocket Book 2008
+jute,area,2006,2006,matched,Pocket Book 2008
+jute,area,2007,2007,matched,ASG 2014 (jute and mesta against FAOSTAT jute and kenaf); ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean; Pocket Book 2008
+jute,area,2008,2008,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+jute,area,2009,2009,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+jute,area,2010,2010,no match,
+jute,area,2011,2011,no match,
+jute,area,2012,2012,no match,
+jute,area,2013,2013,no match,
+jute,area,2014,2014,no match,
+jute,area,2015,2015,no match,
+jute,area,2016,2017,matched,ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+jute,area,2017,2018,matched,ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+jute,area,2018,2019,matched,ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+jute,area,2019,2020,matched,ASG 2021 index x Pocket Book 2005-07 mean; ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+jute,area,2020,2021,matched,ASG 2022 index x Pocket Book 2005-07 mean; ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+jute,area,2021,2022,matched,ASG 2023 index x Pocket Book 2005-07 mean; ASG 2024 index x Pocket Book 2005-07 mean
+jute,production,1998,1998,matched,ASG 2014 (jute and mesta against FAOSTAT jute and kenaf)
+jute,production,1999,1999,matched,ASG 2014 (jute and mesta against FAOSTAT jute and kenaf)
+jute,production,2000,2000,matched,Pocket Book 2003; Pocket Book 2005
+jute,production,2001,2001,matched,Pocket Book 2003
+jute,production,2002,2002,editions differ,Pocket Book 2003
+jute,production,2003,2003,matched,Pocket Book 2005; Pocket Book 2006
+jute,production,2004,2004,matched,Pocket Book 2005; Pocket Book 2006
+jute,production,2005,2005,matched,ASG 2014 (jute and mesta against FAOSTAT jute and kenaf); Pocket Book 2006; Pocket Book 2008
+jute,production,2006,2006,matched,Pocket Book 2008
+jute,production,2007,2007,matched,ASG 2014 (jute and mesta against FAOSTAT jute and kenaf); ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean; Pocket Book 2008
+jute,production,2008,2008,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean
+jute,production,2009,2009,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean
+jute,production,2010,2010,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean
+jute,production,2011,2011,no match,
+jute,production,2012,2012,no match,
+jute,production,2013,2013,no match,
+jute,production,2014,2014,no match,
+jute,production,2015,2015,matched,ASG 2017 index x Pocket Book 2005-07 mean; ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean
+jute,production,2016,2017,matched,ASG 2018 index x Pocket Book 2005-07 mean; ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean
+jute,production,2017,2018,matched,ASG 2019 index x Pocket Book 2005-07 mean; ASG 2021 index x Pocket Book 2005-07 mean
+jute,production,2018,2019,matched,ASG 2021 index x Pocket Book 2005-07 mean
+jute,production,2019,2020,matched,ASG 2021 index x Pocket Book 2005-07 mean
+jute,production,2020,2021,no match,
+jute,production,2021,2022,no published total,
+linseed,area,1998,1999,no published total,
+linseed,area,1999,2000,no published total,
+linseed,area,2000,2001,matched,Pocket Book
+linseed,area,2001,2002,matched,Pocket Book
+linseed,area,2002,2003,matched,Pocket Book
+linseed,area,2003,2004,matched,Pocket Book
+linseed,area,2004,2005,matched,Pocket Book
+linseed,area,2005,2006,matched,Pocket Book
+linseed,area,2006,2007,other year matches,Pocket Book
+linseed,area,2007,2008,matched,Pocket Book
+linseed,area,2008,2009,no published total,
+linseed,area,2009,2010,no published total,
+linseed,area,2010,2011,no published total,
+linseed,area,2011,2012,no published total,
+linseed,area,2012,2013,no published total,
+linseed,area,2013,2014,no published total,
+linseed,area,2014,2015,no published total,
+linseed,area,2015,2016,no published total,
+linseed,area,2016,2017,no published total,
+linseed,area,2017,2018,no published total,
+linseed,area,2018,2019,no published total,
+linseed,area,2019,2020,no published total,
+linseed,area,2020,2021,no published total,
+linseed,area,2021,2022,no published total,
+linseed,production,1998,1999,no published total,
+linseed,production,1999,2000,no published total,
+linseed,production,2000,2001,matched,Pocket Book
+linseed,production,2001,2002,matched,Pocket Book
+linseed,production,2002,2003,matched,ASG 2014-2024; Pocket Book
+linseed,production,2003,2004,matched,ASG 2014-2024; Pocket Book
+linseed,production,2004,2005,matched,ASG 2014-2024; Pocket Book
+linseed,production,2005,2006,matched,ASG 2014-2024; Pocket Book
+linseed,production,2006,2007,matched,ASG 2014-2024; Pocket Book
+linseed,production,2007,2008,matched,ASG 2014-2024; Pocket Book
+linseed,production,2008,2009,matched,ASG 2014-2024
+linseed,production,2009,2010,matched,ASG 2014-2024
+linseed,production,2010,2011,matched,ASG 2014-2024
+linseed,production,2011,2012,matched,ASG 2014-2024
+linseed,production,2012,2013,no match,
+linseed,production,2013,2014,no match,
+linseed,production,2014,2015,matched,ASG 2014-2024
+linseed,production,2015,2016,matched,ASG 2014-2024
+linseed,production,2016,2017,matched,ASG 2014-2024
+linseed,production,2017,2018,matched,ASG 2014-2024
+linseed,production,2018,2019,matched,ASG 2014-2024
+linseed,production,2019,2020,matched,ASG 2014-2024
+linseed,production,2020,2021,matched,ASG 2014-2024
+linseed,production,2021,2022,matched,ASG 2014-2024
+maize,area,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2000,2000,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2001,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2002,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2003,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2004,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2005,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2006,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2007,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2008,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2009,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2010,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2011,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2012,2012,no match,
+maize,area,2013,2013,both years match,ASG 2014
+maize,area,2014,2015,matched,ASG 2015
+maize,area,2015,2016,matched,ASG 2016
+maize,area,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+maize,area,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+maize,area,2021,2022,matched,ASG 2023; ASG 2024
+maize,production,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2000,2000,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2001,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2002,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2003,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2004,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2005,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2006,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2007,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2008,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2009,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2010,2010,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2011,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2012,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2013,2013,both years match,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2017,2018,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+maize,production,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+maize,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+maize,production,2021,2022,matched,ASG 2023; ASG 2024
+masoor,area,1998,1999,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,1999,2000,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2000,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2001,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2004,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2005,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2010,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2012,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2017,2018,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+masoor,area,2021,2022,matched,ASG 2023; ASG 2024
+masoor,production,1998,1999,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,1999,2000,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2000,2001,no match,
+masoor,production,2001,2002,no match,
+masoor,production,2002,2003,no match,
+masoor,production,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2004,2005,no match,
+masoor,production,2005,2006,no match,
+masoor,production,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2008,2009,no match,
+masoor,production,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2010,2011,no match,
+masoor,production,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2012,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2015,2016,no match,
+masoor,production,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+masoor,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+masoor,production,2021,2022,matched,ASG 2023; ASG 2024
+onion,area,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,area,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,area,2000,2000,no match,
+onion,area,2001,2001,matched,IHD 2011; IHD 2014
+onion,area,2002,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+onion,area,2003,2003,matched,IHD 2011; IHD 2014
+onion,area,2004,2004,matched,IHD 2011; IHD 2014
+onion,area,2005,2005,matched,IHD 2011; IHD 2014
+onion,area,2006,2006,matched,IHD 2011; IHD 2014
+onion,area,2007,2007,matched,IHD 2011; IHD 2014
+onion,area,2008,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+onion,area,2009,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+onion,area,2010,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+onion,area,2011,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2014
+onion,area,2012,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2014
+onion,area,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2014
+onion,area,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,area,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,area,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,area,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+onion,area,2019,2020,matched,ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+onion,area,2021,2022,matched,ASG 2023; ASG 2024
+onion,production,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,production,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,production,2000,2000,no match,
+onion,production,2001,2001,matched,IHD 2011; IHD 2014
+onion,production,2002,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+onion,production,2003,2003,matched,IHD 2011; IHD 2014
+onion,production,2004,2004,matched,IHD 2011; IHD 2014
+onion,production,2005,2005,matched,IHD 2011; IHD 2014
+onion,production,2006,2006,matched,IHD 2011; IHD 2014
+onion,production,2007,2007,matched,IHD 2011; IHD 2014
+onion,production,2008,2008,matched,IHD 2011; IHD 2014
+onion,production,2009,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+onion,production,2010,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+onion,production,2011,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2014
+onion,production,2012,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2014
+onion,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2014
+onion,production,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,production,2015,2016,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,production,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,production,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+onion,production,2019,2020,matched,ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+onion,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+onion,production,2021,2022,matched,ASG 2023; ASG 2024
+potato,area,1998,1999,no match,
+potato,area,1999,2000,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+potato,area,2000,2001,no match,
+potato,area,2001,2002,editions differ,IHD 2011; IHD 2014
+potato,area,2002,2003,matched,IHD 2011; IHD 2014
+potato,area,2003,2004,matched,IHD 2011; IHD 2014
+potato,area,2004,2005,matched,IHD 2011; IHD 2014
+potato,area,2005,2006,matched,IHD 2011; IHD 2014
+potato,area,2006,2007,matched,IHD 2011; IHD 2014
+potato,area,2007,2008,matched,IHD 2011; IHD 2014
+potato,area,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+potato,area,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+potato,area,2010,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+potato,area,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2014
+potato,area,2012,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2014
+potato,area,2013,2014,no match,
+potato,area,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+potato,area,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+potato,area,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+potato,area,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+potato,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+potato,area,2019,2020,matched,ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+potato,area,2020,2021,no match,
+potato,area,2021,2022,matched,ASG 2023; ASG 2024
+potato,production,1998,1999,no match,
+potato,production,1999,2000,no match,
+potato,production,2000,2001,no match,
+potato,production,2001,2002,matched,IHD 2011; IHD 2014
+potato,production,2002,2003,matched,IHD 2011; IHD 2014
+potato,production,2003,2004,matched,IHD 2011; IHD 2014
+potato,production,2004,2005,matched,IHD 2011; IHD 2014
+potato,production,2005,2006,matched,IHD 2011; IHD 2014
+potato,production,2006,2007,matched,IHD 2011; IHD 2014
+potato,production,2007,2008,matched,IHD 2011; IHD 2014
+potato,production,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+potato,production,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+potato,production,2010,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2011; IHD 2014
+potato,production,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2014
+potato,production,2012,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024; IHD 2014
+potato,production,2013,2014,no match,
+potato,production,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+potato,production,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+potato,production,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+potato,production,2017,2018,editions differ,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+potato,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+potato,production,2019,2020,matched,ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+potato,production,2020,2021,no match,
+potato,production,2021,2022,matched,ASG 2023; ASG 2024
+rapeseed_mustard,area,1998,1999,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,1999,2000,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2000,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2001,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2004,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2005,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2010,2011,no match,
+rapeseed_mustard,area,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2012,2013,no match,
+rapeseed_mustard,area,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2014,2015,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2015,2016,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2017,2018,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2020,2021,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,area,2021,2022,matched,ASG 2023; ASG 2024
+rapeseed_mustard,production,1998,1999,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,1999,2000,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2000,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2001,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2004,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2005,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2010,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2012,2013,no match,
+rapeseed_mustard,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2019,2020,matched,ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+rapeseed_mustard,production,2021,2022,matched,ASG 2023; ASG 2024
+rice,area,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2000,2000,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2001,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2002,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2003,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2004,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2005,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2006,2006,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2007,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2008,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2009,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2010,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2011,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2012,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2013,2013,both years match,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2014,2014,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2015,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2016,2016,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2017,2017,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2018,2018,editions differ,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+rice,area,2019,2019,matched,ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,area,2020,2020,matched,ASG 2022; ASG 2023; ASG 2024
+rice,area,2021,2021,matched,ASG 2022; ASG 2023; ASG 2024
+rice,production,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2000,2000,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2001,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2002,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2003,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2004,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2005,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2006,2006,no match,
+rice,production,2007,2007,no match,
+rice,production,2008,2008,no match,
+rice,production,2009,2009,no match,
+rice,production,2010,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2011,2011,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2012,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2013,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2014,2014,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2015,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2016,2016,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2017,2017,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2018,2018,matched,ASG 2019; ASG 2020; ASG 2022; ASG 2023; ASG 2024
+rice,production,2019,2019,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+rice,production,2020,2020,matched,ASG 2022; ASG 2023; ASG 2024
+rice,production,2021,2021,matched,ASG 2023; ASG 2024
+safflower,area,1998,1999,no published total,
+safflower,area,1999,2000,no published total,
+safflower,area,2000,2001,no published total,
+safflower,area,2001,2002,no published total,
+safflower,area,2002,2003,no published total,
+safflower,area,2003,2004,no published total,
+safflower,area,2004,2005,no published total,
+safflower,area,2005,2006,no published total,
+safflower,area,2006,2007,no published total,
+safflower,area,2007,2008,no published total,
+safflower,area,2008,2009,no published total,
+safflower,area,2009,2010,no published total,
+safflower,area,2010,2011,no published total,
+safflower,area,2011,2012,no published total,
+safflower,area,2012,2013,no published total,
+safflower,area,2013,2014,no published total,
+safflower,area,2014,2015,no published total,
+safflower,area,2015,2016,no published total,
+safflower,area,2016,2017,no published total,
+safflower,area,2017,2018,no published total,
+safflower,area,2018,2019,no published total,
+safflower,area,2019,2020,no published total,
+safflower,area,2020,2021,no published total,
+safflower,area,2021,2022,no published total,
+safflower,production,1998,1999,no published total,
+safflower,production,1999,2000,no published total,
+safflower,production,2000,2001,no published total,
+safflower,production,2001,2002,no published total,
+safflower,production,2002,2003,matched,ASG 2014-2024
+safflower,production,2003,2004,matched,ASG 2014-2024
+safflower,production,2004,2005,matched,ASG 2014-2024
+safflower,production,2005,2006,matched,ASG 2014-2024
+safflower,production,2006,2007,matched,ASG 2014-2024
+safflower,production,2007,2008,matched,ASG 2014-2024
+safflower,production,2008,2009,matched,ASG 2014-2024
+safflower,production,2009,2010,matched,ASG 2014-2024
+safflower,production,2010,2011,matched,ASG 2014-2024
+safflower,production,2011,2012,matched,ASG 2014-2024
+safflower,production,2012,2013,matched,ASG 2014-2024
+safflower,production,2013,2014,matched,ASG 2014-2024
+safflower,production,2014,2015,matched,ASG 2014-2024
+safflower,production,2015,2016,matched,ASG 2014-2024
+safflower,production,2016,2017,matched,ASG 2014-2024
+safflower,production,2017,2018,matched,ASG 2014-2024
+safflower,production,2018,2019,matched,ASG 2014-2024
+safflower,production,2019,2020,matched,ASG 2014-2024
+safflower,production,2020,2021,matched,ASG 2014-2024
+safflower,production,2021,2022,matched,ASG 2014-2024
+sesamum,area,1998,1998,no published total,
+sesamum,area,1999,1999,no published total,
+sesamum,area,2000,2000,matched,Pocket Book
+sesamum,area,2001,2001,matched,Pocket Book
+sesamum,area,2002,2002,matched,Pocket Book
+sesamum,area,2003,2003,matched,Pocket Book
+sesamum,area,2004,2004,matched,Pocket Book
+sesamum,area,2005,2005,matched,Pocket Book
+sesamum,area,2006,2006,no match,
+sesamum,area,2007,2007,matched,Pocket Book
+sesamum,area,2008,2008,no published total,
+sesamum,area,2009,2009,no published total,
+sesamum,area,2010,2010,no published total,
+sesamum,area,2011,2011,no published total,
+sesamum,area,2012,2012,no published total,
+sesamum,area,2013,2013,no published total,
+sesamum,area,2014,2014,no published total,
+sesamum,area,2015,2015,no published total,
+sesamum,area,2016,2016,no published total,
+sesamum,area,2017,2018,no published total,
+sesamum,area,2018,2019,no published total,
+sesamum,area,2019,2020,no published total,
+sesamum,area,2020,2021,no published total,
+sesamum,area,2021,2022,no published total,
+sesamum,production,1998,1998,no published total,
+sesamum,production,1999,1999,no published total,
+sesamum,production,2000,2000,matched,Pocket Book
+sesamum,production,2001,2001,matched,Pocket Book
+sesamum,production,2002,2002,matched,ASG 2014-2024; Pocket Book
+sesamum,production,2003,2003,matched,ASG 2014-2024; Pocket Book
+sesamum,production,2004,2004,matched,ASG 2014-2024; Pocket Book
+sesamum,production,2005,2005,matched,ASG 2014-2024; Pocket Book
+sesamum,production,2006,2006,matched,ASG 2014-2024; Pocket Book
+sesamum,production,2007,2007,matched,ASG 2014-2024; Pocket Book
+sesamum,production,2008,2008,matched,ASG 2014-2024
+sesamum,production,2009,2009,matched,ASG 2014-2024
+sesamum,production,2010,2010,matched,ASG 2014-2024
+sesamum,production,2011,2011,matched,ASG 2014-2024
+sesamum,production,2012,2012,matched,ASG 2014-2024
+sesamum,production,2013,2013,matched,ASG 2014-2024
+sesamum,production,2014,2014,no match,
+sesamum,production,2015,2015,matched,ASG 2014-2024
+sesamum,production,2016,2016,both years match,ASG 2014-2024
+sesamum,production,2017,2018,matched,ASG 2014-2024
+sesamum,production,2018,2019,editions differ,ASG 2014-2024
+sesamum,production,2019,2020,matched,ASG 2014-2024
+sesamum,production,2020,2021,matched,ASG 2014-2024
+sesamum,production,2021,2022,matched,ASG 2014-2024
+soyabean,area,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2000,2000,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2001,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2002,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2003,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2004,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2005,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2006,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2007,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2008,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2009,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2010,2010,no match,
+soyabean,area,2011,2011,no match,
+soyabean,area,2012,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2013,2013,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2014,2014,matched,ASG 2015
+soyabean,area,2015,2015,matched,ASG 2016
+soyabean,area,2016,2016,both years match,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+soyabean,area,2021,2022,matched,ASG 2023; ASG 2024
+soyabean,production,1998,1998,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,1999,1999,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2000,2000,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2001,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2002,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2003,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2004,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2005,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2006,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2007,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2008,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2009,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2010,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2011,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2012,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2013,2013,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2014,2014,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2015,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2016,2016,both years match,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2019,2020,matched,ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+soyabean,production,2021,2022,matched,ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,1998,1999,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,1999,2000,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2000,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2001,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2004,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2005,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2010,2011,no match,
+sugarcane,area,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2012,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2013,2014,other year matches,ASG 2014
+sugarcane,area,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2015,2016,matched,ASG 2016
+sugarcane,area,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2020,2021,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,area,2021,2022,matched,ASG 2023; ASG 2024
+sugarcane,production,1998,1999,no match,
+sugarcane,production,1999,2000,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2000,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2001,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2004,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2005,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2010,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2012,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2016,2017,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2019,2020,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+sugarcane,production,2021,2022,matched,ASG 2023; ASG 2024
+sweet_potato,area,1998,1999,matched,ASG 2014 horticulture tables
+sweet_potato,area,1999,2000,no match,
+sweet_potato,area,2000,2001,no match,
+sweet_potato,area,2001,2002,matched,IHD 2011; IHD 2014
+sweet_potato,area,2002,2003,both years match,IHD 2011; IHD 2014
+sweet_potato,area,2003,2004,matched,IHD 2011; IHD 2014
+sweet_potato,area,2004,2005,both years match,IHD 2011; IHD 2014
+sweet_potato,area,2005,2006,matched,IHD 2011; IHD 2014
+sweet_potato,area,2006,2007,both years match,IHD 2011; IHD 2014
+sweet_potato,area,2007,2008,both years match,IHD 2011; IHD 2014
+sweet_potato,area,2008,2009,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+sweet_potato,area,2009,2010,matched,ASG 2014; ASG 2014 horticulture tables; IHD 2011; IHD 2014
+sweet_potato,area,2010,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; IHD 2011; IHD 2014
+sweet_potato,area,2011,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; IHD 2014
+sweet_potato,area,2012,2013,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+sweet_potato,area,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; IHD 2014
+sweet_potato,area,2014,2015,matched,ASG 2016; ASG 2017
+sweet_potato,area,2015,2016,matched,ASG 2017; ASG 2018
+sweet_potato,area,2016,2017,matched,ASG 2018; ASG 2019
+sweet_potato,area,2017,2018,matched,ASG 2019; ASG 2020
+sweet_potato,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+sweet_potato,area,2019,2020,matched,ASG 2022; ASG 2023; ASG 2024
+sweet_potato,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+sweet_potato,area,2021,2022,matched,ASG 2022; ASG 2023; ASG 2024
+sweet_potato,production,1998,1999,matched,ASG 2014 horticulture tables
+sweet_potato,production,1999,2000,matched,ASG 2014 horticulture tables
+sweet_potato,production,2000,2001,no match,
+sweet_potato,production,2001,2002,matched,IHD 2011; IHD 2014
+sweet_potato,production,2002,2003,both years match,IHD 2011; IHD 2014
+sweet_potato,production,2003,2004,matched,IHD 2011; IHD 2014
+sweet_potato,production,2004,2005,both years match,IHD 2011; IHD 2014
+sweet_potato,production,2005,2006,matched,IHD 2011; IHD 2014
+sweet_potato,production,2006,2007,both years match,IHD 2011; IHD 2014
+sweet_potato,production,2007,2008,matched,IHD 2011; IHD 2014
+sweet_potato,production,2008,2009,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+sweet_potato,production,2009,2010,matched,ASG 2014; ASG 2014 horticulture tables; IHD 2011; IHD 2014
+sweet_potato,production,2010,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; IHD 2011; IHD 2014
+sweet_potato,production,2011,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; IHD 2014
+sweet_potato,production,2012,2013,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+sweet_potato,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; IHD 2014
+sweet_potato,production,2014,2015,matched,ASG 2016; ASG 2017
+sweet_potato,production,2015,2016,matched,ASG 2017; ASG 2018
+sweet_potato,production,2016,2017,matched,ASG 2018; ASG 2019
+sweet_potato,production,2017,2018,matched,ASG 2018; ASG 2019; ASG 2020
+sweet_potato,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+sweet_potato,production,2019,2020,matched,ASG 2022; ASG 2023; ASG 2024
+sweet_potato,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+sweet_potato,production,2021,2022,matched,ASG 2023; ASG 2024
+tapioca,area,1998,1999,matched,ASG 2014 horticulture tables
+tapioca,area,1999,2000,matched,ASG 2014 horticulture tables
+tapioca,area,2000,2001,no match,
+tapioca,area,2001,2002,matched,IHD 2011; IHD 2014
+tapioca,area,2002,2003,matched,IHD 2011; IHD 2014
+tapioca,area,2003,2004,matched,IHD 2011; IHD 2014
+tapioca,area,2004,2005,matched,IHD 2011; IHD 2014
+tapioca,area,2005,2006,both years match,IHD 2011; IHD 2014
+tapioca,area,2006,2007,matched,IHD 2011; IHD 2014
+tapioca,area,2007,2008,matched,IHD 2011; IHD 2014
+tapioca,area,2008,2009,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+tapioca,area,2009,2010,matched,ASG 2014; ASG 2014 horticulture tables; IHD 2011; IHD 2014
+tapioca,area,2010,2011,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; IHD 2011; IHD 2014
+tapioca,area,2011,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; IHD 2014
+tapioca,area,2012,2013,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+tapioca,area,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; IHD 2014
+tapioca,area,2014,2015,matched,ASG 2016; ASG 2017
+tapioca,area,2015,2016,matched,ASG 2016; ASG 2017; ASG 2018
+tapioca,area,2016,2017,matched,ASG 2018; ASG 2019
+tapioca,area,2017,2018,matched,ASG 2019; ASG 2020
+tapioca,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+tapioca,area,2019,2020,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+tapioca,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+tapioca,area,2021,2022,matched,ASG 2023; ASG 2024
+tapioca,production,1998,1999,matched,ASG 2014 horticulture tables
+tapioca,production,1999,2000,matched,ASG 2014 horticulture tables
+tapioca,production,2000,2001,no match,
+tapioca,production,2001,2002,matched,IHD 2011; IHD 2014
+tapioca,production,2002,2003,matched,IHD 2011; IHD 2014
+tapioca,production,2003,2004,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+tapioca,production,2004,2005,matched,IHD 2011; IHD 2014
+tapioca,production,2005,2006,matched,IHD 2011; IHD 2014
+tapioca,production,2006,2007,matched,IHD 2011; IHD 2014
+tapioca,production,2007,2008,matched,IHD 2011; IHD 2014
+tapioca,production,2008,2009,matched,ASG 2014 horticulture tables; IHD 2011; IHD 2014
+tapioca,production,2009,2010,matched,ASG 2014; ASG 2014 horticulture tables; IHD 2011; IHD 2014
+tapioca,production,2010,2011,both years match,ASG 2014; ASG 2014 horticulture tables; ASG 2015; IHD 2011; IHD 2014
+tapioca,production,2011,2012,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; IHD 2014
+tapioca,production,2012,2013,matched,ASG 2014; ASG 2014 horticulture tables; ASG 2015; ASG 2016; ASG 2017; IHD 2014
+tapioca,production,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; IHD 2014
+tapioca,production,2014,2015,matched,ASG 2016; ASG 2017
+tapioca,production,2015,2016,matched,ASG 2017; ASG 2018
+tapioca,production,2016,2017,matched,ASG 2018; ASG 2019
+tapioca,production,2017,2018,matched,ASG 2019; ASG 2020
+tapioca,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2024
+tapioca,production,2019,2020,matched,ASG 2022; ASG 2023; ASG 2024
+tapioca,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+tapioca,production,2021,2022,matched,ASG 2023; ASG 2024
+tobacco,area,1998,1999,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023
+tobacco,area,1999,2000,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+tobacco,area,2000,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023
+tobacco,area,2001,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+tobacco,area,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+tobacco,area,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+tobacco,area,2004,2005,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+tobacco,area,2005,2006,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023
+tobacco,area,2006,2007,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+tobacco,area,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023
+tobacco,area,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+tobacco,area,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+tobacco,area,2010,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+tobacco,area,2011,2012,no match,
+tobacco,area,2012,2013,no match,
+tobacco,area,2013,2014,no match,
+tobacco,area,2014,2015,no match,
+tobacco,area,2015,2016,no match,
+tobacco,area,2016,2017,no match,
+tobacco,area,2017,2018,no match,
+tobacco,area,2018,2019,no match,
+tobacco,area,2019,2020,no match,
+tobacco,area,2020,2021,no match,
+tobacco,area,2021,2022,no match,
+tobacco,production,1998,1999,no match,
+tobacco,production,1999,2000,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023
+tobacco,production,2000,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023
+tobacco,production,2001,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023
+tobacco,production,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023
+tobacco,production,2003,2004,editions differ,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023
+tobacco,production,2004,2005,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023
+tobacco,production,2005,2006,no match,
+tobacco,production,2006,2007,no match,
+tobacco,production,2007,2008,no match,
+tobacco,production,2008,2009,no match,
+tobacco,production,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+tobacco,production,2010,2011,no match,
+tobacco,production,2011,2012,no match,
+tobacco,production,2012,2013,no match,
+tobacco,production,2013,2014,no match,
+tobacco,production,2014,2015,no match,
+tobacco,production,2015,2016,no match,
+tobacco,production,2016,2017,no match,
+tobacco,production,2017,2018,no match,
+tobacco,production,2018,2019,no match,
+tobacco,production,2019,2020,no match,
+tobacco,production,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+tobacco,production,2021,2022,no match,
+wheat,area,1998,1999,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,1999,2000,both years match,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2000,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2001,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2004,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2005,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2007,2008,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2009,2010,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2010,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2012,2013,no match,
+wheat,area,2013,2014,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2016,2017,matched,ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2019,2020,matched,ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,area,2020,2021,matched,ASG 2022; ASG 2023; ASG 2024
+wheat,area,2021,2022,matched,ASG 2022; ASG 2023; ASG 2024
+wheat,production,1998,1999,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,1999,2000,matched,ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2000,2001,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2001,2002,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2002,2003,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2003,2004,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2004,2005,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2005,2006,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2006,2007,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2007,2008,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2008,2009,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2009,2010,both years match,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2010,2011,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2011,2012,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2012,2013,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2013,2014,matched,ASG 2014; ASG 2015; ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2014,2015,matched,ASG 2016; ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2015,2016,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2016,2017,matched,ASG 2017; ASG 2018; ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2017,2018,matched,ASG 2019; ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2018,2019,matched,ASG 2020; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2019,2020,matched,ASG 2020; ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2020,2021,matched,ASG 2021; ASG 2022; ASG 2023; ASG 2024
+wheat,production,2021,2022,matched,ASG 2023; ASG 2024

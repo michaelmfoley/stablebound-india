@@ -74,8 +74,8 @@ CHECKSUMMED_OUTPUTS = [
     "05_model_inputs/crop_stats_long.csv",
     "05_model_inputs/crop_lookup.csv",
     "05_model_inputs/dropped_whole_year.csv",
-    # The Whole Year rule's evidence table (stage 02) and stage 05's list of the rows it moves
-    # (2026-12-23); the first ships in the deposit's supplementary/.
+    # The Whole Year rule's evidence table (stage 02) and stage 05's list of the rows it moves;
+    # the first ships in the deposit's supplementary/.
     "02_diagnostics/whole_year_rabi_dating.csv",
     "05_model_inputs/whole_year_rabi_dated.csv",
     "06_stabilized/stats_aggregated.csv",
@@ -84,9 +84,8 @@ CHECKSUMMED_OUTPUTS = [
     "04_matching/unmatched.csv",
 ]
 
-# --- the paper's generated files (begin, 2026-12-16) --- why: `make paper` (Phase 3 of the
-# 2026-12 cleanup) regenerates every number, table and figure the manuscript uses, and the
-# checks above stopped at the product. Two more layers:
+# The paper's generated files. `make paper` regenerates every number, table and figure the
+# manuscript uses; these checks cover them in two more layers:
 #  - PAPER_FILES join the checksums: the four LaTeX files the manuscript \inputs or pastes, and
 #    every numbers file analysis/paper_macros.py reads (its PAPER_INPUTS .json files).
 #  - every macro in the generated stats.tex is an invariant, compared by value, so a failure names the
@@ -122,7 +121,6 @@ def paper_macros() -> dict[str, str] | None:
         return None
     return dict(re.findall(r"^\\newcommand\{\\([A-Za-z]+)\}\{(.*?)\}(?:%|\s*$)",
                            path.read_text(), re.M))
-# --- the paper's generated files (end) ---
 
 #: Stage 09's summary, which only `make check-geometry` produces. The two
 #: geometry invariants below read it; on a `make all` run it is legitimately
@@ -135,7 +133,7 @@ GEOMETRY_SUMMARY = "09_geometry_ids/summary.json"
 #: the documented `make all` would otherwise see "MISSING" and reasonably assume
 #: something was wrong.
 FROM_RAW_ONLY = {"01_crop_stats_parsed.csv", "02_crop_stats_merged.csv",
-                 "02_diagnostics/whole_year_rabi_dating.csv"}   # stage 02's, 2026-12-23
+                 "02_diagnostics/whole_year_rabi_dating.csv"}   # stage 02's
 
 # Relative tolerance for the float-valued invariants. Area totals are sums over
 # hundreds of thousands of rows, so the last decimal place can move with pandas'
@@ -193,9 +191,9 @@ def compute_invariants() -> dict[str, dict]:
                              low_memory=False)
     unmatched = pd.read_csv(OUTPUT_DIR / "04_matching" / "unmatched.csv")
     # The release's suspected-defect flags (stage 06b): rows per code. Read from the
-    # tidy release file's `notes` (was `suspected_defect` until 2026-12-16).
+    # tidy release file's `notes`.
     release_tidy = pd.read_csv(OUTPUT_DIR / "06_stabilized" / "crop_stats_stabilized.csv",
-                               usecols=["notes", "year", "season"], low_memory=False)   # year: 2026-12-17; season: 2026-12-23
+                               usecols=["notes", "year", "season"], low_memory=False)
     release_notes = release_tidy["notes"]
     note_codes = release_notes.dropna().astype(str).str.split(";").explode()
     flagged_rows_by_code = (note_codes[note_codes.str.startswith("suspected_defect:")]
@@ -226,10 +224,10 @@ def compute_invariants() -> dict[str, dict]:
     geometry = (json.loads(geometry_summary_path.read_text())
                 if geometry_summary_path.exists() else None)
 
-    # --- the release window and the partial years (begin, 2026-12-17) --- why: the release moved
-    # to 1998-2022 and the incomplete years outside it ship separately, flagged. These guard
-    # both: no released row outside the window, and the partial file holding exactly the
-    # stage-05 rows outside it (compared on the five stage-05 columns, row for row).
+    # The release window and the partial years: the release is 1998-2022 and the incomplete
+    # years outside it ship separately, flagged. These guard both: no released row outside the
+    # window, and the partial file holding exactly the stage-05 rows outside it (compared on the
+    # five stage-05 columns, row for row).
     partial_path = OUTPUT_DIR / "05_model_inputs" / "crop_stats_partial_years.csv"
     partial = pd.read_csv(partial_path) if partial_path.exists() else None
     stage05_columns = ["unit_id", "year", "season", "variable", "value"]
@@ -237,7 +235,6 @@ def compute_invariants() -> dict[str, dict]:
     partial_matches = (partial is not None and len(partial) == len(outside)
                        and partial[stage05_columns].sort_values(stage05_columns).reset_index(drop=True)
                        .equals(outside.sort_values(stage05_columns).reset_index(drop=True)))
-    # --- the release window and the partial years (end) ---
 
     invariants = {
         "release_year_range": {
@@ -307,21 +304,17 @@ def compute_invariants() -> dict[str, dict]:
                      "(state, district, year) triples -- if this ROSE, district "
                      "data is being dropped that was previously kept",
         },
-        # Pinned at zero since the stablebound v0.1.3 fixes (issues #4, #5, #7) landed.
-        # These were 11,738 km2 and 13 ids before the fix; holding them at zero
-        # turns that fix into a permanent regression guard rather than a
-        # one-off measurement.
+        # Pinned at zero: a regression guard for stablebound issues #4, #5 and #7.
         "area_in_wrong_stable_group_km2": {
             "value": (geometry.get("area_in_wrong_stable_group_km2")
                       if geometry else None),
             "means": "geometry regression: polygons are dissolving into the WRONG "
-                     "stable group again. Was 11,738 km2 (0.37%) before "
-                     "stablebound issue #7 was fixed; anything above 0 undoes that fix",
+                     "stable group again; anything above 0 means stablebound issue #7 "
+                     "has returned",
         },
         "n_violating_ids": {
             "value": geometry.get("n_violating_ids") if geometry else None,
-            "means": "shapefile ids the lineage disagrees with. Was 13 before "
-                     "stablebound issue #4 was fixed; above 0 means a homonym or a vintage "
+            "means": "shapefile ids the lineage disagrees with; above 0 means a homonym or a vintage "
                      "mismatch has returned",
         },
         # The decisive test for the Winter season convention. Winter is late
@@ -364,9 +357,8 @@ def compute_invariants() -> dict[str, dict]:
     # The suspected-defect flags. The values behind them stay as published (the
     # rice 2013 pin above guards that); these count the rows the flag reaches, so
     # a change to pipeline/suspected_defects.csv or to the resolver shows up here.
-    # Every code in the list is pinned (was three named codes until 2026-12-15, which left
-    # the Rajgarh defect and any later one unpinned); a code that reaches no row pins 0.
-    # The released layout (2026-12-16): one coverage record (`complete` and the two id
+    # Every code in the list is pinned; a code that reaches no row pins 0.
+    # The released layout: one coverage record (`complete` and the two id
     # lists), one `notes` column, no late_reporting. A column added, dropped or renamed in
     # the long or wide file, or in the district file, shows up here by name.
     for label, path in (("release_long_columns", "06_stabilized/crop_stats_stabilized.csv"),
@@ -384,7 +376,7 @@ def compute_invariants() -> dict[str, dict]:
         "means": "the number of district-file rows whose id carries more than one source district "
                  "name that year changed: the matcher filed a district differently",
     }
-    # The Whole Year rule (2026-12-23, pipeline/_whole_year_rule.py). The state-crops it moves and
+    # The Whole Year rule (pipeline/_whole_year_rule.py). The state-crops it moves and
     # the records it re-dates are pinned through their macros (NwholeYearRabiStateCrops,
     # NwholeYearRabiRows); these pin the code in both files and check it against the years.
     from _whole_year_rule import MARKER  # noqa: E402
@@ -507,7 +499,7 @@ def check() -> int:
         if name.startswith(MACRO_PREFIX) and not macros_built:
             continue                      # reported once, below
         if name not in current_invariants:
-            # A macro the baseline has and stats.tex no longer defines.
+            # A macro the baseline has and the current stats.tex does not define.
             print(f"  FAIL  {name:<34} {recorded['value']} -> (no longer defined)")
             broken.append(name)
             continue
@@ -517,7 +509,7 @@ def check() -> int:
             # was not run in this build. Not a regression.
             print(f"  not built  {name:<32} (run `make check-geometry`)")
         elif values_match(recorded["value"], current_value):
-            # The column-list invariants (2026-12-16) hold a string.
+            # The column-list invariants hold a string.
             shown = (f"{current_value:,.4f}" if isinstance(current_value, float)
                      else f"{current_value:,}" if isinstance(current_value, int)
                      else str(current_value))
