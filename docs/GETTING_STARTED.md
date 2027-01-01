@@ -454,7 +454,7 @@ print(f"among rows flagged complete_all, differing by more than 1%: "
       f"{((rel > 0.01) & wide['complete_all'].astype(bool)).sum():,}")
 ```
 
-The handful of `complete_all` rows where the two still differ have something in common: their area row's `constituent_ids` include a newly created district that filed its first set of statistics a year before our lineage officially counts it as a member. The area sum therefore includes the area statistics, but the completeness check does not know about the new districts yet. The yield is therefore computed only from the districts that reported both, but it differs from production/even though the row is marked complete.
+The handful of `complete_all` rows where the two still differ have something in common: their area row's `constituent_ids` include a newly created district that filed its first set of statistics a year before our lineage officially counts it as a member. The area sum therefore includes the area statistics, but the completeness check does not know about the new districts yet. The yield is therefore computed only from the districts that reported both, but it differs from production/area even though the row is marked complete.
 
 Use `yield_mt_ha` as published. If you need a yield for a larger region, compute it from the region's own production and area sums, restricted to rows where both exist.
 
@@ -471,7 +471,7 @@ The wide file is also the quicker route to a table with the three quantities sid
 
 ## 11. Series validation
 
-Two cells in the source are suspected defects and are published unchanged, because this work aims to reproduce the Ministry's tables rather than correct them (`REFERENCE.md`, section 4). Both suspected defects are easy to see once plotted, and we recommend plotting each time series to check for other suspicious values.
+The source carries eight values or tables that we mark as suspected defects. We flag them but published them unchanged, because this work aims to reproduce the Ministry's tables rather than correct them (`REFERENCE.md`, section 4). Here we plot two of them. Both suspected defects are easy to see once plotted, and we recommend plotting each time series to check for other suspicious values.
 
 ```python
 fig, axes = plt.subplots(1, 2, figsize=(11, 4))
@@ -501,9 +501,9 @@ for ax in axes:
 fig.savefig(FIG_DIR / "11_known_defects.png", dpi=150, bbox_inches="tight")
 ```
 
-Odisha's Summer rice area spikes for one harvest year. In Madhya Pradesh every crop of agricultural year 2009-10 moves into `Whole Year`, so a Kharif-only or Rabi-only series for that state has a hole there. The total runs on: the crops the state otherwise files only as Rabi, wheat among them, are dated at their harvest year, 2010, and the rest at 2009. Both defects are flagged in `notes` (`suspected_defect:odisha_2013_summer_rice_area` and `suspected_defect:mp_2009_whole_year_filing`).
+Odisha's Summer rice area spikes for one harvest year. In Madhya Pradesh almost all crops of agricultural year 2009-10 moves into `Whole Year`, so a Kharif-only or Rabi-only series for that state has a hole there. The total runs on: the crops the state otherwise files only as Rabi, wheat among them, are dated at their harvest year, 2010, and the rest at 2009. Both defects are flagged in `notes` (`suspected_defect:odisha_2013_summer_rice_area` and `suspected_defect:mp_2009_whole_year_filing`).
 
-The Odisha panel shows a third thing that is easy to miss: Odisha rarely uses the Kharif label. It files its rice as Autumn, Winter and Summer, and from 2005 on it files almost none of its monsoon crops as Kharif either. The exception is harvest years 2001–2003, when all of the state's Autumn and Winter rice is filed as Kharif. The Autumn and Winter series stop for those three years, and a Kharif series appears for those three years only. The all-season total runs through without a step. So a Winter rice series for Odisha has a three-year hole, and a Kharif rice series is empty in every other year. Anyone who compares Kharif figures with another source will find Odisha missing in most years. This is the same kind of defect as the Madhya Pradesh year. We recommend looking at any single-season series before you use it.
+The Odisha panel shows a third thing that is easy to miss: Odisha rarely uses the Kharif label. It files its rice as Autumn, Winter and Summer, and from 2005 on it files almost none of its monsoon crops as Kharif either, apart from 0.5 million ha in 2019 of mostly cotton and piegon pea. The other exception is harvest years 2001–2003, when all of the state's Autumn and Winter rice is filed as Kharif. The Autumn and Winter series stop for those three years, and a Kharif series appears for those three years only. The all-season total runs through without a step. So a Winter rice series for Odisha has a three-year hole, and a Kharif rice series is empty in every other year. Anyone who compares Kharif figures with another source will find Odisha missing in most years. This is the same kind of defect as the Madhya Pradesh year. We recommend looking at any single-season series before you use it.
 
 ---
 
@@ -516,7 +516,7 @@ Each of these is a potential pitfall when using the data. Details and numbers ar
 - **Leave out the partial harvest years of 1997, 2023, and 2024 in the deposit unless needed.** The deposit's `supplementary/crop_stats_partial_years.csv` holds 1997, 2023 and 2024 as reported, by district id and not stabilized, and each of those years lacks whole seasons (its `notes` says which). We recommend not appending them to the stabilized files, but they are provided for record keeping purposes.
 - **Always check `complete`.** A dip can be a silent district. Section 7.
 - **When working with yield, use `yield_mt_ha` as published or compute it only from rows that have both production and area.** Section 10.
-- **Check unit conversions when comparing with FAOSTAT or other data products.** Our file presents milled rice, while FAOSTAT reports paddy. Area agrees while production sits about a third lower because of this.
+- **Check unit conversions when comparing with FAOSTAT or other data products.** Our file presents milled rice, while FAOSTAT reports paddy. Area agrees (up until AY 2019-2020) while production sits about a third lower because of this.
 - **Reading a gray polygon as missing, not zero.** Several states and districts have multi-year gaps (such as Delhi, Jharkhand and Jammu and Kashmir)
 - **Use `jupytext --to ipynb` instead of `jupytext --sync`.** The latter can overwrite a source file with a stale notebook.
 

@@ -4,7 +4,7 @@ This document describes every file and column, every code in the `notes` column,
 
 - To learn to use the data with worked examples, read [`GETTING_STARTED.md`](GETTING_STARTED.md).
 - To rebuild the data or reproduce the paper, read [`RUNNING_PIPELINE.md`](https://github.com/michaelmfoley/stablebound-india/blob/main/docs/RUNNING_PIPELINE.md) in the code
-  repository.
+  repository on Github.
 
 Contents:
 
@@ -59,7 +59,7 @@ posteriors/        the two breakpoint (BEAST) files the paper's figures read
 results/           outputs of the paper's comparison steps that need files the deposit
                    cannot ship (see RUNNING_PIPELINE.md)
 external/          README.txt only, covering where to put those files
-docs/              this file, the README, GETTING_STARTED.md, RUNNING_PIPELINE.md, the list of suspected source
+docs/              this file, the README, GETTING_STARTED.md, the list of suspected source
                    defects, and LICENSE.txt
 ```
 
@@ -74,7 +74,7 @@ docs/              this file, the README, GETTING_STARTED.md, RUNNING_PIPELINE.m
 | `name_history.csv`                               | the name of every district in every stable group in every year (10,553 rows)                                                                                                                          |
 | `snapshots.json`                                 | the district ids that exist in each year                                                                                                                                                              |
 | `completeness_report.csv`                        | for each crop measure and year, how many group values are complete                                                                                                                                    |
-| `suspected_defect_cells.csv`                     | every cell of the long file that contains a suspected source defect (1,872 rows; [Suspected defects in the source](#suspected-defects-in-the-source))                                                                     |
+| `suspected_defect_cells.csv`                     | every cell of the long file that contains a suspected source defect (1,872 rows; [Suspected defects in the source](#suspected-defects-in-the-source))                                                  |
 | `India_modern_with_ids.geojson`                  | present-day district boundaries with our district ids                                                                                                                                                 |
 | `unmatched_features.geojson`                     | the one boundary feature with no district id, named in the file "Disputed area, no statistics (Indian claim; source geoBoundaries)"                                                                   |
 | `summary.json`, `shapefile_vintage_report.txt` | counts and the boundary file's dating, for checking                                                                                                                                                   |
@@ -161,7 +161,7 @@ Empty on almost every row; otherwise one or more codes joined with `;`.
 
 | code                         | in                            | meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                  | rows                                   | listed in                                                                                     |
 | ---------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `suspected_defect:<name>`  | long, wide and district files | The value contains a source figure suspected to be wrong, but it is published as reported ([Suspected defects in the source](#suspected-defects-in-the-source))                                                                                                                                                                                                                                                                                                              | 1,872 long, 668 wide, 849 district     | `docs/suspected_defects.csv`, one row per defect with its evidence                          |
+| `suspected_defect:<name>`  | long, wide and district files | The value contains a source figure suspected to be wrong, but it is published as reported ([Suspected defects in the source](#suspected-defects-in-the-source))                                                                                                                                                                                                                                                                                           | 1,872 long, 668 wide, 849 district     | `docs/suspected_defects.csv`, one row per defect with its evidence                          |
 | `whole_year_dated_as_rabi` | long, wide and district files | A Whole Year row dated at its harvest year, because its state files the crop almost only as Rabi or Summer. The data belongs to the agricultural year before its `year`, like a Rabi row ([why](#harvest-years-and-agricultural-years))                                                                                                                                                                                                                | 7,624 long, 2,548 wide, 2,731 district | `supplementary/whole_year_rabi_dating.csv`                                                  |
 | `shared_id`                | district file                 | The row's `ADM2_ID` carries more than one source district name in that year. The source reported a new district before our list has it, so its rows are filed under the district it came from (in 2011, Raipur, Baloda Bazar and Gariaband are all filed under the old Raipur). The stabilized statistics are unaffected, because every part lies in the same stable group. Group the district file by `Admin 2`, not `ADM2_ID`, around such years | 1,327 rows in 32 district-years        | the district file itself; `intermediates/04_matching/match_log.csv` gives each name's match |
 
@@ -257,7 +257,7 @@ The present-day boundary file is dated 2024. Changes in the relationship table d
 
 ### Our validated corrections to the relationship table after data processing had begun
 
-The relationship table is our own record of district changes. The corrections we made to it, one script each in `lineage/fixes/`, with the sources in each script. All have since been incorproated and the analysis fully rerun after the incorporation.
+The relationship table is our own record of district changes that may be updated or corrected as new information is incorporated to it. The corrections we made to it during the analysis are found in `lineage/fixes/`, with the sources for the corrections in each script. Each change has been fully incorproated and the analysis fully rerun after the incorporation.
 
 | script                              | correction                                                                                                                                                                                                                                             |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

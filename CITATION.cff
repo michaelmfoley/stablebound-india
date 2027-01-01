@@ -4,14 +4,26 @@ title: "stablebound-india"
 abstract: "Reproduction pipeline for the StableBound India district crop record: the statistics, the stable boundaries, the figures and the interactive viewer."
 type: software
 version: 1.0.0
-date-released: 2026-12-18
+date-released: 2026-12-31
 license: MIT
 repository-code: "https://github.com/michaelmfoley/stablebound-india"
 authors:
   - family-names: Foley
     given-names: Michael M.
-    orcid: "https://orcid.org/0000-0002-6747-2745"   # TODO: replace with the author's ORCID
+    orcid: "https://orcid.org/0000-0002-6747-2745"   
     affiliation: "Department of Earth and Planetary Sciences, Harvard University"
+  - family-names: Eilerts
+    given-names: Gary
+    affiliation: "American Institutes for Research"
+  - family-names: Anderson
+    given-names: Weston
+    affiliation: "Department of Geographical Sciences, University of Maryland"
+  - family-names: Huybers
+    given-names: Peter
+    affiliation: "Department of Earth and Planetary Sciences, Harvard University"
+  - family-names: Proctor
+    given-names: Jonathan
+    affiliation: "Food and Resource Economics, Faculty of Land and Food Systems, University of British Columbia"
 identifiers:
   - type: doi
     value: 10.5281/zenodo.21653283
