@@ -68,28 +68,26 @@ ensure_proj()
 import geopandas as gpd  # noqa: E402
 
 VAR_RE = re.compile(r"^(?P<crop>.+)_(?P<kind>area_ha|production_mt)$")
-# --- Season overlap, recounted at base 1998 after the Whole Year rule (2026-12-23) ---
-# Why: the earlier note said seasonal and "Whole Year" rows never coexist for the same
-# (id, year). That holds for rice (0 of 12,098 (id, year) area cells) but not for every
-# crop: 453 of 244,381 (id, crop, year) area cells carry both, in 16 crops. In 441 the
+# The "All seasons" total. Season overlap at base 1998: seasonal and "Whole Year" rows
+# never coexist for the same (id, year) for rice (0 of 12,098 (id, year) area cells), but
+# 453 of 244,381 (id, crop, year) area cells carry both, in 16 crops. In 441 the
 # same district has both, because it switched between season and Whole Year reporting:
 # harvest year Y then holds Rabi or Summer of agricultural year Y-1 and Whole Year of Y
 # (Adilabad dry chillies 1999: Rabi 1998-99 700 ha + Whole Year 1999-00 8,980 ha; stage
 # 05 has 490 such district cells, none pairing Whole Year with Kharif, Autumn or Winter,
 # and none with a Whole Year row the rule dated at the second year). The other 12 are
 # different districts of one group. No source row is summed twice, but such an "All
-# seasons" total spans two agricultural years. Recorded, not changed. The Whole Year rule
-# (pipeline/_whole_year_rule.py) halved these: it dates a Rabi-only state's Whole Year rows
-# with its Rabi rows (stage 05 had 941 such district cells before it).
-TOTAL_SEASON = "Total (all seasons)"
+# seasons" total spans two agricultural years.
+TOTAL_SEASON = "Harvest Year Total (all seasons)"
 
 #: Shown under the panel when the base year on screen is not the release's. {base} is
 #: filled in the browser. Accurate because stage 06 writes the same stable_<year>.geojson
-#: whatever its base year (all 325 files of the 25 base-year runs checked byte-identical
-#: to out/06_stabilized/, 2026-12-17), and the deposit ships those in products/stable_boundaries/.
-#: Shown under the panel when the season is "Total (all seasons)".
-TOTAL_NOTE = ("All-season area, production and yield are computed here from the seasonal "
-              "values; they are not published in the dataset.")
+#: whatever its base year, and the deposit ships those in products/stable_boundaries/.
+#: Shown under the panel when the season is "Harvest Year Total (all seasons)".
+TOTAL_NOTE = ("Harvest Year Total adds all seasons with the same harvest year: for 2016, "
+              "Rabi and Summer 2015–16 plus Kharif, Autumn and Winter 2016–17, and the Whole "
+              "Year rows dated 2016. It is computed here from the seasonal values and is not "
+              "published in the dataset.")
 
 NOTE = ("The {base} boundary is in the released files "
         "(products/stable_boundaries/stable_{base}.geojson). Its "
@@ -543,9 +541,8 @@ HTML = r"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stable Boundary Crop Explorer — India</title>
 <style>
- /* --- light style, matching the lineage explorer (begin, 2026-12-24) --- why: Michael
-    wanted one look for both pages: white ground, dark ink, square edges, the same text sizes.
-    The panel and legend share the left column, clear of the map (2026-12-27). */
+ /* Light style, matching the lineage explorer: white ground, dark ink, square edges, the
+    same text sizes. The panel and legend share the left column, clear of the map. */
  :root{color-scheme:light;--bg:#fff;--panel:#fff;--line:#d9dcde;--txt:#22262a;--dim:#61686e;
        --accent:#22262a;--focus:#0b7d5d;--wash:#f4f5f5;--nodata:#e4e6e7}
  *{box-sizing:border-box}
@@ -628,7 +625,6 @@ HTML = r"""<!doctype html>
    #panel{padding:14px 16px 4px}
    #legend{padding:12px 16px 18px}
    #tip{position:fixed;z-index:2}}
- /* --- light style, matching the lineage explorer (end) --- */
 </style>
 <div id="map"><svg id="svg"><g id="g"></g></svg></div>
 <div id="panel">
@@ -712,7 +708,7 @@ async function inflate(b64){
  // Controls
  const $=id=>document.getElementById(id);
  crops.forEach((c,i)=>$("crop").add(new Option(c.replace(/_/g," "),i)));
- $("season").add(new Option("Total (all seasons)","-1"));
+ $("season").add(new Option("Harvest Year Total (all seasons)","-1"));
  seasons.forEach((s,i)=>$("season").add(new Option(s,i)));
  const rice=crops.indexOf("rice"); if(rice>=0) $("crop").value=rice;
  $("season").value="-1";
@@ -914,8 +910,8 @@ async function inflate(b64){
      stops.push(`${ramp(norm(q))} ${k*10}%`); }
    $("bar").style.background=`linear-gradient(90deg,${stops.join(",")})`;
    $("status").innerHTML=`<b>${n}</b> stable units with data / ${N} total`+
-     // 2026-12-17 (Michael): only the boundary chip stays; the season, scale and log chips
-     // repeated the controls above, and clamping already shows as the legend's <= / >= marks.
+     // Only the boundary chip is shown: the controls above show season, scale and log, and
+     // the legend's <= / >= marks show clamping.
      // The no-geometry warning stays: it appears only in an --allow-partial diagnostic build.
      `<div class="chips"><span class="chip">Boundary: ${baseYear}</span>`+
      (bases[bi].nUncovered?`<span class="chip">${bases[bi].nUncovered} ids without geometry</span>`:"")+
