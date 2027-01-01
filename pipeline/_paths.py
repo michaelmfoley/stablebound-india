@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -41,13 +42,13 @@ REFERENCE_NAMES = {
     "02": "stats_combined",    # intermediates/02_crop_stats_merged.csv (years <= RELEASE_END)
     "03": "snapshots",         # intermediates/03_admin_snapshots.csv
     "04": "stats_fnid",        # intermediates/04_crop_stats_with_ids.csv (years <= RELEASE_END)
-    "06": "stabilized_long",   # products/crop_stats_stabilized.csv (was stats_aggregated, 2026-12-16)
+    "06": "stabilized_long",   # products/crop_stats_stabilized.csv
 }
 
 #: Inputs that live in this repository, not in the data root.
 #:
-#: The modern boundary shapefile is 6.9 MB and Geolocet redistribution was
-#: granted (2026-08), so it ships here rather than in the Zenodo deposit. That is
+#: The modern boundary shapefile is 6.9 MB and Geolocet permits its
+#: redistribution, so it ships here rather than in the Zenodo deposit. That is
 #: what lets every figure that draws a map run with no configuration at all --
 #: clone, `make figures`, done. 
 
@@ -86,20 +87,26 @@ _DEPOSIT = {
     # reproduction run needs one download and no sibling checkouts.
     # (modern_shapefile is NOT here -- it ships in the repo; see _IN_REPO.)
     "crop_codes": "intermediates/cpcv2_crosswalk_IN.csv",
-    "icrisat_stats": "intermediates/icrisat_district_apportioned.csv",
-    "icrisat_shapefile": "intermediates/icrisat_boundary_match.shp",
+    # --- Outside files: these five do not ship in the deposit ---
+    # ICRISAT's statistics, GADM 4.1 and GAUL 2025 are
+    # public downloads; ICRISAT's 1966 district shapefile and its documentation PDF are not
+    # publicly distributed. A reader who has them puts them in external/ under these names;
+    # without them the steps that need them use the results shipped in results/
+    # (see OUTSIDE_FILES and use_shipped_results below).
+    "icrisat_stats": "external/ICRISAT-District Level Data_Apportioned.csv",
+    "icrisat_shapefile": "external/icrisat_boundary_match.shp",
+    "icrisat_doc": "external/DLD-Apportioned-Data-Documentation.pdf",
+    "gadm41_shapefile": "external/gadm41_IND_2.json.zip",
+    "gaul2025_shapefile": "external/GAUL_2025_L2.zip",
     # External reference statistics, for the national comparisons only.
     # Never inputs to the product.
     "icrisat_cropkey": "intermediates/harveststat_to_icrisat_cropkey.csv",
     "faostat_qcl": "intermediates/faostat_qcl_IN.csv",
     "beast_posteriors": "posteriors",
-    # "adaptive_out" removed 2026-12-17: the frozen adaptive table it named is archived and
-    # nothing reads it; the deposit's adaptive/ now comes from out/ (package_deposit.py).
 
     # The published long file, which carries stage 06's rows and its `variable`.
     # Used only as stage 06's --compare reference (see reference_for); the pipeline
-    # itself never reads it. Until 2026-12-16 the reference was the package's
-    # stats_aggregated.csv, which no longer ships (package_deposit.TREE_EXCLUDE).
+    # itself never reads it.
     "stabilized_long": "products/crop_stats_stabilized.csv",
 }
 
@@ -108,8 +115,7 @@ _CROPS = {
     "des_workbook": ("data/raw_statistics/DES-District-Data-For-2021-22-to-2023-24.xlsx"),
     "stats_combined": "data/upag_des_full/ag_stats_combined.csv",
     "stats_fnid": "data/upag_des_full/ag_stats_combined_fnid.csv",
-    # The India lineage master, tracked in this repo under lineage/ (moved from
-    # Crops/data/india, the stablebound-india-data repo, on 2026-11-05).
+    # The India lineage master, tracked in this repo under lineage/.
     "lineage_adm2": (
         "lineage/lineage_files/ADM2_LINEAGE_NEW_IDS_complete.xlsx"
     ),
@@ -131,6 +137,12 @@ _CROPS = {
     "icrisat_shapefile": (
         "data/icrisat_apportioned/icrisat_boundary_match.shp"
     ),
+    # Named here so a deposit run can find it in external/ (see _DEPOSIT). It is
+    # the file analysis/icrisat_comparison.py reads, beside the shapefile.
+    "icrisat_doc": "data/icrisat_apportioned/DLD-Apportioned-Data-Documentation.pdf",
+    # The GADM and GAUL layers tools/shapefile_vintage.py dates (paper Sect. 2.4).
+    "gadm41_shapefile": "data/shapefiles/gadm41_IND_2.json.zip",
+    "gaul2025_shapefile": "data/shapefiles/GAUL_2025_L2.zip",
     # External reference statistics, for the national comparisons only.
     # Never inputs to the data product.
     "icrisat_cropkey": "data/icrisat/harveststat_to_icrisat_cropkey.csv",
@@ -238,6 +250,136 @@ def require(name: str, root: Path, layout: str, *, what: str = "") -> Path:
     return path
 
 
+# --- Outside files and shipped results ---
+# `make paper` runs from the deposit alone. Five inputs do not ship (see _DEPOSIT):
+# ICRISAT's statistics, GADM 4.1 and GAUL 2025 are public downloads, and ICRISAT's 1966 district
+# shapefile and documentation PDF are not publicly distributed. A step that needs one of them and
+# does not find it stops computing and copies its own outputs, as shipped in the deposit's
+# results/ folder, into out/, after checking each file against the deposit's MANIFEST.json. It
+# never computes half a step. The working tree has every file, so there nothing changes.
+
+#: Each outside file: what it is, where a reader gets it, and the sha256 of the copy the
+#: published results were computed from (a different download still runs, with a warning).
+OUTSIDE_FILES = {
+    "icrisat_stats": dict(
+        what="ICRISAT District Level Database, apportioned crop statistics",
+        source="http://data.icrisat.org/dld/src/crops.html (public download)",
+        sha256="7c516cc28cc7fc91eab155826979dbc553c1740c823967b52bbf864156081747"),
+    "icrisat_shapefile": dict(
+        what="ICRISAT's 1966 district boundaries with ICRISAT district codes",
+        source="not publicly distributed; available from the authors on request",
+        sha256="2309e096b1e047e31749c8c31acb99a87952b3b41a459cf0ca324e944df73d83"),
+    "icrisat_doc": dict(
+        what="ICRISAT's documentation of the apportioned data (its Appendix 3 parent table)",
+        source="not publicly distributed; available from the authors on request",
+        sha256="d5c53bb2ca90f224e0298b88de958973a9fc7b1ca3671d3e479055c3e155061d"),
+    "gadm41_shapefile": dict(
+        what="GADM 4.1 India level 2",
+        source="https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_IND_2.json.zip (public download)",
+        sha256="4b2aa08c7adec0475282bb9ada1dfcb7c10074eff410b5f476656260d03fc5ab"),
+    "gaul2025_shapefile": dict(
+        what="FAO GAUL 2025 level 2",
+        source="https://storage.googleapis.com/fao-maps-catalog-data/boundaries/GAUL_2025_L2.zip (public download; FAO catalogue: https://data.apps.fao.org/catalog/iso/b261410b-5e03-40e8-834f-1dab67aa2f8a)",
+        sha256="b0681222885c61140ba81a20b0f9e27fc5d32c32f948f8e2321757ad92bd07fa"),
+}
+
+#: For each step that needs an outside file, the outputs it writes, as paths under out/. These
+#: ship in the deposit under results/<same path> (package_deposit.py reads this list), and
+#: use_shipped_results copies them back. Keep in step with what each step writes.
+SHIPPED_RESULTS = {
+    "icrisat_comparison": [
+        "analysis/icrisat_comparison/icrisat_ecdf.pdf",
+        "analysis/icrisat_comparison/icrisat_ecdf.png",
+        "analysis/icrisat_comparison/icrisat_table.tex",
+        "analysis/icrisat_comparison/numbers.json",
+    ],
+    "matched_event_breakpoints": [
+        "analysis/matched_event_breakpoints/numbers.json",
+    ],
+    "national_comparison": [
+        "analysis/national_comparison/faostat_table.tex",
+        "analysis/national_comparison/faostat_year_tiles.csv",
+        "analysis/national_comparison/faostat_year_tiles.pdf",
+        "analysis/national_comparison/faostat_year_tiles.png",
+        "analysis/national_comparison/national_comparison.csv",
+        "analysis/national_comparison/national_comparison.json",
+        "analysis/national_comparison/national_comparison_area.pdf",
+        "analysis/national_comparison/national_comparison_area.png",
+        "analysis/national_comparison/national_comparison_production.pdf",
+        "analysis/national_comparison/national_comparison_production.png",
+    ],
+    "adaptive_coarsening_rate": [
+        "figures/adaptive_coarsening_rate/adaptive_coarsening_rate.pdf",
+        "figures/adaptive_coarsening_rate/adaptive_coarsening_rate.png",
+        "figures/adaptive_coarsening_rate/numbers.json",
+    ],
+    "shapefile_vintage_gadm41": [
+        "tools/shapefile_vintage/gadm_4.1.json",
+        "tools/shapefile_vintage/gadm_4.1.md",
+    ],
+    "shapefile_vintage_gaul2025": [
+        "tools/shapefile_vintage/gaul_2025.json",
+        "tools/shapefile_vintage/gaul_2025.md",
+    ],
+}
+
+#: The list `make paper` prints at the end: one line per step that used shipped results.
+SHIPPED_LOG = REPO_ROOT / "out" / "used_shipped_results.txt"
+
+
+def missing_outside_files(names, root: Path, layout: str) -> list[str]:
+    """The outside files among ``names`` that are absent under this root.
+
+    A present file whose sha256 differs from the published one is reported as a warning: the
+    step runs, but its results may differ from the paper's.
+    """
+    missing = []
+    for name in names:
+        path = path_for(name, root, layout)
+        if not path.exists():
+            missing.append(name)
+        elif sha256(path) != OUTSIDE_FILES[name]["sha256"]:
+            print(f"WARNING: {path} is not the copy the published results used "
+                  f"(sha256 differs); results may differ from the paper's.")
+    return missing
+
+
+def use_shipped_results(step: str, missing: list[str], root: Path, layout: str, *,
+                        manifest: str | Path | None = None, stage: str | None = None,
+                        recorded: tuple[str, ...] = ()) -> None:
+    """Copy ``step``'s outputs from the deposit's results/ into out/, checked against its MANIFEST.
+
+    Called by a step whose outside files are ``missing``. Refuses outside the deposit layout (the
+    working tree must have every file) and stops on any file that is absent or altered, so a
+    shipped result is used exactly as published or not at all. ``manifest``, ``stage``,
+    ``recorded``: record those copied files (paths under out/) in the run manifest under the
+    step's own stage, exactly the ones the step itself records.
+    """
+    names = ", ".join(f"{n} ({OUTSIDE_FILES[n]['what']})" for n in missing)
+    if layout != "deposit":
+        raise MissingDataError(f"{step}: outside file(s) missing from the working tree: {names}")
+    manifest_files = json.loads((root / "MANIFEST.json").read_text())["files"]
+    for rel in SHIPPED_RESULTS[step]:
+        src = root / "results" / rel
+        expected = manifest_files.get(f"results/{rel}", {}).get("sha256")
+        if expected is None or not src.exists() or sha256(src) != expected:
+            raise MissingDataError(
+                f"{step}: cannot use the shipped results: results/{rel} is absent, "
+                f"not in MANIFEST.json, or altered (needed because missing: {names})")
+    for rel in SHIPPED_RESULTS[step]:
+        dst = REPO_ROOT / "out" / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / "results" / rel, dst)
+        if manifest is not None and rel in recorded:
+            record(dst, manifest, stage=stage or step)
+    SHIPPED_LOG.parent.mkdir(parents=True, exist_ok=True)
+    with SHIPPED_LOG.open("a") as log:
+        log.write(f"{step}: {len(SHIPPED_RESULTS[step])} files from results/ (missing: {', '.join(missing)})\n")
+    print(f"{step}: skipped, because these files are absent: {names}.\n"
+          f"  Used its results as shipped in the deposit ({len(SHIPPED_RESULTS[step])} files, "
+          f"checked against MANIFEST.json). See docs/RUNNING_PIPELINE.md, section 2, for where to get them.")
+
+
 def reference_for(stage: str, root: Path, layout: str) -> Path:
     """The published copy of a stage's output, for that stage's --compare.
 
@@ -267,7 +409,6 @@ def ensure_proj() -> None:
         os.environ["PROJ_LIB"] = str(interpreter_proj_dir)
     # If the interpreter has no proj.db there is nothing better to offer, so any
     # inherited PROJ_DATA is left alone and PROJ falls back to its own default.
-    # (An explicit no-op branch used to sit here; it did nothing and is removed.)
 
 
 def sha256(path: str | Path, *, chunk: int = 1 << 20) -> str:
@@ -353,7 +494,22 @@ def _main(argv: list[str] | None = None) -> int:
     group.add_argument("--set", metavar="PATH",
                        help="record PATH in .data_root (used when no env var is set)")
     group.add_argument("--clear", action="store_true", help="delete .data_root")
+    # `make paper` resets the list of steps that used shipped results at its start
+    # and prints it at its end (see use_shipped_results).
+    group.add_argument("--shipped-log", choices=("reset", "print"),
+                       help="reset or print out/used_shipped_results.txt")
     args = parser.parse_args(argv)
+
+    if args.shipped_log == "reset":
+        SHIPPED_LOG.unlink(missing_ok=True)
+        return 0
+    if args.shipped_log == "print":
+        if SHIPPED_LOG.exists():
+            print("make paper: these steps used the results shipped in the deposit, not recomputed:")
+            print("".join(f"  {line}" for line in SHIPPED_LOG.read_text().splitlines(True)), end="")
+        else:
+            print("make paper: every step was recomputed (no shipped results used)")
+        return 0
 
     if args.set:
         root = write_data_root_file(args.set)

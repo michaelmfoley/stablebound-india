@@ -41,9 +41,6 @@
 # output is `out/analysis/adaptive_coarsening/breakpoint_counts.csv`, with the seed,
 # settings and input hashes in `provenance.json` beside it. The dashed line also reads
 # the base-year stable boundary and ICRISAT's 1966 districts (section 3).
-#
-# Until 2026-12-17 this figure read a frozen, unseeded 1997–2022 table instead; it is
-# kept, with the notebook generator that wrote it, in `archive/analysis/adaptive/`.
 
 # %% [markdown]
 # ## 1. Setup & constants
@@ -72,20 +69,27 @@ REPO = next(p for p in (_START, *_START.parents)
 sys.path.insert(0, str(REPO / 'pipeline'))
 sys.path.insert(0, str(REPO / 'figures'))
 from _paths import resolve_root   # noqa: E402
-# --- ICRISAT size marker imports (begin, 2026-12-17) --- why: the marker reads the stable
-# boundary and ICRISAT's 1966 districts, to place ICRISAT's mean district size on the q axis.
+# ICRISAT size marker imports: the marker reads the stable boundary and ICRISAT's 1966
+# districts, to place ICRISAT's mean district size on the q axis.
 import geopandas as gpd   # noqa: E402
 from _paths import ensure_proj, require   # noqa: E402
 from _window import BASE_YEAR   # noqa: E402
 ensure_proj()
-# --- ICRISAT size marker imports (end) ---
 import _plot_config as pc   # noqa: E402  (applies the shared figure style on import)
 from _crops import display as crop_label  # noqa: E402
 
 # The data root, for ICRISAT's district file (section 3).
 _ROOT, _LAYOUT = resolve_root(os.environ.get('SBI_DATA_ROOT'))
-# --- the counts analysis/adaptive_coarsening.py rebuilds (2026-12-17, base-1998 branch) --- why: the
-# stored 1997-2022 table was a frozen input; on the 1998 window and base it is rebuilt, seeded.
+# Outside files: ICRISAT's 1966 shapefile does not ship in the deposit. The figure needs it
+# for one marker, ICRISAT's mean district size; without it the figure and its numbers are
+# used as shipped in the deposit
+# (pipeline/_paths.py, use_shipped_results), so they stay identical to the paper's.
+from _paths import missing_outside_files, use_shipped_results   # noqa: E402
+_MISSING = missing_outside_files(['icrisat_shapefile'], _ROOT, _LAYOUT)
+if _MISSING:
+    use_shipped_results('adaptive_coarsening_rate', _MISSING, _ROOT, _LAYOUT)
+    sys.exit(0)
+# The breakpoint counts, rebuilt seeded by analysis/adaptive_coarsening.py on the release window.
 COUNTS_CSV = REPO / 'out' / 'analysis' / 'adaptive_coarsening' / 'breakpoint_counts.csv'
 
 OUT_DIR = REPO / 'out' / 'figures' / 'adaptive_coarsening_rate'   # this script's own folder
@@ -113,11 +117,8 @@ LEGEND_LOC = 'lower left'                                        # EDIT
 #     this decides HOW. Later, in any cell:  LINES['crop'].lw = 2
 LINES = {
     'crop': pc.Line(None, marker='o', ms=pc.MARKER_REF + 0.5, lw=pc.LINE_OURS),   # one per crop in CROPS; colour from CROP_COLOR
-    'icrisat_size': pc.Line(None, color=pc.C_SEAM, ls='--', lw=1, zorder=0),   # 2026-12-17: ICRISAT's mean district size on the q axis
+    'icrisat_size': pc.Line(None, color=pc.C_SEAM, ls='--', lw=1, zorder=0),   # ICRISAT's mean district size on the q axis
 }
-# 2026-12-16: removed the ICRISAT reference lines (their three LINES entries and the read of
-# out/09_breakpoint_comparisons/numbers.json, now out/analysis/matched_event_breakpoints/). They were archived with the ICRISAT extension;
-# see archive/README.md. The adaptive curves are unchanged.
 pc.lines_table(LINES)
 
 # %% [markdown]
@@ -169,7 +170,7 @@ print('National breakpoint rate (sum n_breakpoints / sum n_years):')
 print(rate_by_q[CROPS].round(4).to_string())
 
 # %% [markdown]
-# ### ICRISAT's district size on the $q$ axis (added 2026-12-17)
+# ### ICRISAT's district size on the $q$ axis
 #
 # An order-of-magnitude marker, not a measurement of ICRISAT's breakpoints: where on
 # the $q$ axis do the merged polygons reach the size of ICRISAT's 1966 districts? Size
@@ -180,8 +181,7 @@ print(rate_by_q[CROPS].round(4).to_string())
 # (adaptive merging makes a few very large polygons; ICRISAT's districts are more even).
 
 # %%
-# --- ICRISAT size marker (begin, 2026-12-17) --- why: Michael asked to show where ICRISAT
-# falls on this figure without a new ICRISAT breakpoint test (essd TODO at the adaptive section).
+# ICRISAT size marker: shows where ICRISAT falls on this figure without an ICRISAT breakpoint test.
 AREA_CRS = 'ESRI:102028'        # India Lambert azimuthal equal-area, as in matched_event_breakpoints
 _stable = gpd.read_file(REPO / 'out' / '06_stabilized' / f'stable_{BASE_YEAR}.geojson').to_crs(AREA_CRS)
 _stable_km2 = dict(zip(_stable.stable_id, _stable.area / 1e6))
@@ -212,7 +212,6 @@ icrisat_q_by_crop = {c: q_at_size(mean_km2_by_crop_q[c], icrisat_mean_km2) for c
 print(f'ICRISAT: {len(_icrisat)} districts, mean {icrisat_mean_km2:,.0f} km2 -> q = {icrisat_q:.2f} '
       f'(per crop: {", ".join(f"{c} {v:.2f}" for c, v in icrisat_q_by_crop.items())})')
 print('mean polygon km2 by q, pooled:', mean_km2_by_q.round(0).to_dict())
-# --- ICRISAT size marker (end) ---
 
 # %% [markdown]
 # ### Sanity check, and a cache quirk it exposes
@@ -266,8 +265,6 @@ print(f"\n{n_zero_year_rows} zero-year rows in the cache; "
 
 # %% [markdown]
 # ## 4. The figure
-#
-# Labels are the shipped figure's, per the provenance note above.
 
 # %%
 # Reads: rate_by_q and the knobs in the parameters cell. No in-figure title.
@@ -277,15 +274,11 @@ for crop in CROPS:
     LINES['crop'].plot(ax, rate_series.index, rate_series.values,
                        color=CROP_COLOR[crop], label=crop_label(crop))
 
-# 2026-12-16: removed the ICRISAT reference lines drawn here (per crop: ICRISAT's rate, dotted;
-# StableBound-India area-weighted onto ICRISAT's 1966 districts, dashed; a diamond at q = 0) and
-# their second legend at lower right. Archived with the ICRISAT extension; see archive/README.md.
-
-# --- ICRISAT size marker, drawn (2026-12-17) ---
+# ICRISAT size marker: a dashed vertical line at ICRISAT's mean district size.
 LINES['icrisat_size'].vline(ax, icrisat_q)
 ax.text(icrisat_q + 0.008, 0.02, 'ICRISAT district size', transform=ax.get_xaxis_transform(),
         rotation=90, ha='left', va='bottom', color='0.35', fontsize='small')
-ax.set_xlabel('Adaptive coarsening percentile threshold ($q$)')   # 2026-12-23, Michael: name first, symbol after
+ax.set_xlabel('Adaptive coarsening percentile threshold ($q$)')   # name first, symbol after
 ax.set_ylabel(f'Breakpoints per polygon-year\n(posterior > {BP_THRESHOLD})')
 ax.legend(loc=LEGEND_LOC)
 ax.set_ylim(bottom=0)
@@ -302,7 +295,7 @@ plt.show()
 # %%
 smallest_q, largest_q = float(rate_by_q.index.min()), float(rate_by_q.index.max())
 numbers = {
-    'source': str(COUNTS_CSV),
+    'source': str(COUNTS_CSV.relative_to(REPO)),   # relative to the repo, so the shipped file holds no machine path
     'crops': CROPS,
     'bp_threshold': BP_THRESHOLD,
     'q_values': [float(q) for q in rate_by_q.index],
@@ -316,7 +309,7 @@ numbers = {
     # Recorded rather than dropped silently: the cache emits zero-year rows only
     # at q>0. Inert for the rate (verified, delta 0.0) but a real inconsistency.
     'n_inert_zero_year_rows': n_zero_year_rows,
-    # ICRISAT size marker (2026-12-17): no breakpoints, only areas; see section 3.
+    # ICRISAT size marker: no breakpoints, only areas; see section 3.
     'icrisat_size_marker': {
         'icrisat_n_districts': int(len(_icrisat)),
         'icrisat_mean_km2': round(icrisat_mean_km2, 1),
@@ -376,12 +369,10 @@ for crop in CROPS:
 PAIRED_Q = [0.3, 0.7]                                            # EDIT: thresholds to report
 _base = counts[counts.q == 0].set_index(['crop', 'adaptive_id'])[['n_breakpoints', 'n_years']]
 _rate = lambda g: float(g.n_breakpoints.sum() / g.n_years.sum())
-# --- group size in present-day districts (begin, 2026-12-22, Michael) --- why: the paper
-# sets these sizes against the stable product's, which counts districts per stable group;
-# a merged polygon's members are base-year stable groups, each of which can hold several
-# districts. Counting members gave 2 and 2.9 at q = 0.3 where the polygons hold 4 and 5.7
-# districts. Before this change the mean also counted only members with data while the
-# median counted all of them; both now count every member's districts.
+# Group size in present-day districts: the paper sets these sizes against the stable
+# product's, which counts districts per stable group. A merged polygon's members are
+# base-year stable groups, each of which can hold several districts, so the size sums the
+# districts of every member. Mean and median both count every member's districts.
 _districts = dict(zip(_stable.stable_id, _stable.n_modern.astype(int)))
 paired, identical_pct, group_size, group_median = {}, {}, {}, {}
 print(f"{'crop':10s} {'q':>4s} {'singletons identical':>21s} {'merged groups':>14s} {'constituents@q0':>16s} {'change':>8s}")
@@ -406,7 +397,6 @@ for q in PAIRED_Q:
     # The median is the one to set against the stable product's median (group sizes
     # run from two to over a dozen, so the mean sits above most groups).
     group_median[str(q)] = float(pd.Series(sizes_all).median()) if sizes_all else None
-# --- group size in present-day districts (end) ---
 numbers['paired_same_territory'] = paired
 numbers['singleton_identical_pct'] = identical_pct
 numbers['merged_group_mean_constituents'] = group_size
@@ -414,8 +404,6 @@ numbers['merged_group_median_constituents'] = group_median
 print('mean constituents per merged group, all crops:', group_size)
 print('median constituents per merged group, all crops:', group_median)
 
-# 2026-12-16: removed the `icrisat_reference` key (the ICRISAT rates drawn on the figure), with
-# the lines themselves. Archived with the ICRISAT extension; see archive/README.md.
 numbers_path = OUT_DIR / 'numbers.json'
 numbers_path.write_text(json.dumps(numbers, indent=2) + '\n')
 

@@ -13,9 +13,8 @@
 # Record it once per clone with `make data-root DATA=/path/to/deposit`; that is
 # what lets a notebook opened in Jupyter find the data without any export.
 #
-# One environment runs everything -- see environment.yml. PY_RAW is retained
-# only so a caller can still point stage 01 at a different interpreter; it
-# defaults to the same one.
+# One environment runs everything -- see environment.yml. PY_RAW lets a caller
+# point stage 01 at a different interpreter; it defaults to the same one.
 #
 #   conda env create -f environment.yml && conda activate stablebound-india
 #   make verify
@@ -46,7 +45,7 @@ all: figures ## default: reproduce from archived intermediates
 ## --- setup -------------------------------------------------------------------
 
 # Writes .data_root (gitignored). Every stage, every make target and every
-# notebook kernel reads it when neither environment variable is set, so this is
+# notebook kernel reads it when the environment variable is not set, so this is
 # the one-time step after cloning and downloading the deposit.
 data-root: ## record the data root for this clone: make data-root DATA=/path/to/deposit
 	@test -n "$(DATA)" || { echo "usage: make data-root DATA=/path/to/deposit"; exit 2; }
@@ -83,7 +82,7 @@ $(AGG)/crop_stats_stabilized.csv: pipeline/06b_release_format.py pipeline/_whole
 
 $(PREP)/crop_lookup.csv: $(PREP)/crop_stats_long.csv
 # Stage 05's list of the Whole Year rows dated at the second year, read by the ICRISAT and
-# matched-event analyses (pipeline/_whole_year_rule.py, 2026-12-23).
+# matched-event analyses (pipeline/_whole_year_rule.py).
 $(PREP)/whole_year_rabi_dated.csv: $(PREP)/crop_stats_long.csv
 
 ## --- full path: from the raw Ministry downloads ------------------------------
@@ -95,10 +94,8 @@ $(OUT)/01_crop_stats_parsed.csv: pipeline/01_parse_raw_tables.py pipeline/_stand
 	$(PY_RAW) pipeline/01_parse_raw_tables.py --out $@
 
 # _des_workbook.py, _combine.py, _standardize.py and _whole_year_rule.py are listed because
-# stage 02 imports them (the last two added 2026-12-23), and
-# an undeclared dependency is worse than a slow rebuild: editing the workbook's
-# DISTRICT_MAPPING and re-running `make all-from-raw` silently produced the OLD
-# output, because make saw nothing newer than the target.
+# stage 02 imports them, so editing any of them (e.g. the workbook's DISTRICT_MAPPING)
+# makes `make all-from-raw` rerun stage 02.
 $(OUT)/02_crop_stats_merged.csv: pipeline/02_merge_des_update.py pipeline/_des_workbook.py pipeline/_combine.py pipeline/_standardize.py pipeline/_whole_year_rule.py $(OUT)/01_crop_stats_parsed.csv
 	$(PY) pipeline/02_merge_des_update.py --stats $(OUT)/01_crop_stats_parsed.csv --out-dir $(OUT)
 
@@ -106,8 +103,7 @@ $(OUT)/02_crop_stats_merged.csv: pipeline/02_merge_des_update.py pipeline/_des_w
 
 # Deliberately NOT part of `make all`: it answers a motivating question about
 # the data rather than producing part of the product. It runs without
-# --allow-duplicate-ids (stablebound issues #4/#5 are fixed) and its number is
-# not provisional.
+# --allow-duplicate-ids.
 misattribution: ## naive-name-match misattribution (share of land area at the base year)
 	$(PY) pipeline/08_misattribution.py
 
@@ -126,12 +122,11 @@ misattribution: ## naive-name-match misattribution (share of land area at the ba
 # script makes which paper figure.
 #
 # adaptive_coarsening rebuilds the adaptive-coarsening counts, seeded, on the 1998 window and
-# base (2026-12-17, base-1998 branch; until then the figure read a frozen 1997-2022 table,
-# now archive/analysis/adaptive/breakpoint_counts_1997_2022.csv). The Rajasthan figure is a Keynote composite of
+# base. The Rajasthan figure is a Keynote composite of
 # stable_boundary_map and rajasthan_merge_schematic, and the viewer figure a screenshot;
 # both are assembled by hand.
 #
-# About 50 minutes from an empty out/ (measured 2026-12-16; most of it BEAST in breakpoint_sensitivity and the
+# About 50 minutes from an empty out/ (most of it BEAST in breakpoint_sensitivity and the
 # 26 stage-06 runs of base_year_tradeoff).
 #: Each generated table, as its path under out/ (the paper keeps them in section_tex/ by file name).
 PAPER_TABLES := analysis/paper_macros/stats.tex analysis/paper_macros/crop_table.tex \
@@ -140,6 +135,9 @@ PAPER_TABLES := analysis/paper_macros/stats.tex analysis/paper_macros/crop_table
 paper: export MPLBACKEND = Agg
 paper: ## rebuild every paper number, table and figure from the raw downloads (about 50 min)
 	@$(PY) -c "import stablebound" 2>/dev/null || { echo "make paper: '$(PY)' cannot import stablebound; activate the stablebound-india environment or pass PY=..."; exit 2; }
+	@# The list of steps that used the deposit's shipped results (outside files absent;
+	@# pipeline/_paths.py, use_shipped_results) starts empty and is printed at the end.
+	@$(PY) pipeline/_paths.py --shipped-log reset
 	@# --- the product (stages 01-06b) and the checks and analyses that read it ---
 	$(PY_RAW) pipeline/01_parse_raw_tables.py --out $(OUT)/01_crop_stats_parsed.csv
 	$(PY)     pipeline/02_merge_des_update.py --stats $(OUT)/01_crop_stats_parsed.csv --out-dir $(OUT)
@@ -175,6 +173,7 @@ paper: ## rebuild every paper number, table and figure from the raw downloads (a
 	$(PY) figures/rajasthan_merge_schematic.py
 	@# --- the macros and the crop table, then what differs from the paper checkout ---
 	$(PY) analysis/paper_macros.py --strict
+	@$(PY) pipeline/_paths.py --shipped-log print
 	@if [ -d "$(PAPER)/section_tex" ]; then \
 	  for f in $(PAPER_TABLES); do \
 	    name=$$(basename $$f); \
@@ -196,9 +195,7 @@ notebooks: ## regenerate the .ipynb twins one-way and execute them headless
 #
 # `jupytext --sync` is bidirectional: it takes whichever twin has the newer
 # mtime as the source. An .ipynb left open in Jupyter is almost always newer
-# than the .py, so `--sync` silently overwrites the source with the notebook --
-# which once reintroduced a hard-coded, wrong start year that _window.py exists
-# to make impossible.
+# than the .py, so `--sync` silently overwrites the source with the notebook.
 #
 # The .ipynb are gitignored, so regenerating them loses nothing.
 

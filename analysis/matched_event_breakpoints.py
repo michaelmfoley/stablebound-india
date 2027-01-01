@@ -19,16 +19,8 @@
 # This notebook computes one measurement for the paper, for planted area and for production:
 # breakpoint_enrichment's event-to-background ratio for three records scored on one matched sample of events,
 # crops and agricultural years (1998-2017). The records are name-matched series,
-# StableBound-India's base-year stable groups (1998 since 2026-12-17), and ICRISAT's 1966 districts. Only the handling of
+# StableBound-India's base-year stable groups (1998), and ICRISAT's 1966 districts. Only the handling of
 # boundary change differs between them. The method is described in section 2b below.
-#
-# 2026-12-16: sections 1 (breakpoint rate against ICRISAT), "Can the ICRISAT reference lines sit
-# on adaptive_coarsening_rate?", 2 (ICRISAT's event-to-background ratio), 3 and 3b (the extension seam) and 4
-# (production for adaptive_coarsening_rate's adaptive polygons) were removed, with everything only they used: the
-# reads of fig06's outputs, StableBound-India area-weighted onto ICRISAT's districts, the
-# extension, the adaptive cache, and the BEAST runs behind those sections. They were archived with
-# the ICRISAT extension; see archive/README.md. Section 2b is unchanged. The last version with
-# every section is in the git history, at commit 7d8fc61 and earlier.
 #
 # **Inputs.**
 # - `out/06_stabilized/`: the stable product (`stats_aggregated.csv`), `remap.json` and the base-year
@@ -73,6 +65,7 @@ REPO = next(p for p in (_START, *_START.parents) if (p / "pipeline" / "_paths.py
 sys.path.insert(0, str(REPO / "pipeline"))
 sys.path.insert(0, str(REPO / "analysis"))
 from _paths import ensure_proj, require, resolve_root   # noqa: E402
+from _paths import missing_outside_files, use_shipped_results   # noqa: E402
 
 # PROJ must point at this environment's database before geopandas loads (see pipeline/_paths.py).
 ensure_proj()
@@ -81,11 +74,17 @@ import geopandas as gpd   # noqa: E402
 import stablebound   # noqa: E402
 from stablebound import analyze_breakpoints   # noqa: E402
 from stablebound.breakpoint import DEFAULT_MCMC_SEED   # noqa: E402
-# 2026-12-16: the crop key comes from _icrisat_rule instead of fig06's long files (archived with
-# the ICRISAT extension; see archive/README.md). It is the same 19-crop map.
+# The crop key: ICRISAT column prefix -> our crop name, for the 19 crops both records carry.
 from _icrisat_rule import PREFIX_TO_CROP   # noqa: E402
 
 ROOT, LAYOUT = resolve_root(os.environ.get("SBI_DATA_ROOT"))
+# Outside files: ICRISAT's statistics and 1966 shapefile do not ship in the deposit. Without them
+# this step uses its results as shipped in the deposit (pipeline/_paths.py, use_shipped_results)
+# and stops here; with them it runs in full.
+_MISSING = missing_outside_files(["icrisat_stats", "icrisat_shapefile"], ROOT, LAYOUT)
+if _MISSING:
+    use_shipped_results("matched_event_breakpoints", _MISSING, ROOT, LAYOUT)
+    sys.exit(0)
 
 # %% [markdown]
 # ## Parameters
@@ -116,11 +115,11 @@ OUT_DIR = REPO / "out" / "analysis" / "matched_event_breakpoints"   # this scrip
 # The stable product, one row per (stable group, year, season, variable).
 stable_stats = pd.read_csv(STABLE_DIR / "stats_aggregated.csv",
                            usecols=["year", "season", "variable", "stable_id", "value", "late_reporting",
-                                    "constituent_ids"],   # constituent_ids: 2026-12-23, for stable_dated_as_rabi
+                                    "constituent_ids"],   # constituent_ids: for stable_dated_as_rabi
                            low_memory=False)
 remap = json.loads((STABLE_DIR / "remap.json").read_text())          # district id -> stable group id
-from _window import BASE_YEAR   # noqa: E402  2026-12-17, base-1998 branch
-stable_geometry = gpd.read_file(STABLE_DIR / f"stable_{BASE_YEAR}.geojson")[["stable_id", "geometry"]]   # was stable_1997
+from _window import BASE_YEAR   # noqa: E402
+stable_geometry = gpd.read_file(STABLE_DIR / f"stable_{BASE_YEAR}.geojson")[["stable_id", "geometry"]]
 stable_ids_with_geometry = set(stable_geometry["stable_id"])
 
 # ICRISAT's table (one wide row per district and year) and its 1966 districts. The shapefile
@@ -145,7 +144,7 @@ print(f"{len(SHARED_CROPS)} crops carried by both StableBound-India and ICRISAT"
 #
 # ICRISAT labels years by agricultural year (July to June, named by its first calendar year).
 # StableBound-India's Rabi and Summer harvests therefore move back one year before any comparison
-# with ICRISAT, and so do the Whole Year rows dated at their second year (2026-12-23; see
+# with ICRISAT, and so do the Whole Year rows dated at their second year (see
 # pipeline/_whole_year_rule.py).
 #
 # ICRISAT codes missing values as -1, and crops not grown in a particular district receive zeros
@@ -163,7 +162,7 @@ _MOVED_KEYS = None
 
 def moved_keys():
     """(unit_id, year, variable) of every Whole Year row stage 02 dated at the second year of its
-    agricultural year (pipeline/_whole_year_rule.py, 2026-12-23), from stage 05's list; read once,
+    agricultural year (pipeline/_whole_year_rule.py), from stage 05's list; read once,
     on first use, so the harvest-year runs of this script do not need the file."""
     global _MOVED_KEYS
     if _MOVED_KEYS is None:
@@ -175,7 +174,7 @@ def moved_keys():
 
 def stable_dated_as_rabi(df):
     """True for a Whole Year stable cell any of whose constituent districts holds a row stage 02
-    dated at the second year (2026-12-23). Prints how many cells mix moved and unmoved districts:
+    dated at the second year. Prints how many cells mix moved and unmoved districts:
     such a cell would move back as a whole, so the count should be 0."""
     keys = moved_keys()
     wy = df["season"].eq("Whole Year")
@@ -383,9 +382,6 @@ def ratio_summary(variable, record, pairs, event_years):
             "n_event_points": int(counts["n_event"].sum()), "n_units": len(counts)}
 
 # %% [markdown]
-# --- matched event ratio (begin) --- why: the paper's sentence setting name matching beside
-# StableBound-India and ICRISAT needs the three records scored on one sample (2026-11-22).
-#
 # ## 2b. Name matching, StableBound-India and ICRISAT on the same events
 #
 # breakpoint_enrichment compares name-matched series with StableBound-India's stable groups over harvest years
@@ -424,7 +420,7 @@ def district_series(variable):
     year and every season is summed.
     """
     df = district_stats[district_stats["variable"].str.endswith(VARIABLE_SUFFIX[variable])].copy()
-    keys = moved_keys()   # the Whole Year rows dated at their second year go back a year too (2026-12-23)
+    keys = moved_keys()   # the Whole Year rows dated at their second year go back a year too
     _m = pd.Series([k in keys for k in zip(df["unit_id"], df["year"], df["variable"])], index=df.index)
     df["year"] -= (df["season"].isin(["Rabi", "Summer"]) | (df["season"].eq("Whole Year") & _m)).astype(int)
     df["crop"] = df["variable"].str.removesuffix(VARIABLE_SUFFIX[variable])
@@ -499,10 +495,6 @@ for variable in VARIABLES:
                    "stable": group_years, "icrisat": district_years}
 
     # BEAST on the matched pairs of each record.
-    # 2026-12-16: the check that the stable and ICRISAT posteriors here equal section 2's for the
-    # same series was removed with section 2 (archived with the ICRISAT extension; see
-    # archive/README.md). BEAST seeds each series on its own, so those posteriors never depended
-    # on section 2's runs.
     for record, source in (("name_matched", "name_matched"), ("stable", "stable"), ("icrisat", "icrisat")):
         POSTERIORS[variable][f"matched_{record}"] = run_beast(variable, source, pairs[record])
 
@@ -526,15 +518,11 @@ for variable in VARIABLES:
     result["n_event_crop_pairs"] = len(sample)
     EVENT_RATIO_MATCHED[variable] = result
     print(variable, {k: (v["ratio"], v["ci"], v.get("n_units")) if isinstance(v, dict) else v for k, v in result.items()})
-# --- matched event ratio (end) ---
 
 # %% [markdown]
 # ## Write the numbers
 #
-# 2026-12-16: only section 2b's numbers and the settings and overlay counts behind them are
-# written. The keys of the removed sections (rates, event_ratio, seam, seam_by_*, overlay_check,
-# adaptive, district_types, overlay n_nested and the extension's settings) were archived with the
-# ICRISAT extension; see archive/README.md.
+# Section 2b's numbers, with the settings and overlay counts behind them.
 
 # %%
 numbers = {
@@ -548,7 +536,7 @@ numbers = {
     "overlay": {"n_stable_groups": len(stable_geometry),
                 "n_inside_coverage": len(INSIDE_COVERAGE), "n_event_groups": len(EVENT_YEARS_STABLE),
                 "n_crossing_groups": len(CROSSING_GROUPS)},
-    **{variable: {"event_ratio_matched": EVENT_RATIO_MATCHED[variable]}   # section 2b, 2026-11-22
+    **{variable: {"event_ratio_matched": EVENT_RATIO_MATCHED[variable]}   # section 2b
        for variable in VARIABLES},
 }
 OUT_DIR.mkdir(parents=True, exist_ok=True)

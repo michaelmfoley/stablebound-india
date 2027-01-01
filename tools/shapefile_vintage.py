@@ -11,9 +11,8 @@ exist, or one the lineage says existed that the map lacks, is either a lag in
 the map, a gap in the table, or a naming problem.
 
 The manuscript reports this for three layers. The Geolocet product the
-pipeline uses (2024 vintage) is checked on every run by stage 09; the GADM 4.1
-and GAUL comparisons were originally done by hand. This script makes all three
-a command.
+pipeline uses (2024 vintage) is also checked on every run by stage 09. This
+script runs all three as one command.
 
     python tools/shapefile_vintage.py --preset geolocet
     python tools/shapefile_vintage.py --preset gadm41
@@ -25,9 +24,12 @@ WHERE THE INPUTS COME FROM
 The Geolocet layer ships in this repository. GADM 4.1 (2022) is a public
 download (https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_IND_2.json.zip)
 and GAUL 2025 level 2 is FAO's global layer; neither is a pipeline input, so
-neither ships in the deposit. The presets look for them under the data root at
-the paths below and say so if they are absent. These are demonstrations of the
-capability, not inputs to the product.
+neither ships in the deposit. The presets name them by logical name
+(gadm41_shapefile, gaul2025_shapefile), resolved by pipeline/_paths.py: under the
+working tree in data/shapefiles/, under the deposit in external/. Absent from a
+deposit, the preset uses its results as shipped in the deposit's results/ folder;
+absent from the working tree, it stops. These are demonstrations of
+the capability, not inputs to the product.
 
 OUTPUTS  out/tools/shapefile_vintage/<label>.json and <label>.md
 """
@@ -44,6 +46,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 from _paths import ensure_proj, record, repo_path, resolve_root  # noqa: E402
+from _paths import missing_outside_files, path_for, use_shipped_results  # noqa: E402
 
 ensure_proj()
 
@@ -60,7 +63,7 @@ PRESETS = {
         label="geolocet_2024",
         description="Geolocet India districts (OpenStreetMap-derived), the pipeline's reference map",
         shapefile=None,               # repo_path("modern_shapefile")
-        # The shipped file already carries the matched ids (tools/india/
+        # The shipped file already carries the matched ids (tools/
         # prepare_shapefile.py attached them at the 2024 vintage), so the
         # matching step is skipped and the ids are dated directly.
         name_column="name", state_column=None, where=None, id_column="unit_id",
@@ -68,14 +71,14 @@ PRESETS = {
     "gadm41": dict(
         label="gadm_4.1",
         description="GADM 4.1 level 2 (released July 2022)",
-        shapefile="data/shapefiles/gadm41_IND_2.json.zip",
+        shapefile="gadm41_shapefile",   # a logical name (pipeline/_paths.py)
         layer="gadm41_IND_2.json",
         name_column="NAME_2", state_column="NAME_1", where=None,
     ),
     "gaul2025": dict(
         label="gaul_2025",
         description="FAO GAUL 2025 level 2, India subset",
-        shapefile="data/shapefiles/GAUL_2025_L2.zip",
+        shapefile="gaul2025_shapefile",   # a logical name (pipeline/_paths.py)
         layer="gaul_2025_l2.shp",
         name_column="GAUL2_NAME", state_column="GAUL1_NAME",
         where="ISO3_CODE = 'IND'",
@@ -224,7 +227,17 @@ def main() -> int:
             path = repo_path("modern_shapefile")
         else:
             root, _layout = resolve_root(args.data_root)
-            path = root / preset["shapefile"]
+            path = path_for(preset["shapefile"], root, _layout)
+            # Outside files: GADM and GAUL do not ship in the deposit. Without the layer, a
+            # deposit run uses this preset's results as shipped (pipeline/_paths.py,
+            # use_shipped_results).
+            missing = missing_outside_files([preset["shapefile"]], root, _layout)
+            if missing and _layout == "deposit":
+                outputs = [f"tools/shapefile_vintage/{preset['label']}.{ext}" for ext in ("json", "md")]
+                use_shipped_results(f"shapefile_vintage_{args.preset}", missing, root, _layout,
+                                    manifest=args.manifest, stage="shapefile_vintage",
+                                    recorded=tuple(outputs))
+                return 0
         layer, name_column = preset.get("layer"), preset["name_column"]
         state_column, where = preset["state_column"], preset["where"]
         label, description = preset["label"], preset["description"]

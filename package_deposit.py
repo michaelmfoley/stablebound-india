@@ -1,15 +1,14 @@
 """Assemble the Zenodo deposit: everything a reproduction run needs, and nothing else.
 
 The repository holds code; the deposit holds data. A researcher clones the repo,
-downloads the deposit, points ``STABLEBOUND_INDIA_DATA`` at it, and runs ``make``.
-That path has to work with no sibling checkouts, no Drive mount, and no credentials.
+downloads the deposit, records it with ``make data-root DATA=<deposit>``, and runs ``make``.
 
-In the authors' working tree those inputs are scattered across several
+In the authors' working tree those inputs are distributed across several
 directories (the hand-authored lineage, the raw statistics downloads, the prepared
 shapefile, the cached posteriors). This script copies them into the flat layout that
 ``pipeline/_paths.py`` calls ``deposit`` and writes a checksum manifest.
 
-**It copies; it never moves or deletes.** The working tree is untouched.
+**This script only copies and never moves or deletes.** The working tree is untouched.
 
     python package_deposit.py --out ~/zenodo_stablebound_india
     python package_deposit.py --out /tmp/dep --skip-raw     # intermediates only
@@ -30,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "pipeline"))
 from _paths import path_for, resolve_root, sha256  # noqa: E402
+from _paths import OUTSIDE_FILES, SHIPPED_RESULTS  # noqa: E402
 
 #: (logical name, destination, required). Destination mirrors _DEPOSIT in _paths.py.
 ITEMS = [
@@ -47,8 +47,6 @@ ITEMS = [
     # one canonical file and cannot drift from a second. The deposit copy is for
     # a reader who wants the data without running anything.
     ("modern_shapefile",  "products/India_modern_with_ids.geojson",         True),
-    ("icrisat_stats",    "intermediates/icrisat_district_apportioned.csv",  False),
-    ("icrisat_shapefile","intermediates/icrisat_boundary_match.shp",        False),
     # The two external reference tables the cross-validation analyses read. They
     # are NOT inputs to the product -- nothing in pipeline/ touches them -- but
     # analysis/national_comparison.py require()s them, and without them it cannot
@@ -59,24 +57,18 @@ ITEMS = [
 #: Intermediates produced by THIS pipeline, copied from out/ rather than resolved
 #: through _paths.
 #:
-#: This distinction is load-bearing and was got wrong once. The logical
-#: names `stats_combined` and `stats_fnid` resolve, under the working-tree layout, to
-#: the LEGACY files in data/india/statistics/ -- which predate the Source Year work and
-#: do not carry that column. Shipping those under our filenames gave deposit users a
-#: stale file masquerading as stage 02's output, and `make all` (the DEFAULT target)
-#: died at stage 05 with "Usecols do not match columns ... ['Source Year']".
+#: The logical names `stats_combined` and `stats_fnid` resolve, under the working-tree
+#: layout, to the LEGACY files in data/india/statistics/, which do not carry the
+#: Source Year column that stage 05 of `make all` reads; the files below are stage 02's
+#: and stage 04's real outputs.
 #:
-#: It never showed up locally because the working tree already has out/, so stage 02b
-#: reads the real thing there.
 #: These are YEAR-FILTERED on copy (see pipeline/_window.py), on the column named in
 #: the fourth field. "Year" is the harvest year: rows after RELEASE_END are dropped.
 #: "Source Year" is the agricultural year ("2022-23"): rows whose agricultural year
 #: starts after RELEASE_END are dropped, so the two statistics files keep all of
 #: 2022-23, including its Rabi and Summer rows, whose harvest year is 2023. Stage 05
 #: needs them: it drops a Whole Year row that duplicates the seasonal rows of the same
-#: agricultural year, and with those rows cut it cannot see the duplicate. Cut at
-#: harvest year 2022, `make all` from the deposit kept 9 Manipur wheat cells for 2022
-#: (27 rows) that the full build drops (found by a fresh-clone run, 2026-12-17).
+#: agricultural year, and with those rows cut it cannot see the duplicate.
 PIPELINE_OUTPUTS = [
     ("out/02_crop_stats_merged.csv",   "intermediates/02_crop_stats_merged.csv",   True,  "Source Year"),
     ("out/04_crop_stats_with_ids.csv", "intermediates/04_crop_stats_with_ids.csv", True,  "Source Year"),
@@ -84,59 +76,102 @@ PIPELINE_OUTPUTS = [
     # the per-year administrative snapshots and the name-to-id crosswalk with
     # the match rule that resolved each name.
     ("out/03_admin_snapshots.csv",     "intermediates/03_admin_snapshots.csv",     True,  None),
-    ("out/04_matching/match_log.csv",  "intermediates/04_matching/match_log.csv",  True,  "Year"),
+    ("out/04_matching/match_log.csv",  "intermediates/04_matching/match_log.csv",  True,  None),
     ("out/04_matching/unmatched.csv",  "intermediates/04_matching/unmatched.csv",  True,  None),
     ("out/04_matching/code_map.csv",   "intermediates/04_matching/code_map.csv",   True,  None),
-    # The ICRISAT extension (products/icrisat_extension/) was dropped from the deposit on
-    # 2026-12-16 with the code that built it (figures/fig06_icrisat_comparison.py,
-    # archived); the paper does not release it.
-    # --- the partial harvest years (begin, 2026-12-17) --- why: the release is
-    # RELEASE_START..RELEASE_END (1998-2022); the incomplete years outside it (1997, 2023, 2024)
-    # ship as reported, flagged, under supplementary/ and outside products/ (decision 2026-12-17,
-    # Michael). Copied whole: no year filter, since these rows are the years outside the window.
+    # The partial harvest years. The release is RELEASE_START..RELEASE_END (1998-2022); the
+    # incomplete years outside it (1997, 2023, 2024) ship as reported, flagged, under
+    # supplementary/ and outside products/. Copied whole: no year filter, since these rows are
+    # the years outside the window.
     ("out/05_model_inputs/crop_stats_partial_years.csv", "supplementary/crop_stats_partial_years.csv", True, None),
-    # --- the partial harvest years (end) ---
-    # The Whole Year rule's evidence (2026-12-23, Michael; pipeline/_whole_year_rule.py): the
-    # state-crops whose Whole Year rows are dated at the second year of their agricultural year,
+    # The Whole Year rule's evidence: the state-crops whose Whole Year rows are dated at the second year of their agricultural year,
     # with the filings behind each. Copied whole. It documents the `whole_year_dated_as_rabi`
     # code in the products' `notes` column.
     ("out/02_diagnostics/whole_year_rabi_dating.csv", "supplementary/whole_year_rabi_dating.csv", True, None),
-    # --- the adaptive-coarsening counts (begin, 2026-12-17) --- why: they replace the frozen
-    # 1997-2022 table (analysis/adaptive/breakpoint_counts_1997_2022.csv) that TREES used to ship.
+    ("out/05_model_inputs/dropped_whole_year.csv", "supplementary/dropped_whole_year.csv", True, None),
+    # The adaptive-coarsening counts.
     # The appendix figure and its macros read these; analysis/adaptive_coarsening.py writes them,
-    # seeded, on the 1998-2022 window (decision 2026-12-17, Michael). provenance.json carries the
+    # seeded, on the 1998-2022 window. provenance.json carries the
     # seed, settings and the sha256 of each input, and no paths.
     ("out/analysis/adaptive_coarsening/breakpoint_counts.csv", "adaptive/breakpoint_counts.csv", True, None),
     ("out/analysis/adaptive_coarsening/provenance.json",      "adaptive/provenance.json",      True, None),
-    # --- the adaptive-coarsening counts (end) ---
 ]
+
+#: What external/README.txt says: the five files that do not ship, and what a run
+#: does without them. Filled in from pipeline/_paths.py's OUTSIDE_FILES and SHIPPED_RESULTS.
+EXTERNAL_README = """\
+Files this deposit does not contain, and how a run works without them.
+
+Five inputs to the paper's comparisons do not ship here. Three are public downloads (ICRISAT's
+statistics, GADM 4.1 and GAUL 2025); ICRISAT's 1966 district boundaries and its documentation
+of the apportioned data are not publicly distributed. To recompute the steps that use them,
+put the files in this folder under the names below. A file whose sha256 differs from the one
+listed still runs, with a warning: its results may differ from the paper's.
+A shapefile (.shp) needs its companion files (.shx, .dbf, .prj, .cpg) beside it here.
+
+{files}
+Without them, `make paper` runs every other step and, for each step that needs a missing file,
+uses that step's results as shipped in results/ (checked against MANIFEST.json), and says so at
+the end. The steps, and the results each uses:
+
+{steps}"""
+
+#: The documentation that ships in docs/: frozen copies of the
+#: repository's own files, so the deposit carries the documentation that matches its data.
+#: (source in this repo, destination in the deposit)
+DOCS = [
+    ("README.md",                      "docs/README.md"),
+    ("docs/REFERENCE.md",              "docs/REFERENCE.md"),
+    ("docs/GETTING_STARTED.md",        "docs/GETTING_STARTED.md"),
+    ("pipeline/suspected_defects.csv", "docs/suspected_defects.csv"),
+]
+#: docs/LICENSE.txt. The data licence; the code's MIT licence is in the repository. The wording
+#: on the boundary file follows the manuscript's Data availability statement.
+DATA_LICENSE = """\
+The data in this deposit are released under the Creative Commons Attribution 4.0 International
+licence (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+The district boundary file (products/India_modern_with_ids.geojson) is primarily derived from
+Geolocet (https://geolocet.com) and is redistributed with the company's permission. India's
+northern national boundary in that file is taken from geoBoundaries.
+
+The code that produced these files is released under the MIT License, in the repository:
+https://github.com/michaelmfoley/stablebound-india
+"""
 
 #: What supplementary/README.txt says. Written beside the file so it travels with it.
 SUPPLEMENTARY_README = """\
-crop_stats_partial_years.csv -- NOT part of the StableBound-India dataset.
+crop_stats_partial_years.csv -- Not part of the StableBound-India dataset.
 
 The district statistics for the harvest years outside the released window ({start}-{end}),
-which are incomplete in the source: 1997 has no Rabi or Summer (agricultural year 1996-97 is
+which are incomplete in the source. 1997 has no Rabi or Summer (agricultural year 1996-97 is
 not covered), and the years after {end} lack seasons the source does not yet reach. Each row's
 `notes` lists the seasons with no rows in that year.
 
-The rows are as reported, by district id (unit_id), and are NOT stabilized: they are not on
+The rows are as reported, by district id (unit_id), and are not stabilized. They are not on
 any stable boundary, and a district id here refers to that year's district. Columns: unit_id,
-year (harvest year), season, variable, value, notes. Use them with care, and never pool them
-with the stabilized files in products/.
+year (harvest year), season, variable, value, notes. 
 
 whole_year_rabi_dating.csv -- documents how the dataset dates some Whole Year rows.
 
 A Whole Year row has no season and is dated at the first calendar year of its agricultural
-year, except where its state files the crop only as Rabi or Summer: those rows are dated at
+year, except where its state files the crop almost only as Rabi or Summer. Those rows are dated at
 the second year, the harvest year, like the state's Rabi rows, and carry the code
 `whole_year_dated_as_rabi` in the `notes` column of the files in products/ and of the
 district file. This file lists every such state-crop, one row each: Admin 1 (state, as
 reported), Source crop, whole_year_rows and whole_year_area_ha (its Whole Year rows, all
 years), n_years (agricultural years with seasonal planted area whose harvest year is in
 {start}-{end}) and min_share (the lowest yearly share of that seasonal area in Rabi or
-Summer). A state-crop is listed when it is not perennial, n_years is at least 5 and
-min_share at least 0.99.
+Summer).
+
+dropped_whole_year.csv -- the only source values the dataset removes.
+
+Where a district reports a crop both for the whole year and by season in the same agricultural
+year, the seasonal rows are kept and the Whole Year row is dropped. This file lists every dropped
+row, one row per district, crop, agricultural year and variable: unit_id (district id), year
+(harvest year), season (always Whole Year), ag_year, variable, whole_year_value (the dropped
+value), sub_season_total (the sum of the seasonal rows kept instead) and agrees_within_1pct
+(whether the two agree within 1%). The column _has_sub is true on every row (seasonal rows exist).
 """
 
 
@@ -170,28 +205,20 @@ def copy_year_filtered(src: Path, dst: Path, year_column: str, last_year: int, d
 
 #: The published PRODUCTS, copied wholesale from this pipeline's out/.
 #:
-#: The deposit was first built as a reproduction kit -- "everything a
-#: reproduction run needs, and nothing else" -- which is the wrong shape for a
-#: data paper. The manuscript's availability statement says the stabilized crop
-#: dataset and the precomputed stable boundaries are archived at the DOI, and
-#: they were not: a reader citing it would have downloaded 663 MB and found the
-#: inputs to regenerate them instead. Products are what a data paper archives;
-#: the recipe is the repository.
+#: The manuscript's availability statement says the stabilized crop dataset and
+#: the precomputed stable boundaries are archived at the DOI; these are those files.
 #:
 #: The whole directory ships rather than a curated list. Everything in it is
 #: derived from the released dataset and describes it -- the stable boundaries,
 #: the stabilized statistics (tidy and wide), the package's long form, the
 #: unit_id -> stable_id remap, the completeness report, the name history -- and
 #: a hand-kept subset would drift the first time a stage gained an output.
-#: (Until 2026-12-16 analysis/breakpoint_attribution.py also wrote three by-products
-#: there and they were excluded below; it now writes them to out/analysis/breakpoint_attribution/.)
 PIPELINE_OUTPUT_TREES = [
     ("out/06_stabilized", "products", True),
 ]
 #: Files under a shipped tree that are analysis by-products, not products.
 #: stats_aggregated.csv is the package's own long form, which stage 06b rewrites into the
-#: released long and wide files: shipping it too gave users the same numbers three times,
-#: with the coverage columns the release consolidates (decision 2026-12-16, Michael).
+#: released long and wide files, so it does not ship.
 TREE_EXCLUDE = {"crop_stats_long_release_window.csv", "stats_aggregated.csv"}
 #: The stable boundaries, one file per base year 1998-2022, go to their own folder,
 #: products/stable_boundaries/, so the statistics and the other product files are not
@@ -207,15 +234,9 @@ def tree_destination(rel: Path) -> Path:
     return rel
 
 #: Directories copied wholesale.
-#: 2026-12-17: emptied. Its one entry shipped analysis/adaptive/ (the frozen 1997-2022
-#: adaptive-coarsening table, which nothing reads any more); the seeded 1998-2022 counts now
-#: ship from out/ through PIPELINE_OUTPUTS above, to the same adaptive/ folder.
 TREES = [
 ]
-#: Files taken from a directory by name. The BEAST output directory is 1.4 GB
-#: across 72 entries, almost all of it per-series diagnostic plots; the figures
-#: read exactly two files from it. Copying the tree would multiply the deposit
-#: by ten for nothing.
+#: Files taken from a directory by name.
 TREE_FILES = [
     ("beast_posteriors", "posteriors", [
         "breakpoints_naive_area_per_crop.csv",
@@ -327,12 +348,43 @@ def main() -> int:
         else:
             total += copy_one(src, out / rel_dst, args.dry_run)
             print(f"  copied  {rel_dst}  (from this pipeline's out/)")
-    from _window import RELEASE_START  # noqa: E402  (2026-12-17)
+    from _window import RELEASE_START  # noqa: E402
     if not args.dry_run:
         (out / "supplementary").mkdir(parents=True, exist_ok=True)
         (out / "supplementary" / "README.txt").write_text(
             SUPPLEMENTARY_README.format(start=RELEASE_START, end=RELEASE_END), encoding="utf-8")
     print("  wrote   supplementary/README.txt")
+
+    # Documentation: see DOCS and DATA_LICENSE above.
+    for rel_src, rel_dst in DOCS:
+        total += copy_one(repo_root / rel_src, out / rel_dst, args.dry_run)
+        print(f"  copied  {rel_dst}")
+    if not args.dry_run:
+        (out / "docs").mkdir(parents=True, exist_ok=True)
+        (out / "docs" / "LICENSE.txt").write_text(DATA_LICENSE, encoding="utf-8")
+    print("  wrote   docs/LICENSE.txt")
+
+    # Shipped results: the outputs of the steps that need a file this deposit does not
+    # contain, so `make paper` runs from the deposit alone. Copied from out/ to
+    # results/<same path>; listed in pipeline/_paths.py.
+    for step, rels in SHIPPED_RESULTS.items():
+        for rel in rels:
+            src = repo_root / "out" / rel
+            if not src.exists():
+                raise SystemExit(f"shipped result absent: {src}\n  run `make paper` before packaging.")
+            total += copy_one(src, out / "results" / rel, args.dry_run)
+        print(f"  copied  results/  ({len(rels)} files of {step})")
+    if not args.dry_run:
+        (out / "external").mkdir(parents=True, exist_ok=True)
+        files_text = "".join(
+            f"{path_for(name, out, 'deposit').relative_to(out)}\n  {info['what']}\n"
+            f"  source: {info['source']}\n  sha256: {info['sha256']}\n\n"
+            for name, info in OUTSIDE_FILES.items())
+        steps_text = "".join(f"{step}\n" + "".join(f"  results/{rel}\n" for rel in rels)
+                             for step, rels in SHIPPED_RESULTS.items())
+        (out / "external" / "README.txt").write_text(
+            EXTERNAL_README.format(files=files_text, steps=steps_text), encoding="utf-8")
+    print("  wrote   external/README.txt")
 
     for name, rel, wanted in TREE_FILES:
         src = path_for(name, root, layout)
@@ -407,7 +459,7 @@ def main() -> int:
 
     man_path.write_text(json.dumps({
         "layout": "deposit",
-        "note": ("Point STABLEBOUND_INDIA_DATA at this directory. "
+        "note": ("Record this directory with: make data-root DATA=<this directory>. "
                  "Verify with: python package_deposit.py --out . --verify-only"),
         "n_files": len(files),
         "total_bytes": sum(v["bytes"] for v in files.values()),
@@ -416,7 +468,7 @@ def main() -> int:
 
     print(f"\n{len(files)} files, {total/1e6:.1f} MB")
     print(f"wrote {man_path}")
-    print(f"\nUse it with:\n  export STABLEBOUND_INDIA_DATA={out}\n  make all")
+    print(f"\nUse it with:\n  make data-root DATA={out}\n  make all")
     return 0
 
 

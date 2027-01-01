@@ -75,6 +75,7 @@ REPO = next(p for p in (_START, *_START.parents) if (p / "pipeline" / "_paths.py
 for sub in ("analysis", "pipeline", "figures"):
     sys.path.insert(0, str(REPO / sub))
 from _paths import ensure_proj, require, resolve_root   # noqa: E402
+from _paths import missing_outside_files, use_shipped_results   # noqa: E402
 
 ensure_proj()                                      # PROJ must point at this environment before geopandas loads
 import geopandas as gpd                            # noqa: E402
@@ -85,6 +86,13 @@ import _table_macros as M                          # noqa: E402  the LaTeX cell 
 from _crops import display                         # noqa: E402  printed crop names
 
 ROOT, LAYOUT = resolve_root(os.environ.get("SBI_DATA_ROOT"))
+# Outside files: ICRISAT's statistics, 1966 shapefile and documentation PDF do not ship in the
+# deposit. Without them this step uses its results as shipped in the deposit (pipeline/_paths.py,
+# use_shipped_results) and stops here; with them it runs in full.
+_MISSING = missing_outside_files(["icrisat_stats", "icrisat_shapefile", "icrisat_doc"], ROOT, LAYOUT)
+if _MISSING:
+    use_shipped_results("icrisat_comparison", _MISSING, ROOT, LAYOUT)
+    sys.exit(0)
 pd.set_option("display.width", 200)
 
 # %% [markdown]
@@ -108,7 +116,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # %%
 icrisat_shp_path = require("icrisat_shapefile", ROOT, LAYOUT, what="ICRISAT 1966 districts")
-icrisat_doc_path = icrisat_shp_path.parent / "DLD-Apportioned-Data-Documentation.pdf"
+icrisat_doc_path = require("icrisat_doc", ROOT, LAYOUT, what="ICRISAT documentation PDF")
 icrisat_wide = pd.read_csv(require("icrisat_stats", ROOT, LAYOUT), low_memory=False)
 icrisat_geo = gpd.read_file(icrisat_shp_path)
 icrisat_attributes = icrisat_geo.drop(columns="geometry")
@@ -153,10 +161,6 @@ for v in VARIABLES:
 # ## Paired cells
 #
 # Every (district, crop, year) both records report, before the floor and the defect drop.
-# Until 2026-12-15 this section also asserted that these cells equal section 3b of
-# `analysis/extension_apportioning.py` (archived 2026-12-16), which proved the rule moved to `_icrisat_rule.py`
-# unchanged. That check ended when the land-share step became opt-in (off here, on there),
-# because the two notebooks no longer apply the same rule.
 
 # %%
 def share_within(gap, ratio):
@@ -188,7 +192,7 @@ resolved = release_format.resolve_defects(defects, with_ids)
 slug_of = crop_lookup.drop_duplicates("crop").set_index("crop")["slug"].to_dict()
 resolved["crop"] = resolved["crop"].map(slug_of)
 # A flagged Whole Year row that stage 02 dated at its second year goes back a year too
-# (pipeline/_whole_year_rule.py, 2026-12-23), found in stage 05's list of the moved rows.
+# (pipeline/_whole_year_rule.py), found in stage 05's list of the moved rows.
 from _whole_year_rule import read_moved_rows   # noqa: E402
 _moved = read_moved_rows(REPO / "out")
 _moved = set(zip(_moved["unit_id"], _moved["year"], _moved["variable"].str.replace(r"_(area_ha|production_mt)$", "", regex=True)))
@@ -260,9 +264,9 @@ def metrics(both):
     return out
 
 
-# --- unrounded values for the paper's macros (begin, 2026-12-09) --- why: analysis/paper_macros.py
-# writes the \Icr... macros from numbers.json; formatting an already-rounded value rounds twice (0.2005
-# -> 20.1 where the value is 20.045%). The same formulas as metrics(), unrounded, under "unrounded".
+# Unrounded values for the paper's macros: analysis/paper_macros.py writes the \Icr... macros
+# from numbers.json, and formatting an already-rounded value would round twice (0.2005 -> 20.1
+# where the value is 20.045%). The same formulas as metrics(), unrounded, under "unrounded".
 def raw_metrics(both):
     x, y = both["value_icrisat"].to_numpy(), both["value"].to_numpy()
     r = series_r(changes(both))
@@ -274,7 +278,6 @@ def raw_metrics(both):
 
 
 UNROUNDED = {"floor": {}, "one_sided": {}, "coverage": {}}
-# --- unrounded values for the paper's macros (end) ---
 
 
 SCORED, FLOOR_COUNTS = {}, {}
@@ -284,7 +287,7 @@ for v in VARIABLES:
     FLOOR_COUNTS[v] = {"cells_below_floor": int(below.sum()),
                        "share_of_paired_cells": round(float(below.mean()), 3),
                        "share_of_icrisat_total": round(float(both.loc[below, "value_icrisat"].sum() / both["value_icrisat"].sum()), 4)}
-    UNROUNDED["floor"][v] = {"share_of_paired_cells": float(below.mean()),   # --- unrounded (2026-12-09) ---
+    UNROUNDED["floor"][v] = {"share_of_paired_cells": float(below.mean()),   # unrounded
                              "share_of_icrisat_total": float(both.loc[below, "value_icrisat"].sum() / both["value_icrisat"].sum())}
     SCORED[v] = both[~below]
 print("below the floor:", FLOOR_COUNTS)
@@ -292,7 +295,7 @@ print("below the floor:", FLOOR_COUNTS)
 HEADLINE = {v: metrics(SCORED[v]) for v in VARIABLES}
 BY_CROP = {v: {crop: metrics(g) for crop, g in SCORED[v].groupby("crop")} for v in VARIABLES}
 
-# Yield, for one sentence in the text (decision 2026-11-22): production over area in the cells where
+# Yield, for one sentence in the text: production over area in the cells where
 # both are scored, on both sides (sugarcane in gur on both, so the ratio is like for like).
 _yield = SCORED["area"].merge(SCORED["production"], on=KEY, suffixes=("_a", "_p"))
 SCORED_YIELD = pd.DataFrame({"unit": _yield["unit"], "crop": _yield["crop"], "year": _yield["year"],
@@ -315,12 +318,10 @@ for v in VARIABLES:
 # what drives the tail.
 
 # %%
-# All crops without Orissa: the table's last row and a JSON entry (decision 2026-11-22).
+# All crops without Orissa: the table's last row and a JSON entry.
 HEADLINE_EXCL_ORISSA = {v: metrics(SCORED[v][SCORED[v]["unit"].map(STATE_OF) != "Orissa"]) for v in VARIABLES}
-# --- yield without Odisha (begin, 2026-12-17) --- why: the paper's headline table prints it in brackets;
-# until now it came from a one-off command run on 2026-11-23 and was typed by hand. Same rule as above.
+# Yield without Odisha, which the paper's headline table prints in brackets. Same rule as above.
 HEADLINE_EXCL_ORISSA["yield"] = metrics(SCORED_YIELD[SCORED_YIELD["unit"].map(STATE_OF) != "Orissa"])
-# --- yield without Odisha (end) ---
 print("all crops, excluding Orissa:", HEADLINE_EXCL_ORISSA)
 for v in VARIABLES:
     worst = SCORED[v].assign(state=SCORED[v]["unit"].map(STATE_OF), ratio=SCORED[v]["value"] / SCORED[v]["value_icrisat"])
@@ -348,7 +349,7 @@ for v in VARIABLES:
     for direction, (cells, total) in sides.items():
         ONE_SIDED[v][direction] = {"cells": int(len(cells)),
                                    "share_of_total": round(float(cells["value"].sum() / total["value"].sum()), 4)}
-        UNROUNDED["one_sided"].setdefault(v, {})[direction] = float(cells["value"].sum() / total["value"].sum())   # --- unrounded (2026-12-09) ---
+        UNROUNDED["one_sided"].setdefault(v, {})[direction] = float(cells["value"].sum() / total["value"].sum())   # unrounded
         by_state = cells.assign(state=cells["unit"].map(STATE_OF)).groupby("state")["value"].agg(["size", "sum"])
         ONE_SIDED_BY_STATE[v][direction] = {s: {"cells": int(r["size"]), "share_of_total": round(float(r["sum"] / total["value"].sum()), 4)}
                                             for s, r in by_state.sort_values("sum", ascending=False).iterrows()}
@@ -365,7 +366,7 @@ for v in VARIABLES:
     left_out = route.isin(["outside", "no_polygon"])
     COVERAGE[v] = {"share_left_out": round(float(series.loc[left_out, "value"].sum() / series["value"].sum()), 4),
                    "by_route": (series.groupby(route)["value"].sum() / series["value"].sum()).round(4).to_dict()}
-    UNROUNDED["coverage"][v] = {"share_left_out": float(series.loc[left_out, "value"].sum() / series["value"].sum()),   # --- unrounded (2026-12-09) ---
+    UNROUNDED["coverage"][v] = {"share_left_out": float(series.loc[left_out, "value"].sum() / series["value"].sum()),   # unrounded
                                 "by_route": (series.groupby(route)["value"].sum() / series["value"].sum()).astype(float).to_dict()}
 print("coverage:", COVERAGE)
 
@@ -383,14 +384,9 @@ print("coverage:", COVERAGE)
 #   districts within 1% in 2014-17, with the printed rows and with the recovered ones.
 # - Assam: from 2005 ICRISAT's Goalpara falls short of ours; the median shortfall as a share of
 #   Chirang's own area, over crop-years in which Chirang has at least 1000 ha.
-#
-# Moved here on 2026-12-16 from section 3b of `analysis/extension_apportioning.py` (archived), which
-# was their only source; the paper typed them by hand (appendix_comparisons.tex:23).
 
 # %%
-# --- findings moved from extension_apportioning section 3b (begin, 2026-12-16) --- why: the paper
-# quotes these numbers and the notebook that computed them is archived. The computation is the
-# notebook's, on this notebook's rule (the land-share step off, as in every number here).
+# The three findings, on this notebook's rule (the land-share step off, as in every number here).
 TAMIL_NADU_WITHIN = 1.005          # ratio for the Tamil Nadu share (within 0.5%)
 GUJARAT_WITHIN = 1.01              # ratio for the Gujarat share (within 1%)
 GUJARAT_YEARS = (2014, OVERLAP[1])  # the years ICRISAT applies its recovered shares
@@ -443,7 +439,6 @@ FINDINGS = {"tamil_nadu": {"rows": sorted(R.AS_PRINTED), "parent_codes": tn_pare
             "assam": {"goalpara_code": goalpara, "chirang_units": chirang_units, "crop_years": len(goal_late),
                       "median_shortfall_share_of_chirang": assam_share}}
 print(json.dumps(FINDINGS, indent=1, default=str))
-# --- findings moved from extension_apportioning section 3b (end) ---
 
 # %% [markdown]
 # ## The table body
@@ -453,8 +448,8 @@ print(json.dumps(FINDINGS, indent=1, default=str))
 # Cell colour is set by the paper's preamble (`analysis/_table_macros.py`).
 
 # %%
-# --- shared table macros (begin) --- the preamble block and the cell formatters moved to
-# analysis/_table_macros.py (2026-11-22) so the FAOSTAT table uses the same block.
+# Shared table macros: the preamble block and the cell formatters are in analysis/_table_macros.py,
+# which the FAOSTAT table also uses.
 tex_escape = M.tex_escape
 CELL = {"within_1pct": M.share_one, "within_10pct": M.share_ten, "rel_bias": M.bias, "change_r": M.corr}
 
@@ -462,10 +457,9 @@ CELL = {"within_1pct": M.share_one, "within_10pct": M.share_ten, "rel_bias": M.b
 def tex_cell(m, kind, mark=""):
     """One cell as a macro call: the value is printed and coloured by the preamble's thresholds."""
     return CELL[kind](m.get(kind) if m else None, mark)
-# --- shared table macros (end) ---
 
 
-# change r is a column again (decision 2026-11-22, later): next to the level columns, as in the FAOSTAT table.
+# Columns: the level columns, then change r, as in the FAOSTAT table.
 COLUMNS = ["within_1pct", "within_10pct", "rel_bias", "change_r"]
 area_share = SCORED["area"].groupby("crop")["value"].sum()
 order = area_share.sort_values(ascending=False).index.tolist()
@@ -478,18 +472,18 @@ lines = [
     "% sum(ours - ICRISAT)/sum(ICRISAT); r: median over district-crop series of the Pearson r of year-to-year",
     f"% changes of log values (series with at least {MIN_CHANGES} changes; gaps not bridged).",
     "% a: ICRISAT publishes no production for potato and onion.",
-    "% The file is a complete tabular (2026-11-22): the paper wraps it in table/caption/label and \\input's it.",
+    "% The file is a complete tabular: the paper wraps it in table/caption/label and \\input's it.",
 ] + M.header_lines() + [
     r"\begin{tabular}{lrrrrrrrr}",
     r"\toprule",
     r" & \multicolumn{4}{c}{Planted area} & \multicolumn{4}{c}{Production}\\",
     r"\cmidrule(lr){2-5}\cmidrule(lr){6-9}",
-    # --- Overleaf edits (2026-12-09) --- column names as Michael set them on Overleaf (was "Bias", "$r$")
+    # column names as printed in the paper
     r"Crop & $\le$1\,\% & $\le$10\,\% & Relative Shift & Year-to-year $r$ & $\le$1\,\% & $\le$10\,\% & Relative Shift & Year-to-year $r$\\",
     r"\midrule",
 ]
 for crop in order:
-    mark = ""   # --- Overleaf edits (2026-12-09) --- no letter on potato/onion's production dashes (was "a")
+    mark = ""   # no letter on potato/onion's production dashes
     cells = [tex_cell(BY_CROP["area"].get(crop), k) for k in COLUMNS]
     cells += [tex_cell(BY_CROP["production"].get(crop), k, mark) for k in COLUMNS]
     lines.append(f"{tex_escape(display(crop))} & " + " & ".join(cells) + r" \\")
@@ -514,17 +508,15 @@ X_MIN = 0.01                       # % ; gaps below this are drawn at the left e
 X_MAX = 1000                       # % ; gaps above this are beyond the right edge (their share is printed)   # EDIT
 STYLE = {"area": dict(color=pc.C_OURS, ls="-", label="Area"),
          "production": dict(color=pc.C_OURS, ls="--", label="Production")}
-fig, ax = plt.subplots(figsize=(pc.W_SINGLE, 0.85 * pc.W_SINGLE))   # --- paper wording (2026-12-11) --- 0.85, as the paper's figure (was 0.75)
+fig, ax = plt.subplots(figsize=(pc.W_SINGLE, 0.85 * pc.W_SINGLE))   # 0.85, as the paper's figure
 identical, beyond = {}, {}
 for v in VARIABLES:
     pct = np.sort(np.clip(100 * np.expm1(SCORED[v]["gap"].to_numpy()), X_MIN, None))
     ecdf = np.arange(1, len(pct) + 1) / len(pct)
     identical[v], beyond[v] = float((pct <= X_MIN).mean()), float((pct > X_MAX).mean())
     ax.step(np.r_[X_MIN, pct], np.r_[identical[v], ecdf], where="post", lw=1.0, **STYLE[v])
-# --- paper wording (2026-12-11) --- the manuscript's figure (Overleaf, 2026-11-22) carries Michael's
-# labels, which existed only in the Jupyter twin and were lost; restored here so the paper figure is
-# reproducible. The guides carry one legend entry and the two edge notes are not drawn (PAPER_WORDING
-# = False gives the previous labels and notes back).
+# Paper wording: the axis labels of the paper's figure, one legend entry for the guides, and no
+# edge notes. PAPER_WORDING = False draws plain labels and the two edge notes instead.
 PAPER_WORDING = True               # EDIT
 for i, guide in enumerate((1, 10)):
     ax.axvline(guide, color=pc.C_SEAM, lw=0.6, ls=":", zorder=0,
@@ -534,7 +526,7 @@ ax.set_xlim(X_MIN, X_MAX)
 ax.set_ylim(0, 1)
 if PAPER_WORDING:
     ax.set_xlabel("Difference between\nStableBound-India and ICRISAT (%)")
-    ax.set_ylabel("Fraction of All Records\n(District-crop-year combinations)")   # 2026-12-23, Michael: "fraction", not "share"
+    ax.set_ylabel("Fraction of All Records\n(District-crop-year combinations)")
 else:
     ax.set_xlabel("Gap between StableBound-India and ICRISAT (%)")
     ax.set_ylabel("Share of district-crop-years")
@@ -543,7 +535,6 @@ labels = lambda shares: ", ".join(f"{STYLE[v]['label'].lower()} {100 * shares[v]
 if not PAPER_WORDING:
     ax.text(X_MIN * 1.3, 0.22, f"at left edge (< {X_MIN:g}%):\n{labels(identical)}", fontsize=6, color="0.3")
     ax.text(X_MAX / 1.3, 0.03, f"beyond {X_MAX:g}%:\n{labels(beyond)}", fontsize=6, color="0.3", ha="right")
-# --- end paper wording ---
 ax.legend(loc="center right", frameon=False)
 pc.save_figure(fig, "icrisat_ecdf", fig_dir=OUT_DIR)
 plt.show()
@@ -569,19 +560,18 @@ numbers = {
     "headline_excluding_orissa": HEADLINE_EXCL_ORISSA,
     "by_crop": BY_CROP,
     "one_sided": ONE_SIDED,
-    "one_sided_by_state": ONE_SIDED_BY_STATE,      # computed for the record; not quoted in the paper (11-22)
+    "one_sided_by_state": ONE_SIDED_BY_STATE,      # computed for the record; not quoted in the paper
     "ecdf_share_below_x_min": {v: round(s, 3) for v, s in identical.items()},
     "ecdf_share_above_x_max": {v: round(s, 4) for v, s in beyond.items()},
 }
-# --- unrounded values for the paper's macros (begin, 2026-12-09) --- a new key; the keys above are unchanged.
+# Unrounded values for the paper's macros, under their own key.
 UNROUNDED["headline"] = {v: raw_metrics(SCORED[v]) for v in VARIABLES}
 UNROUNDED["headline"]["yield"] = raw_metrics(SCORED_YIELD)
 UNROUNDED["headline_excluding_orissa"] = {v: raw_metrics(SCORED[v][SCORED[v]["unit"].map(STATE_OF) != "Orissa"]) for v in VARIABLES}
-UNROUNDED["headline_excluding_orissa"]["yield"] = raw_metrics(SCORED_YIELD[SCORED_YIELD["unit"].map(STATE_OF) != "Orissa"])   # 2026-12-17, as above
+UNROUNDED["headline_excluding_orissa"]["yield"] = raw_metrics(SCORED_YIELD[SCORED_YIELD["unit"].map(STATE_OF) != "Orissa"])
 UNROUNDED["sugarcane_yield"] = raw_metrics(SCORED_YIELD[SCORED_YIELD["crop"] == "sugarcane"])
 numbers["unrounded"] = UNROUNDED
-numbers["findings"] = FINDINGS                      # --- unrounded; moved from extension_apportioning (2026-12-16) ---
-# --- unrounded values for the paper's macros (end) ---
+numbers["findings"] = FINDINGS                      # unrounded
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 (OUT_DIR / "numbers.json").write_text(json.dumps(numbers, indent=2, default=lambda x: x.item() if hasattr(x, "item") else str(x)) + "\n")
 print(f"wrote {OUT_DIR / 'numbers.json'}")
