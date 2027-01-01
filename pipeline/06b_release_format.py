@@ -27,14 +27,12 @@ WHAT THE COLUMNS MEAN
 ---------------------
     crop        the DES database name, e.g. "Rice", "Rapeseed &Mustard"
     crop_code   the FEWS NET-adapted CPCv2 code, e.g. R01112AA. The code is joined
-                on (crop, season) because a crop's code can differ by season
-                ("Other Pulses" did, R01709XA/XB, until stage 02b left it out on
-                2026-12-15).
+                on (crop, season) because a crop's code can differ by season.
     indicator   area | production | yield
     unit        ha | MT | MT/ha
     value       the number
     variable    the package's original name, kept so a row can be traced back to
-                `stats_aggregated.csv` and so the figures, which still read the
+                `stats_aggregated.csv` and so the figures, which read the
                 package file, describe the same quantity.
 
 The yield rows are the package's (v0.1.4): for each cell the ratio is computed
@@ -42,8 +40,8 @@ from only the districts that reported BOTH production and area in that year and
 season, and the yield row's `constituent_ids` names exactly those districts. The
 area implied by a yield row can therefore be smaller than the cell's area row.
 
-THE COVERAGE COLUMNS (2026-12-16)
---------------------------------
+THE COVERAGE COLUMNS
+--------------------
     complete           True when every district of the stable group that was on
                        that year's list reported this indicator
     constituent_ids    the districts whose rows were summed into the value
@@ -53,11 +51,11 @@ The package's count columns (n_constituents, n_in_group, completeness) are left 
 they are counts of these two lists. So is late_reporting: stage 06 refuses to build
 if any row would come out late, and finish_tidy() checks again.
 
-THE `notes` COLUMN (2026-12-16; was `suspected_defect`)
--------------------------------------------------------
+THE `notes` COLUMN
+------------------
     notes              empty for most rows. Otherwise short codes joined with ";",
                        each listed in the README's "Data notes". In this file the
-                       codes are `suspected_defect:<code>` and (since 2026-12-23)
+                       codes are `suspected_defect:<code>` and
                        `whole_year_dated_as_rabi`; stage 04 writes the same codes,
                        plus `shared_id`, into the district file.
 
@@ -120,11 +118,8 @@ VARIABLE_RE = re.compile(r"^(?P<slug>.+)_(?P<indicator>area|production|yield)_(?
 
 UNIT_LABEL = {"ha": "ha", "mt": "MT", "mt_ha": "MT/ha"}
 
-# --- One coverage record and one notes column (2026-12-16, Michael) ---
-# Why: the release carried eight flag-type columns (three counts derived from the two ID
-# lists, a late_reporting column that the 12-15 matcher fix left always empty, and a
-# suspected_defect column), and a user had to look in many places to learn what a row
-# means. Coverage is now `complete` plus the two ID lists the counts were derived from;
+# --- One coverage record and one notes column ---
+# Coverage is `complete` plus the two ID lists of constituent and missing districts;
 # `notes` holds short codes, each listed in the README's "Data notes"; stage 06 refuses
 # to build if any row would come out late.
 COMPLETENESS_COLUMNS = ["complete", "missing_unit_ids", "constituent_ids"]
@@ -181,20 +176,18 @@ def resolve_defects(defects: pd.DataFrame, with_ids: pd.DataFrame,
 
     With `keep_rows=True` the result instead has one row per (stage-04 row, code,
     indicator), with that row's index in `row`: stage 04 uses it to write the same
-    codes into the district file's `notes` (2026-12-16).
+    codes into the district file's `notes`.
     """
     out = []
     for defect in defects.to_dict("records"):
         rows = with_ids[(with_ids["admin1"] == defect["admin1"])
                         & (with_ids["source_year"] == defect["source_year"])
                         & (with_ids["season"] == defect["season"])]
-        # --- district-level defects (begin) --- why: a defect in one district (Rajgarh soybean
-        # 1999-00, 2026-11-22) must not flag the whole state. An optional `admin2` names the
-        # district as stage 04's `Admin 2` spells it; blank keeps the state-wide rule.
+        # A defect with an `admin2` (the district as stage 04's `Admin 2` spells it) covers
+        # only that district; a blank `admin2` covers every district of the state.
         admin2 = defect.get("admin2")
         if isinstance(admin2, str) and admin2.strip():
             rows = rows[rows["admin2"] == admin2.strip()]
-        # --- district-level defects (end) ---
         if defect["crop"] == "*":
             if defect["season"] != "Whole Year" or defect["class"] != "season_label":
                 raise SystemExit(f"{defect['code']}: crop '*' is only defined for a season_label "
@@ -295,7 +288,7 @@ def build_tidy(aggregated: pd.DataFrame, lookup: pd.DataFrame) -> pd.DataFrame:
 
 def attach_dating(tidy: pd.DataFrame, with_ids: pd.DataFrame) -> pd.DataFrame:
     """Mark the cells holding a Whole Year row stage 02 dated at the second year (its year is
-    its agricultural start year + 1; pipeline/_whole_year_rule.py, 2026-12-23).
+    its agricultural start year + 1; pipeline/_whole_year_rule.py).
 
     Same cell logic as attach_defects, which it reuses: a cell is marked when any constituent
     district carries such a row, and the yield row follows its area and production rows.
@@ -314,14 +307,14 @@ def finish_tidy(tidy: pd.DataFrame) -> pd.DataFrame:
 
     Expects `suspected_defect` (bare codes, from attach_defects) and turns it into
     `notes`. Refuses a late-reporting row: stage 06 already stops on one, and this
-    file no longer has a column to mark it.
+    file has no column to mark it.
     """
     late = tidy["late_reporting"].astype(str).str.lower().eq("true") if "late_reporting" in tidy else None
     if late is not None and late.any():
         raise SystemExit(f"{int(late.sum()):,} late-reporting rows reached stage 06b; "
                          "stage 06 should have refused them (see its late-reporting check)")
     tidy = tidy.assign(notes=defect_notes(tidy["suspected_defect"]))
-    if "dated_as_rabi" in tidy:   # the Whole Year dating code, after any defect codes (2026-12-23)
+    if "dated_as_rabi" in tidy:   # the Whole Year dating code, after any defect codes
         from _whole_year_rule import MARKER
         tidy["notes"] = [";".join(x for x in (n, MARKER if d else "") if x)
                          for n, d in zip(tidy["notes"], tidy["dated_as_rabi"])]

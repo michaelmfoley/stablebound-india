@@ -7,7 +7,7 @@ failure violates:
   KNOWN      the id exists in the lineage       catches the Assam orphans
   ALIVE      the id exists in the vintage year  catches Raigarh, Rajasthan 2023
 
-and the reverse direction, which is what surfaced the Assam case at all:
+and the reverse direction:
 
   ORPHANED   a lineage unit alive in the vintage year with no polygon
 
@@ -163,8 +163,8 @@ def check(shapefile: Path, vintage: int, base_year: int,
            if violations else pd.DataFrame())
 
     # --- reverse direction: lineage units alive at the vintage, no polygon ----
-    # This is the check that surfaced the Assam case: a unit the lineage says
-    # exists, with no polygon claiming it, is the other half of a wrong id.
+    # A unit the lineage says exists, with no polygon claiming it, is the other
+    # half of a wrong id.
     ids_without_polygon = sorted(ids_alive_at_vintage - shapefile_ids)
     rev = pd.DataFrame([{
         "unit_id": unit_id,
@@ -216,9 +216,8 @@ def consequence(g: gpd.GeoDataFrame, bad_ids: set, rev: pd.DataFrame,
 
     Pairing is by name against the orphan list -- lineage units alive at the
     shapefile's vintage with no polygon -- which is exactly the reverse-direction
-    check, reused. That is what surfaced the Assam cases, and deriving the pairing
-    rather than hand-listing it means the report stays correct when the lineage
-    changes. ``HOMONYM_HINTS`` covers only what name-pairing provably cannot
+    check, reused. Deriving the pairing rather than hand-listing it means the
+    report stays correct when the lineage changes. ``HOMONYM_HINTS`` covers only what name-pairing provably cannot
     resolve.
 
     An orphan can be claimed by at most one feature. Where two compete and no hint
@@ -302,7 +301,7 @@ def main() -> int:
     parser.add_argument("--manifest", default="out/manifest.json")
     parser.add_argument("--vintage-year", type=int, default=DEFAULT_VINTAGE,
                     help="year the shapefile represents; ids must be alive in it")
-    from _window import BASE_YEAR   # 2026-12-17, base-1998 branch: was a typed 1997
+    from _window import BASE_YEAR   # the default --base-year
     parser.add_argument("--base-year", type=int, default=BASE_YEAR,
                     help="stable-group base year, for the consequence report")
     parser.add_argument("--strict", action="store_true",

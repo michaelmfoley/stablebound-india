@@ -2,16 +2,6 @@
 
 `analysis/national_comparison.py` imports the two loaders and FAOSTAT_CROPKEY from here.
 Nothing else in the repository uses this file; it has no command line.
-
-Until 2026-12-16 this file was also a diagnostic: it ran four tests of the record against
-ICRISAT and FAOSTAT (national totals, season shares, area against production, coverage)
-and wrote `out/cross_validation/{flagged_cells,crop_offsets,summary}`. That is how the
-Odisha 2012-13 Summer rice defect and Madhya Pradesh's 2009-10 Whole Year filing were
-first pinned down. Their readers (`cross_validation_explorer.py`, `case_audit.py`) are archived,
-so the tests were cut. One more reader was found by the clean `make paper` run the same day:
-`national_comparison.py` took its list of crops no reference carries from `summary.json`; it now
-computes that list itself, by the same rule. The full file is kept at
-`archive/analysis/national_cross_validation.py`.
 """
 
 from __future__ import annotations
@@ -68,8 +58,7 @@ FAOSTAT_CROPKEY = {
     "Cassava, fresh": "Tapioca",
     "Sweet potatoes": "Sweet potato",
     "Jute, raw or retted": "Jute",
-    # Added 2026-09-11. These crops had been reported as having no national reference,
-    # but FAOSTAT carries each of them under the item name shown.
+    # FAOSTAT carries each of these crops under the item name shown.
     "Pigeon peas, dry": "Arhar/Tur",
     "Areca nuts": "Arecanut",
     "Cashew nuts, in shell": "Cashewnut",
@@ -143,11 +132,10 @@ def load_faostat(path: Path) -> pd.DataFrame:
     """Load FAOSTAT's national series for India: harvested area and production.
 
     FAOSTAT's year is the harvest year ("the calendar year in which the bulk of the
-    harvest took place"), not the agricultural start year. It is still stored in a
-    column called `ag` for historical reasons (the diagnostic this file once ran joined
-    every reference on that one column). The national comparison
-    (analysis/national_comparison.py) renames it to `year` and joins it to our harvest
-    year directly.
+    harvest took place"), not the agricultural start year. It is stored in a
+    column called `ag`, the column name load_icrisat also returns. The national comparison
+    (analysis/national_comparison.py) renames it to `year` and joins it to our
+    agricultural years through analysis/faostat_years.csv.
 
     FAOSTAT's area is harvested and ours is planted; see FAOSTAT_AREA_INCOMPARABLE.
     """

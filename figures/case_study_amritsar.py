@@ -18,14 +18,10 @@
 #
 # Figure 1 — Amritsar case study.
 #
-# Ported from the authors' earlier case-study script.
-# Logic unchanged; the inputs now come from this pipeline rather than from an
-# absolute path into one checkout, and everything lands in ``out/figures/case_study_amritsar``.
+# The inputs come from this pipeline, and everything lands in
+# ``out/figures/case_study_amritsar``.
 #
-#
-#
-# Only the Amritsar case is active. Surguja and Karimnagar remain commented out in
-# CASE_STUDIES, as in the original, and neither appears in the manuscript.
+# Only the Amritsar case is drawn; it is the one case in the manuscript.
 #
 # Reproduces `fig:case_study_amritsar` and the inflation percentages quoted in
 # the manuscript's case-study section.
@@ -45,17 +41,12 @@ from matplotlib.ticker import FuncFormatter
 import _plot_config as pc   # applies the shared figure style on import
 
 # ── Data source ──────────────────────────────────────────────────────
-# Naive and stable series are read from the current StableBound India
-# regression artifacts (the same data the paper's breakpoint notebooks
-# consume) rather than the legacy StableBoundary / ag_stats_combined.csv
-# path. These prepared/aggregated files bake in the U2/U6 FNID fixes
-# (2026-06-05); the old in-code name->ID matcher did not.
-#   _prepared/stats_long.csv   -> naive series (per unit_id)
-#   _out/stats_aggregated.csv  -> stable series (per stable_id)
-#   _out/remap.json            -> unit_id -> stable_id
-#   _prepared/{baseline,lineage}.csv -> name -> unit_id resolution
-# Inputs come from THIS pipeline (stages 05 and 06). The original hardcoded an
-# absolute path into one checkout of the stablebound regression tree.
+# Naive and stable series are read from THIS pipeline's outputs (stages 05 and
+# 06), the same data the paper's breakpoint notebooks consume.
+#   out/05_model_inputs/crop_stats_long.csv      -> naive series (per unit_id)
+#   out/06_stabilized/stats_aggregated.csv       -> stable series (per stable_id)
+#   out/06_stabilized/remap.json                 -> unit_id -> stable_id
+#   out/05_model_inputs/{baseline,lineage}.csv   -> name -> unit_id resolution
 # Find the repo without depending on the working directory. `__file__` exists
 # when this file runs as a script; a notebook cell has none, so fall back to the
 # cwd and walk up until the marker is found. That makes this work run as
@@ -108,7 +99,7 @@ pc.lines_table(LINES)
 # data_drop_years: the year(s) when the area actually drops in the DES data
 # (may differ from the lineage event year). Only Amritsar is drawn; the
 # manuscript shows one case.
-CASE_STUDIES = [                                                # EDIT: uncomment a case to draw it
+CASE_STUDIES = [                                                # EDIT: add a case to draw it
     {
         'name': 'Amritsar',
         'title': 'Amritsar (Punjab)',
@@ -118,42 +109,6 @@ CASE_STUDIES = [                                                # EDIT: uncommen
         'lineage_years': [2006],
         'description': 'Split into 2 districts in 2006 (Tarn Taran carved out)',
     },
-    # {
-    #     'name': 'Surguja',
-    #     'title': 'Surguja (Chhattisgarh)',
-    #     'states': ['Chhattisgarh', 'Madhya Pradesh'],
-    #     'stable_states': ['Madhya Pradesh'],  # the base year predates Chhattisgarh (2000)
-    #     'data_drop_years': [2011],
-    #     'lineage_years': [2011, 2012],
-    #     'description': 'Serial split: 2011 and 2012, creating 4 children',
-    # },
-    # {
-    #     'name': 'Karimnagar',
-    #     'title': 'Karimnagar (Telangana)',
-    #     'states': ['Telangana', 'Andhra Pradesh'],
-    #     'stable_states': ['Andhra Pradesh'],  # the base year predates Telangana (2014)
-    #     'data_drop_years': [2016],
-    #     'lineage_years': [2016],
-    #     'description': 'Split into 6 districts in 2016 (Telangana reorganization)',
-    # },
-    # {
-    #     'name': 'Raipur',
-    #     'title': 'Raipur (Chhattisgarh)',
-    #     'states': ['Chhattisgarh', 'Madhya Pradesh'],
-    #     'stable_states': ['Madhya Pradesh'],
-    #     'data_drop_years': [2011],
-    #     'lineage_years': [1998, 2012],
-    #     'description': 'DES reported pre-split area until 2011; then -69% drop',
-    # },
-    # {
-    #     'name': 'Nalgonda',
-    #     'title': 'Nalgonda (Telangana)',
-    #     'states': ['Telangana', 'Andhra Pradesh'],
-    #     'stable_states': ['Andhra Pradesh'],
-    #     'data_drop_years': [2016],
-    #     'lineage_years': [2016],
-    #     'description': 'Split into 3 districts in 2016',
-    # },
 ]
 
 # %% [markdown]
@@ -267,18 +222,6 @@ def plot_case_study(case, naive_ts, stable_ts):
         # (LINES, parameters cell).
         LINES['ours'].plot(ax, stable_ts['year'], stable_ts[col])
         LINES['naive'].plot(ax, naive_ts['year'], naive_ts[col])
-        
-        # # Overlay the log-linear trend used for detrending, so you can
-        # # sanity-check it against the actual series
-        # for ts, color in [(stable_ts, pc.C_STABLE), (naive_ts, pc.C_NAIVE)]:
-        #     d = ts[['year', col]].dropna()
-        #     d = d[d[col] > 0]
-        #     if len(d) < 3:
-        #         continue
-        #     coeffs = np.polyfit(d['year'], np.log(d[col]), deg=1)
-        #     trend = np.exp(np.polyval(coeffs, d['year']))
-        #     ax.plot(d['year'], trend, color=color, linewidth=1.0,
-        #             linestyle=':', alpha=0.7, zorder=2)
 
         # Shade the gap
         merged = pd.merge(
@@ -312,10 +255,6 @@ def plot_case_study(case, naive_ts, stable_ts):
         pc.panel_label(ax, chr(97 + i))
     return fig
 
-# --- ported from the Jupyter twin (2026-12-10) --- Michael's section, written in the .ipynb on
-# 2026-11-18 and never saved back to this file; it prints the shifts the manuscript types by hand
-# (Sect. 2.1: area -48%, production -46% at the 2006 split; yield drift 9% by 2022). The twin's
-# scratch cell `test = np.array([1,2,3,4,5]); test[:-1]` was not ported. Section numbers 5-7 follow the twin.
 # %% [markdown]
 # ## 5. How much do the area, production, and yield for Amritsar shift?
 # Calculates the drop in production and area, as well as the final yield drift between name-matched Amritsar and StableBound-India Amritsar.
@@ -334,7 +273,6 @@ def calculate_diffs(case, naive_ts, stable_ts):
         #look at the yield difference between the two series, expressed as a percentage of the naive yield
         'final_yield_diff': (merged['yield_naive'] - merged['yield_stable']) / merged['yield_naive'] * 100,
     })
-# --- end ported section ---
 
 # %% [markdown]
 # ## 6. Detrended variance
@@ -383,8 +321,7 @@ def main():
           f"stats_aggregated: {len(stats_agg):,} rows | "
           f"remap: {len(remap):,} entries")
 
-    # Collected so the manuscript's sigmas have a file behind them rather
-    # than existing only as stdout from a script someone ran once.
+    # Collected so the manuscript's sigmas have a file behind them.
     numbers = {}
 
     for case in CASE_STUDIES:
@@ -426,14 +363,13 @@ def main():
             'split_years': case['data_drop_years'],
             'metrics': case_numbers,
         }
-        # --- ported from the Jupyter twin (2026-12-10) --- the shifts the manuscript quotes
+        # The shifts the manuscript quotes
         diffs = calculate_diffs(case, naive_ts, stable_ts)
         split_year = case['data_drop_years'][0]          # 2006, from the case definition
         picked = diffs[diffs['year'].isin([split_year, diffs['year'].max()])]
         print(picked.to_string(index=False, float_format="{:,.2f}".format))
-        # --- end ported section ---
-        # --- the quoted shifts, written to the numbers file (2026-12-15) --- why: Sect. 2 of
-        # the paper types these by hand (area -48%, production -46% at the 2006 split, "a step
+        # The quoted shifts, written to the numbers file: Sect. 2 of
+        # the paper quotes these (area -48%, production -46% at the 2006 split, "a step
         # larger than any other year-to-year change", yield "under 1%" at the split, a 9% yield
         # drift by 2022); the file lets a rerun be checked against them. The naive yield's own
         # change at the split is added beside the gap that `calculate_diffs` reports, because

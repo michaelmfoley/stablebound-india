@@ -5,8 +5,7 @@
 The present-day district boundary file the pipeline and the figures read: 785 districts
 as of the 2024 vintage, each carrying the canonical `unit_id` of the `stablebound` India
 lineage, plus one feature with no `unit_id` for the disputed northern areas (below). Columns:
-`name`, `unit_id`, geometry. (Until 2026-12-17 this said the file also carries a `state`
-column; it does not. The state is used during matching and not kept.)
+`name`, `unit_id`, geometry. The state is used during matching and not kept.
 
 **Source.** Geolocet India district boundaries, <https://geolocet.com>, 2024 vintage. The
 northern outline (Aksai Chin, and the Pakistan-administered areas) comes from geoBoundaries
@@ -15,7 +14,7 @@ Pvt. Ltd. and lgdirectory.gov.in).
 
 **Derivation.** `tools/prepare_geolocet.py` and `tools/prepare_shapefile.py` in this
 repository: the raw Geolocet file is joined to the official 2021 state boundaries to add a
-state, then matched to the lineage on (name, state) to attach `unit_id`. Since 2026-12-17
+state, then matched to the lineage on (name, state) to attach `unit_id`.
 `prepare_shapefile.py` then repairs the geometry (`repair_geometry`, every change listed in
 its `repair_log.json`):
 

@@ -18,7 +18,7 @@ for two of the six seasons those differ:
     Rabi, Summer (Zaid)       sown in year Y, harvested in year Y+1
     Whole Year                no season: dated Y, except the Whole Year rows of a crop
                               its state files only as Rabi or Summer, dated Y+1
-                              (2026-12-23; the rule is in _whole_year_rule.py)
+                              (the rule is in _whole_year_rule.py)
 
 This dataset publishes the harvest year, because that is when the crop existed as
 a crop. 
@@ -153,9 +153,9 @@ def apply_harvest_year_rule(combined: pd.DataFrame) -> tuple[pd.DataFrame, pd.Da
     # .values to assign positionally: period_dates carries the filtered frame's
     # index, and aligning on it here would be a no-op for the rows being set.
     # Whole Year rows of the state-crops filed only as Rabi or Summer are a Rabi harvest:
-    # dated Y+1, with the Rabi window as their period (2026-12-23, Michael; the rule, its
-    # evidence and why are in _whole_year_rule.py). Added after get_period_dates, so the
-    # season rule itself is unchanged and the season label stays "Whole Year".
+    # dated Y+1, with the Rabi window as their period (the rule and its evidence are in
+    # _whole_year_rule.py). Applied after get_period_dates, so the season rule itself
+    # is unchanged and the season label stays "Whole Year".
     from _whole_year_rule import is_moved, rabi_state_crops
     whole_year_table = rabi_state_crops(combined)
     moved = is_moved(combined, whole_year_table) & is_placeable
@@ -319,7 +319,7 @@ def main() -> int:
 
     diagnostics_dir = out_dir / "02_diagnostics"
     n_diagnostics = write_diagnostics(tracker, diagnostics_dir)
-    # The Whole Year rule's moved state-crops and their evidence (2026-12-23); shipped in
+    # The Whole Year rule's moved state-crops and their evidence; shipped in
     # the deposit's supplementary/ folder.
     if whole_year_table is not None:
         whole_year_path = diagnostics_dir / "whole_year_rabi_dating.csv"

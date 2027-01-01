@@ -21,9 +21,8 @@
 # Raipur, and Surguja**. These are the roots; every later district is reached by
 # following *split* events forward in time to 2022.
 #
-# **Data source:** `_review/chhattisgarh_lineage_events.csv` (derived from
-# `stablebound/regression/india/_prepared/lineage.csv`), the same table behind the
-# paper's forest figure (`_review/chhattisgarh_lineage_tree.tex`).
+# **Data source:** the lineage table `out/05_model_inputs/lineage.csv`; section 1
+# derives Chhattisgarh's events from it.
 #
 # **Modelling choices**
 # - **Nodes** = administrative units, keyed by their stable ID (`IN.ADM2.xxxxx`). The
@@ -39,9 +38,6 @@
 
 # %%
 # --- Imports and paths -----------------------------------------------
-#
-# Ported from the authors' earlier network-figure notebook. Cell
-# content is unchanged except for this header and the events cell below.
 # %matplotlib inline
 import sys
 from pathlib import Path
@@ -113,16 +109,12 @@ pc.lines_table(LINES)
 # %%
 # --- Chhattisgarh lineage events -------------------------------------
 #
-# The original read paper/_review/chhattisgarh_lineage_events.csv, a 65-row file
-# that nothing in the repository generates -- so the figure was not actually
-# reproducible. The same 65 rows derive exactly from the lineage:
+# The events derive from the lineage:
 #
 #   seed  = the seven 1991 founder districts
 #   close = their descendants through territorial events (Split/Merge/Redistribute)
 #   events = every lineage row touching that closure, Coarse included
 #            (Coarse is the 2000 Madhya Pradesh -> Chhattisgarh transfer)
-#
-# Verified against the original CSV: 65 of 65 rows, none extra, none missing.
 FOUNDERS_1991 = ["Bastar", "Bilaspur", "Rajnandgaon", "Durg",
                  "Raigarh", "Raipur", "Surguja"]
 
@@ -433,9 +425,8 @@ for key, dy in NUDGE_SUBTREE.items():
 # %% [markdown]
 # ## 5. Draw the network
 #
-# Nodes are now **rounded label boxes** (flowchart style) rather than circles with
-# text squeezed inside — the box grows with the text, so the font is ~1.5× larger.
-# Fill colour still encodes the naming case (Okabe–Ito palette); a **bold black
+# Nodes are **rounded label boxes** (flowchart style); the box grows with the text.
+# Fill colour encodes the naming case (Okabe–Ito palette); a **bold black
 # border** marks the two multi-parent districts. All split edges — including
 # second-parent edges — are uniform gray arrows; second-parent edges keep a gentle
 # curve purely to avoid crossing other boxes, and they stay short because
@@ -461,8 +452,7 @@ for yr in col_years:
 
 # --- statehood marker (the Coarse events) ---
 x_state = year_to_x(2000)
-# The line is named in the legend ("Statehood (2000)"); an in-plot label
-# collided with the Durg arrows at this size, so there is none.
+# The line is named in the legend ("Statehood (2000)"), not labelled in the plot.
 LINES['statehood'].vline(ax, x_state, ymax=1.01)
 
 # --- labels (defined before edges: box widths set per-edge arrow margins) ---
@@ -515,13 +505,8 @@ ax.set_xticklabels(col_years)
 ax.tick_params(axis="x", length=2.5, color="0.4", labelsize=pc.TICK_SIZE*1.25)
 ax.set_xlabel("Boundary change year (axis compressed between distant events)", labelpad=6)
 
-#Added because networkx was not showing the x-axis ticks and labels in the notebook
+# Turn the x-axis ticks and labels back on (networkx hides them)
 ax.tick_params(bottom=True, labelbottom=True)
-# secax = ax.secondary_xaxis("top")
-# secax.set_xticks([xcol[y] for y in col_years])
-# secax.set_xticklabels(col_years, fontsize=13)
-# secax.tick_params(axis="x", length=4, color="0.4")
-# secax.spines["top"].set_color("0.4")
 
 ax.set_yticks([])
 for s in ("left", "right"):
@@ -538,9 +523,6 @@ legend = [
     Patch(facecolor=OKABE["founder"], edgecolor="#555", label="1991 Madhya Pradesh district"),
     Patch(facecolor=OKABE["new"],     edgecolor="#555", label="New-name child district"),
     Patch(facecolor=OKABE["kept"],    edgecolor="#555", label="Name-preserving child district"),
-    #Patch(facecolor="white", edgecolor="black", linewidth=1.0,
-    #      label="Multi-parent district"),
-    #Line2D([0], [0], color=OKABE["edge"], lw=ARROW_WIDTH, label="Split event"),   # networkx edges; not a Line
 ]
 if LINES['statehood'].show:
     legend.append(LINES['statehood'].handle())
@@ -556,7 +538,7 @@ plt.show()
 # ## 6a. Example Plot
 
 # %%
-# --- Poster panel: Surguja and Durg only (begin) ---
+# --- Poster panel: Surguja and Durg only ---
 # The full figure is too dense for the poster. This panel redraws two founder
 # families with larger text. It reuses G, tree, wrap, OKABE and the column-warp
 # rule from section 4. Every name it creates starts with P_ or p_, so nothing
@@ -668,7 +650,7 @@ p_ax.set_xlim(p_xlo, p_xhi)
 p_ax.set_ylim(p_ylo, p_yhi)
 p_ax.grid(False)
 
-# The founder entry no longer names a state, because the shading does. The
+# The founder entry names no state, because the shading does. The
 # legend is one column beside the plot, because the poster has spare width
 # but no spare height.
 p_legend = [
@@ -683,7 +665,6 @@ p_ax.legend(handles=p_legend, ncol=1, frameon=False, fontsize=P_TEXT_SIZE*1.25, 
 
 pc.save_figure(p_fig, "chhattisgarh_lineage_network_poster", fig_dir=OUT_DIR)   # not a paper figure
 plt.show()
-# --- Poster panel: Surguja and Durg only (end) ---
 
 # %% [markdown]
 # ## 7. Export the graph

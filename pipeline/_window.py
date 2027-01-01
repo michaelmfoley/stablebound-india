@@ -21,9 +21,8 @@ and they are not the same:
 Why the current values:
 
 * ``BASE_YEAR = 1998`` -- the first complete harvest year (see ANALYSIS_START), so the
-  stable boundary is the finest one valid over the released record. Until 2026-12-17
-  it was 1997, the first year of the DES crop window; 1998 gives 518 stable polygons
-  with statistics instead of 475. The partial harvest years outside the release (1997,
+  stable boundary is the finest one valid over the released record; it gives 518
+  stable polygons with statistics. The partial harvest years outside the release (1997,
   2023, 2024) are written by stage 05 as a separate, flagged file
   (out/05_model_inputs/crop_stats_partial_years.csv), by district and not stabilized
   (the stablebound package refuses statistics older than the base year), and the
@@ -37,9 +36,9 @@ Why the current values:
 * ``ANALYSIS_END = 2022`` -- the last year with all six seasons. From 2023 the record is
   Kharif/Rabi/Summer only: Autumn, Winter and Whole Year would have to come from
   agricultural year 2023-24, which only the DES 2021-24 workbook covers, and it
-  does not carry them. (Since 2026-12-23 2023 does hold some Whole Year rows: those
+  does not carry them. (2023 does hold some Whole Year rows: those
   of 2022-23 that the Whole Year rule dates at their second year, see
-  _whole_year_rule.py. Its own Whole Year rows, of 2023-24, are still missing.) The UPAG portal does not either -- it publishes Kharif,
+  _whole_year_rule.py. Its own Whole Year rows, of 2023-24, are missing.) The UPAG portal does not either -- it publishes Kharif,
   Rabi, Summer and a derived Total. So 2023 onward cannot be six-season complete
   from any currently available source, and 2022 is the natural end of the
   headline product.
@@ -55,10 +54,10 @@ Why the current values:
 from __future__ import annotations
 
 #: Stable boundary base year. Changing it changes the geometry.
-BASE_YEAR = 1998   # was 1997 until 2026-12-17; see the docstring
+BASE_YEAR = 1998   # see the docstring
 
 #: The release window (harvest years).Changing it changes what is released, but not what is analysed or plotted.
-RELEASE_START = 1998   # was 1997 until 2026-12-17: 1997 lacks Rabi and Summer
+RELEASE_START = 1998   # 1997 lacks Rabi and Summer
 RELEASE_END = 2022
 RELEASE_WINDOW = (RELEASE_START, RELEASE_END)
 
@@ -68,7 +67,7 @@ ANALYSIS_START = 1998
 ANALYSIS_END = 2022
 ANALYSIS_WINDOW = (ANALYSIS_START, ANALYSIS_END)
 
-#: Kept as aliases so nothing silently changes meaning mid-refactor. 
+#: Aliases of the analysis window.
 PUB_START = ANALYSIS_START
 PUB_END = ANALYSIS_END
 PUB_WINDOW = ANALYSIS_WINDOW

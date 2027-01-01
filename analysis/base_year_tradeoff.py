@@ -4,9 +4,9 @@ WHY
 ---
 A stable polygon built for base year B is valid from B onward. A later base year gives a
 finer mesh (fewer districts have to be pooled, because fewer changes lie ahead) and a
-shorter record. The manuscript's Usage Notes say so in words; a co-author asked
-(2026-09-15) for the number behind it: for every base year, the count of data points in
-the product built at that year. That count is not polygons times years. Pooling changes
+shorter record. The manuscript's Usage Notes say so in words; this script gives the
+number behind it: for every base year, the count of data points in the product built at
+that year. That count is not polygons times years. Pooling changes
 which cells exist (a merged group reports where its constituents did, once), and the
 crops reported change over the years, so the only way to get it is to build every
 product and count.
@@ -17,9 +17,7 @@ For each base year in [first, last] this runs `pipeline/06_harmonize.py --base-y
 into its own folder with its own manifest (`out/analysis/base_year_tradeoff/manifest.json`), so the
 shipped product's `out/manifest.json` is never touched. It counts each product, then
 deletes the folder (about 150 MB a base year, 3.9 GB in all) unless --keep-products.
-Every run builds every base year afresh: until 2026-12-16 a base year whose product was
-already on disk was skipped, so the counts could predate the data they describe. It
-counts, per base year:
+Every run builds every base year afresh. It counts, per base year:
 
   n_data_points            area + production rows (the NstabilizedRows definition)
   n_area_rows, n_production_rows, n_yield_rows
@@ -62,7 +60,7 @@ sys.path.insert(0, str(REPO / "pipeline"))
 from _window import BASE_YEAR, RELEASE_END  # noqa: E402
 
 STAGE06 = REPO / "pipeline" / "06_harmonize.py"
-OUT = REPO / "out" / "analysis" / "base_year_tradeoff"   # this script's own folder (out/analysis/base_year_tradeoff until 2026-12-16)
+OUT = REPO / "out" / "analysis" / "base_year_tradeoff"   # this script's own folder
 SUMMARY_CSV = OUT / "base_year_tradeoff.csv"
 SUMMARY_JSON = OUT / "base_year_tradeoff.json"
 

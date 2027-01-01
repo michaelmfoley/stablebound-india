@@ -26,11 +26,10 @@ not (DES, stage-05 long file):
     sugarcane  Moradabad  69,975 ->  53,415 ha
 
 With Amroha as the parent, the stable polygon of Amroha + Budaun + Sambhal
-gained Moradabad's two tehsils in 2012 (+19.9 % wheat), and Moradabad's own
-stable series silently lost them. Found 2026-12-24 while documenting the six
-breakpoints flagged only in the stabilised series (Amroha wheat 2012 was one).
+gains Moradabad's two tehsils in 2012 (+19.9 % wheat), and Moradabad's own
+stable series silently loses them.
 
-THE CHANGE (Michael, 2026-12-24)
+THE CHANGE
 
     delete  2012 Split  00659 Amroha    -> 00863 Amroha     (no split happened)
     change  2012 Split  00659 Amroha    -> 00827 Sambhal
@@ -39,8 +38,8 @@ THE CHANGE (Michael, 2026-12-24)
 
 Moradabad's continuation takes a new id, the convention for every split
 child here including the same-name one (see fix_06). 01128 is the next id
-after the current maximum, 01127. Amroha keeps 00659 throughout; 00863 is no
-longer used. The modern map (data/India_modern_with_ids.geojson) is
+after the current maximum, 01127. Amroha keeps 00659 throughout; 00863 leaves
+the table. The modern map (data/India_modern_with_ids.geojson) is
 regenerated from this table by tools/prepare_shapefile.py, which gives
 Moradabad 01128 and Amroha 00659.
 
@@ -49,7 +48,7 @@ and unchanged.
 
 NOT CHANGED: the FEWS NET relationship file already issued
 (HarvestStat-Asia/fdw/IN/issued/IN_GeographicUnitRelationship.csv) carries
-the same Amroha -> Sambhal row in FEWS codes; telling them is a separate step.
+the same Amroha -> Sambhal row in FEWS codes; this script does not edit it.
 
 REVERSIBLE: restore the three rows and re-run prepare_shapefile.py.
 """
@@ -74,7 +73,7 @@ def main() -> int:
     df = pd.read_excel(RT)
     before = len(df)
 
-    # Preconditions: the table is exactly as found on 2026-12-24.
+    # Preconditions: the table is exactly as it is before this fix.
     y12 = df.EVENT_YEAR == 2012
     amroha = df[y12 & (df.PARENT_ID == AMROHA)]
     if sorted(amroha.CHILD_ID) != sorted([AMROHA_2012, SAMBHAL]):

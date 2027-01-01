@@ -75,7 +75,7 @@ CM = 1 / 2.54
 W_SINGLE = 8.3 * CM    # one column
 W_MID = 12.0 * CM      # the width most paper figures are placed at
 W_FULL = 17.0 * CM     # full text width (Copernicus allows 17.7)
-# Old names, kept so nothing outside this module breaks; new code uses W_*.
+# Aliases of W_SINGLE and W_FULL, for code that uses these names; new code uses W_*.
 SINGLE_COL = W_SINGLE
 DOUBLE_COL = W_FULL
 DPI = 300
@@ -108,7 +108,7 @@ C_REF = "#1f77b4"       # blue — the first external reference on a panel (ICRI
 C_REF2 = "#009E73"      # green — a second reference on the same panel (FAOSTAT)
 C_SEAM = "0.55"         # grey — seams, thresholds, scale bars
 LINE_FRAME = 0.8        # thin dashed black: this record restricted to a reference's footprint
-C_STABLE = C_OURS       # old name; the stable product is now drawn in black
+C_STABLE = C_OURS       # alias of C_OURS: the stable product is drawn in black
 C_SPLIT = "#d62728"     # red — vertical marker at a split year
 C_FILL = "#d62728"      # red — fill between the naive and stable series
 C_GREY = "#cccccc"      # light grey — districts unaffected by any split
@@ -132,8 +132,7 @@ SEASON_COLORS = {
 # ── Paper figures: file name -> (folder under out/, width) ─────────────────
 #: Every figure the manuscript places, under the file name the paper uses, with the
 #: folder of out/ its script saves it in and the width it is placed at. Each figure is
-#: saved once, under this name (2026-12-16: the second copy under a separate
-#: "manuscript name" is gone). tests/test_figure_dims.py checks the widths; the README's
+#: saved once, under this name. tests/test_figure_dims.py checks the widths; the README's
 #: figure map says which script makes each one.
 PAPER_FIGURES = {
     "case_study_amritsar":            ("figures/case_study_amritsar", W_MID),

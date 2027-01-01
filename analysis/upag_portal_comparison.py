@@ -57,18 +57,6 @@ AGG_CROPS = {
 }
 AGG_SEASONS = {"Total"}
 
-#: Vestigial, and deliberately left empty: **both sides are keyed on the agricultural
-#: year**, so no season needs an offset here.
-#:
-#: It exists because this file once had to guess. When it was written, `Year` in our
-#: statistics was the first year of the agricultural pair for EVERY season, which made
-#: it the sowing year for Rabi and Zaid and contradicted the manuscript's stated convention. That
-#: was corrected on 2026-08-27 -- `add_season` now overwrites `Year` with the harvest
-#: year (`_standardize.py:251`), Rabi and Summer at Y+1 -- and this comparison must not
-#: re-derive the mapping from either convention. It reads `Source Year`, which carries
-#: the raw "2015-2016" label unchanged through stage 02 and is the only column that
-#: means the same thing on both sides of the join. See `load_old`.
-
 #: Spelling differences between the portals. Verified one-to-one, not guessed:
 #: each pair is the same crop under two spellings and never co-occurs.
 CROP_ALIASES = {
@@ -126,7 +114,7 @@ def load_upag(folder: Path) -> pd.DataFrame:
     # Every season keys on the agricultural START year here -- no per-season
     # offset. This comparison is done entirely in agricultural-year space,
     # because that is what UPAG's column labels ("2013-14") carry. See the note
-    # in load_old() for what happened when the two sides disagreed about this.
+    # in load_old() for how our side is aligned to it.
     upag["year"] = upag["agyear"].str.slice(0, 4).astype(int)
 
     # NOTE the short column names. "s", "d" and "c" are the join key AND they
@@ -152,10 +140,9 @@ def load_old(path: Path) -> pd.DataFrame:
     keep["s"] = keep["Admin 1"].map(norm_name)
     keep["c"] = keep["Source crop"].map(norm_crop)
     # Align on the AGRICULTURAL year, which is what UPAG's column labels carry.
-    # `Year` is the HARVEST year (Rabi and Summer at Y+1) and reading it here put
-    # those two seasons a year out against UPAG: 59.6% agreement instead of 99.3%,
-    # with 37,763 of 38,342 disagreements in Rabi and Summer alone. `Source Year`
-    # preserves the "2015-2016" label through stage 02 for exactly this.
+    # `Year` is the HARVEST year (Rabi and Summer at Y+1), so reading it here would put
+    # those two seasons a year out against UPAG. `Source Year` keeps the raw
+    # "2015-2016" label through stage 02, so its first four digits are the agricultural year.
     keep["year"] = pd.to_numeric(
         keep["Source Year"].astype(str).str.slice(0, 4), errors="coerce")
     return keep

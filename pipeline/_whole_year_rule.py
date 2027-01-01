@@ -1,16 +1,13 @@
 """Harvest year for the Whole Year rows of crops a state files only as Rabi or Summer.
 
-Added 2026-12-23 (Michael; tested in a scratch build on 2026-12-22 first).
-
 WHY. A Whole Year row has no season, and stage 02 dates it at the first year of its
 agricultural year, Y. That is the harvest year of a Kharif crop but the sowing year of a
 Rabi or Summer crop. Where a state files a crop only as Rabi or Summer, its Whole Year
-rows were therefore one year early on the harvest-year axis. The clearest case is Madhya
-Pradesh's 2009-10 record, filed entirely as Whole Year: national wheat area read 16.4 %
-above FAOSTAT in 2009 and 15.6 % below in 2010, and +0.3 % and +0.1 % once its wheat rows
-are dated at 2010. `_standardize.py` had noted the plan for "a crop-specific offset
-depending on whether or not the crop is primarily grown in Rabi or Kharif"; this is that
-offset, decided per (state, crop) from the state's own seasonal filings.
+rows dated at Y are one year early on the harvest-year axis. The clearest case is Madhya
+Pradesh's 2009-10 record, filed entirely as Whole Year: with its wheat rows dated at 2009,
+national wheat area is 16.4 % above FAOSTAT in 2009 and 15.6 % below in 2010; dated at
+2010, +0.3 % and +0.1 %. This module supplies a crop-specific offset, decided per
+(state, crop) from the state's own seasonal filings.
 
 THE RULE. A Whole Year row is dated at the second year of its agricultural year, Y+1,
 when its crop, in its state (`Admin 1` as reported):
@@ -24,16 +21,16 @@ and End Period, set to the Rabi window) changes: the season label stays `Whole Y
 and `Source Year` still names the agricultural year. The release marks every moved row
 with MARKER in its `notes` column (stage 04's district file, stage 06b's stable files).
 
-WHAT IT SELECTS (2026-12-22 build): 32 state-crops, 2,731 Whole Year rows, 10.77 Mha.
+WHAT IT SELECTS: 32 state-crops, 2,731 Whole Year rows, 10.77 Mha.
 Any MIN_SHARE from 0.90 to 0.99, and any MIN_YEARS from 3 to 5, selects the same 32: the
 lowest yearly Rabi/Summer share of the 165 annual state-crops with 5 or more seasonal
 years is 0.99 or more for these 32, 0.81-0.88 for two (Jammu and Kashmir garlic 0.81,
 Andhra Pradesh coriander 0.87), and at most 0.40 for the other 131. At MIN_YEARS 8 three
 drop out (Bihar onion, Madhya Pradesh khesari, Meghalaya onion); at 1-2 years, 15 thinly
-evidenced state-crops would join, which is why the minimum is 5. Decided with Michael
-2026-12-23: 0.99 and 5 years, onion kept in (the rule is not tuned to FAOSTAT), Madhya
-Pradesh barley not moved (its lowest share is 0: in some years it files barley only in a
-first-year season), and the FDW products left on their own dating.
+evidenced state-crops would join, which is why the minimum is 5. The rule uses 0.99 and
+5 years; onion stays in (the rule is not tuned to FAOSTAT); Madhya Pradesh barley is not
+moved (its lowest share is 0: in some years it files barley only in a first-year season);
+the FDW products keep their own dating.
 
 Each moved state-crop, with its evidence, is written by stage 02 to
 out/02_diagnostics/whole_year_rabi_dating.csv and shipped in the deposit's supplementary/.

@@ -1,13 +1,10 @@
 """ICRISAT's district-apportioning rule, applied to StableBound-India's districts.
 
-WHY THIS IS A MODULE
---------------------
-`analysis/icrisat_comparison.py` (the paper's comparison with ICRISAT, Sect. 4.4) applies it. The
-code was moved here unchanged on 2026-11-22 from sections 1, 2 and 3b of
-`analysis/extension_apportioning.py`, the research notebook on the ICRISAT extension, so that both
-used one copy; that notebook was archived on 2026-12-16 (`archive/analysis/`). Only the wrapping
-changed: the cells' globals became attributes of `IcrisatRule`, and the series helpers take their
-inputs as arguments.
+USE
+---
+`analysis/icrisat_comparison.py` (the paper's comparison with ICRISAT, Sect. 4.4) applies it.
+`IcrisatRule` holds the parent table, the polygons and the routing as attributes; the series
+helpers take their inputs as arguments.
 
 THE RULE (ICRISAT DLD documentation, Appendix 1 and 3; PDF beside ICRISAT's shapefile)
 ---------------------------------------------------------------------------------
@@ -20,12 +17,11 @@ the same procedure, in this order:
 3. Otherwise, a district lying at least `NEST_SHARE` inside one 1966 district goes to it whole
    (ICRISAT's single-parent case, placed by geometry).
 4. Otherwise the district is left out (route "outside"). ICRISAT's documentation has no step
-   for it. Until 2026-12-15 such a district was apportioned by our own weighting (land share,
-   slivers under `SLIVER_SHARE` dropped, the rest renormalized); that is now opt-in
-   (`own_weighting=True`, used only by the archived extension_apportioning.py). In the 1998-2017 comparison
-   window it reached only Puducherry and Daman, which ICRISAT's 20 states do not include, so
-   it added their crops to ICRISAT's South Arcot / Cuddalore and Valsad. The other eight
-   districts it reached were formed in 2020-22 and have no data before 2022.
+   for it. Apportioning such a district by our own weighting (land share, slivers under
+   `SLIVER_SHARE` dropped, the rest renormalized) is opt-in (`own_weighting=True`). In the
+   1998-2017 comparison window that weighting reaches only Puducherry and Daman, which ICRISAT's
+   20 states do not include, so it adds their crops to ICRISAT's South Arcot / Cuddalore and
+   Valsad. The other eight districts it reaches were formed in 2020-22 and have no data before 2022.
 A name counts only when the ICRISAT district it names overlaps the district's polygon, which
 settles names used in two states (Bilaspur, Hamirpur). A district with less than
 `COVERAGE_SHARE` of its polygon in ICRISAT's districts is outside ICRISAT's 20 states.
@@ -47,14 +43,14 @@ import numpy as np
 import pandas as pd
 import shapely
 
-# --- Parameters of the rule (moved from extension_apportioning.py's Parameters cell) ---------
+# --- Parameters of the rule ------------------------------------------------------------------
 NEST_SHARE = 0.9                   # a district lying this much inside one 1966 district goes to it whole (ICRISAT's single-parent case)   # EDIT
 COVERAGE_SHARE = 0.5               # a district or group is inside ICRISAT's coverage when this share of it lies in ICRISAT's districts
 SLIVER_SHARE = 0.02                # land shares below this are digitizing slivers, dropped before renormalizing   # EDIT
 GUR_FACTOR = 10                    # ICRISAT reports sugarcane production as gur, about a tenth of cane
 EQUAL_AREA_CRS = "ESRI:102028"     # India Lambert azimuthal equal-area, as in fig06
 SEASON_SHIFT = {"Rabi": -1, "Summer": -1}   # harvest year to ICRISAT's agricultural year, by season
-# ...and -1 for a Whole Year row stage 02 dated at its second year (dated_as_rabi below; 2026-12-23).
+# ...and -1 for a Whole Year row stage 02 dated at its second year (dated_as_rabi below).
 WHOLE_YEAR_DATED_AS_RABI_SHIFT = -1
 
 VARIABLES = ["area", "production"]
@@ -93,13 +89,13 @@ NAME_ALIASES = {"rangareddi": "rangareddy", "barpeta": "barapet", "jyotibaphulen
 # and Pudukkottai (508) Periyar's (Coimbatore 100%). ICRISAT's statistics follow the table as
 # printed: applied literally (with the alias erode -> periyar), Coimbatore, Trichy and Thanjavur match
 # ICRISAT within 1% in about 60% of crop-years 1998-2017, like the rest of Tamil Nadu, against at most 1% with
-# the parents swapped back (scratch checks, 2026-11-21).
+# the parents swapped back.
 AS_PRINTED = {507, 508}
 # Three of Gujarat's 2013 districts that ICRISAT's statistics split by another district's Appendix 3
 # row: Botad by Morbi's (2056), Morbi by Gir Somnath's (2054), Gir Somnath by Botad's (2051). Found
 # by a non-negative least-squares fit of ICRISAT's 2014-2017 values in the seven Saurashtra parents
 # on our districts' values: the fitted weights are exactly these rows, and parent-crop-years within
-# 1% of ICRISAT rise from 45% (rows as printed) to 86% (scratch check, 2026-11-21). Our key -> code.
+# 1% of ICRISAT rise from 45% (rows as printed) to 86%. Our key -> code.
 # A validation holds these out (`published_weights`): fitting to the record being scored is circular.
 AS_APPLIED = {"botad": 2056, "morbi": 2054, "girsomnath": 2051}
 
@@ -169,7 +165,7 @@ def land_weights(shares):
 class IcrisatRule:
     """ICRISAT's parent table and our districts routed by it.
 
-    Attributes (the former notebook globals): `parent_table`, `base_codes`, `multi_parent`,
+    Attributes: `parent_table`, `base_codes`, `multi_parent`,
     `table_summary`; `units_geo`, `icrisat_eq`, `unit_land_share`; `unit_names`, `base_by_name`,
     `new_by_name`; `route`, `weights` (as applied), `own_weighted`; `published_weights`, `held_out`.
 
@@ -331,7 +327,7 @@ def icrisat_series(icrisat_wide, variable, prefix_to_crop=PREFIX_TO_CROP):
 
 def dated_as_rabi(df):
     """1 for a Whole Year row stage 02 dated at the second year of its agricultural year, else 0
-    (pipeline/_whole_year_rule.py, 2026-12-23). Read from stage 05's list of those rows, keyed on
+    (pipeline/_whole_year_rule.py). Read from stage 05's list of those rows, keyed on
     unit_id, year, season, variable, in harvest years: crop_stats_long.csv itself cannot tell a
     moved Whole Year row from an unmoved one."""
     from pathlib import Path

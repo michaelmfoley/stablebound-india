@@ -17,7 +17,7 @@ child, which took a new name, matches nothing at all: its land was part of the
 base-year parent, but no base-year statistic will ever be attributed to it.
 
 So every modern district falls into exactly one of four classes, relative to a
-base year (default `_window.BASE_YEAR`, 1998 since 2026-12-17: the first complete
+base year (default `_window.BASE_YEAR`, 1998: the first complete
 harvest year of the DES crop window):
 
     matched        its own base-year unit. Area and name both fine.
@@ -29,7 +29,7 @@ harvest year of the DES crop window):
 
 The headline is (misattributed + unmatchable) as a share of total area.
 
-This stage remains outside `make all` because it answers a motivating question
+This stage is outside `make all` because it answers a motivating question
 about the data rather than producing any part of the product.
 
     python pipeline/08_misattribution.py
@@ -271,7 +271,7 @@ def main() -> int:
     parser.add_argument("--shapefile", default=None)
     parser.add_argument("--out-dir", default="out/08_misattribution")
     parser.add_argument("--manifest", default="out/manifest.json")
-    from _window import BASE_YEAR   # 2026-12-17, base-1998 branch: was a typed 1997
+    from _window import BASE_YEAR   # the default --base-year
     parser.add_argument("--base-year", type=int, default=BASE_YEAR)
     parser.add_argument("--modern-year", type=int, default=2024)
     parser.add_argument("--exclude-jk", action="store_true",

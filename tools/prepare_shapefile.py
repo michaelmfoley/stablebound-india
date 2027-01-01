@@ -15,10 +15,6 @@ Writes (to ``--out-dir``, default ``tools/_prepared/``):
       (review-ready).
     - `match_review.txt` — human-readable summary.
 
-Moved here 2026-11-19 from the stablebound package's tools/india/. Changed:
-the lineage comes from the master instead of the package's bundled copy (same
-tables), the input path is this repo's data/, and --out-dir was added.
-
 Algorithm comes from ``stablebound.match.propose_shapefile_mapping``;
 this script is just the I/O wrapper around the India lineage plus one
 India-specific override dict (MANUAL_OVERRIDES in ``india_overrides.py``).
@@ -72,17 +68,16 @@ SKETCHY_FUZZY_THRESHOLD = 0.90
 DEFAULT_OUT_DIR = Path(__file__).resolve().parent / "_prepared"
 
 
-# --- geometry repair and India's northern outline (begin, 2026-12-17) ---
-# Why: the Geolocet file as matched had (1) 35 self-intersecting district
+# --- geometry repair and India's northern outline ---
+# The Geolocet file as matched has (1) 35 self-intersecting district
 # polygons, (2) a stray 0.9 km2 feature with no district ("Security Men Path
-# Way", 83.04 E 24.22 N), (3) 39 places inside India that no district covered,
+# Way", 83.04 E 24.22 N), (3) 39 places inside India that no district covers,
 # the largest 1,160.6 km2 around the Gir forest between Junagadh, Gir Somnath
 # and Amreli, and (4) a national outline that leaves out the northern areas
-# India claims, which is not acceptable in India. Michael decided on 2026-12-17
-# to keep Geolocet's districts and coastline and take only the northern areas
-# from geoBoundaries IND ADM2 (2021; Pathways Data + LGD; credited in the
-# README). Before/after maps of every change were inspected by Michael the
-# same day. Districts the repair does not touch keep their exact geometry.
+# India claims. The repair keeps Geolocet's districts and coastline and takes
+# only the northern areas from geoBoundaries IND ADM2 (2021; Pathways Data + LGD;
+# credited in the README). Districts the repair does not touch keep their exact
+# geometry.
 GEOBOUNDARIES_PATH = resolve(
     "data/boundary_sources/geoBoundaries_IND_ADM2_2021/geoBoundaries-IND-ADM2.geojson")
 AREA_CRS = "ESRI:102028"  # Asia South Albers equal area; for the log only
@@ -183,7 +178,6 @@ def repair_geometry(geo: gpd.GeoDataFrame, gb: gpd.GeoDataFrame) -> tuple[gpd.Ge
     if not geo.is_valid.all():
         raise SystemExit("repair_geometry left an invalid polygon")
     return geo[["name", "geometry", "unit_id"]], log
-# --- geometry repair and India's northern outline (end) ---
 
 
 def india_normalizer(name: str) -> str:
@@ -209,11 +203,10 @@ def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     print(f"Loading shapefile: {SHAPEFILE_PATH.name}")
-    # prepare_geolocet.py writes a .cpg declaring UTF-8, so the encoding is no
-    # longer a guess. The explicit argument stays as a belt-and-braces: without
-    # it the raw file's readers fell back to Latin-1 and mangled Mahe,
-    # Tseminyu, Zunheboto and Chumoukedima badly enough that two lost their
-    # ids entirely.
+    # prepare_geolocet.py writes a .cpg declaring UTF-8; the explicit encoding
+    # also covers a file without one, which readers would read as Latin-1,
+    # mangling Mahe, Tseminyu, Zunheboto and Chumoukedima badly enough that two
+    # lose their ids entirely.
     gdf = gpd.read_file(SHAPEFILE_PATH, encoding="utf-8")
     print(f"  {len(gdf)} features")
 

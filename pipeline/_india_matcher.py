@@ -1,28 +1,16 @@
 """India DESAGRI crop-statistics → lineage ADM2_ID matcher.
 
-Used by stage 04 (``pipeline/04_attach_ids.py``). Moved here 2026-11-19 from
-the stablebound package's ``stablebound.india`` submodule, which held the only
-India-specific code in the package; the package is now country-neutral. The
-file is unchanged apart from this note and its imports, which now use the
-package's public lineage-walk helpers instead of private names.
-
-Resolves each raw stats row's
+Used by stage 04 (``pipeline/04_attach_ids.py``). Resolves each raw stats row's
 ``(Admin 1, Admin 2, Year)`` triple to a canonical lineage ``ADM2_ID`` with a
 year-aware, multi-pass name matcher: exact / normalized / fuzzy matching
 against the per-year admin snapshot, a manual-override table for known aliases,
-and a U2 ancestor walk that maps a name reported under a post-split id back to
+and an ancestor walk that maps a name reported under a post-split id back to
 the year-compatible ancestor.
 
 Public entry point::
 
     match_stats_to_lineage(stats_df, snapshots, name_log, lineage=lineage)
         -> (match_map, unmatched, match_log, ancestor_diag)
-
-Moved into the package 2026-07 from the legacy standalone script
-``scripts/india/.../2_stats_pipeline_IN_v2.py`` so the India stats pipeline has
-no required code outside ``stablebound``. Only the matcher moved; that script's
-stable-boundary aggregation is superseded by ``stablebound.stats`` /
-``stablebound.boundary`` and was left behind.
 """
 
 import re
@@ -98,9 +86,8 @@ def similarity(a, b):
 
 # Hand-written translations from the name a district goes by in the published
 # statistics to the name the boundary records use for the same place. Each one
-# was added because a real row failed to match and a person checked what it
-# should have been; none is guessable, which is why they are listed rather
-# than derived.
+# maps a reported name that fails every automatic match; none is guessable,
+# which is why they are listed rather than derived.
 #
 # Three kinds of entry, and the difference matters when maintaining this:
 #   - different spellings of one name ("Ahmedabad" / "Ahmadabad"), which are
@@ -202,7 +189,7 @@ STATS_MANUAL_OVERRIDES = {
 # ============================================================
 
 # ------------------------------------------------------------------
-# Year-validation helpers (added 2026-06-05 for U2 fix).
+# Year-validation helpers.
 # After each match pass picks an ADM2_ID, verify the ID was alive in
 # the row's year. If not, walk the lineage's ancestor chain for a
 # year-compatible alternative.
@@ -219,18 +206,9 @@ def _build_year_alive_index(snapshots) -> dict[str, set[int]]:
 def _build_parents_map(lineage) -> dict[str, set[str]]:
     """{child_id: set(parent_ids)} from lineage events (excluding self-loops).
 
-    Raises on the wrong column case rather than returning an empty map.
-
-    This used ``e.get('PARENT_ID')``, and ``Series.get`` returns None for a
-    missing key instead of raising. Handed a frame using the package's
-    canonical lowercase columns -- which is what ``LineageGraph.events`` and
-    ``read_relationship_table`` both produce -- every row failed the notna
-    check and the function returned ``{}`` with no error at all.
-
-    The ancestor walk then found no candidates for any row, so
-    ``match_stats_to_lineage`` tagged them ``no_ancestor`` and dropped them.
-    A silently empty index does not fail; it quietly discards data, which is
-    the worst way for this to go wrong.
+    Raises on the wrong column case rather than returning an empty map: an
+    empty map would leave the ancestor walk with no candidates, and every row
+    would be tagged ``no_ancestor`` and dropped.
     """
     required = {'PARENT_ID', 'CHILD_ID'}
     missing = required - set(lineage.columns)
@@ -257,13 +235,9 @@ def _build_parents_map(lineage) -> dict[str, set[str]]:
     return dict(out)
 
 
-# The ancestor walk itself is shared with the generic matcher rather than
-# copied. Two copies of the code that decides *which unit a row's data lands
-# on* is precisely the drift that produces silent misattribution: the two
-# would diverge on a fix applied to one and not the other, and nothing would
-# fail. Before consolidating, the two sets were checked equivalent over 9,000
-# randomised inputs (0 mismatches); importing makes divergence impossible
-# rather than merely unlikely.
+# The ancestor walk itself is imported from the generic matcher rather than
+# copied, so the code that decides *which unit a row's data lands on* exists
+# only once and cannot diverge between two copies.
 #
 # Only the index *builders* stay here, because they differ in input shape:
 # these read India's uppercase snapshot/lineage DataFrames, while the generic
@@ -326,14 +300,15 @@ def match_stats_to_lineage(stats_districts, snapshots, name_log, lineage=None):
     then fall back to all-years lookup. This ensures that e.g. "Anantapur" in
     year 2000 maps to the pre-Telangana ID, not the post-reorganization one.
 
-    U2 fix (2026-06-05): when a year-unaware pass (exact_all, name_only,
+    When a year-unaware pass (exact_all, name_only,
     fuzzy) returns an ID that did NOT exist in stats_year, walk the
     lineage ancestor chain for a year-compatible alternative.
         - 1 compatible ancestor → use it; method tagged "+ancestor_walk"
-        - 2+ compatible ancestors → pick earliest-created, tag "+ambiguous_pick_earliest"
+        - 2+ compatible ancestors → prefer those carrying the reported name, then
+          those alive in stats_year; pick earliest-created, tag "+ambiguous_pick_earliest"
         - 0 compatible ancestors → mark unmatched (no_ancestor)
     Requires `lineage` for the ancestor walk; if not provided, year-
-    validation is skipped (legacy behavior).
+    validation is skipped.
 
     Returns:
       match_map: {(Admin1, Admin2, Year): (ADM2_ID, match_method)}
@@ -344,7 +319,7 @@ def match_stats_to_lineage(stats_districts, snapshots, name_log, lineage=None):
     year_lookup, all_lookup, name_only_lookup = build_snapshot_lookup(snapshots)
     ncl_lookup = build_name_change_reverse(name_log, snapshots)
 
-    # U2 fix: build year-validation structures if lineage was provided
+    # Build year-validation structures if lineage was provided
     if lineage is not None:
         year_alive_index = _build_year_alive_index(snapshots)
         parents_map = _build_parents_map(lineage)
@@ -357,7 +332,7 @@ def match_stats_to_lineage(stats_districts, snapshots, name_log, lineage=None):
     ancestor_diag: list[dict] = []
 
     # Names each list ID has carried, and the rename log's names at level 2, for the
-    # "prefer the name's own ID" rule in _validate below (2026-12-16).
+    # "prefer the name's own ID" rule in _validate below.
     names_by_id: dict[str, set[str]] = defaultdict(set)
     for adm2_id_, adm2_name_ in snapshots[['ADM2_ID', 'ADM2_NAME']].drop_duplicates().itertuples(index=False):
         names_by_id[adm2_id_].add(normalize_district(adm2_name_))
@@ -408,34 +383,16 @@ def match_stats_to_lineage(stats_districts, snapshots, name_log, lineage=None):
         # Several fit. Take the oldest and write the alternatives to the
         # diagnostic file, since this was a judgement call, not a fact.
         if len(candidates) > 1:
-            # --- Prefer a district that existed in the stats year itself (2026-12-15) ---
-            # Why: the walk accepts districts within a one-year tolerance either side, so a
-            # district retired the year before can compete with the one that existed that
-            # year, and "earliest created" then picks the retired one. That happened to 10
-            # names (189 rows): the eight Chhattisgarh districts in 1999 (our 1999 list files
-            # them under Madhya Pradesh, so the exact-year match fails), Ballari 1998 (list
-            # spells it Bellary) and Amroha 1998 (list calls it Jyotiba Phule Nagar). Each got
-            # its pre-split parent's retired ID, e.g. Raipur 1999 -> 00231 instead of 00686,
-            # and stage 06 then set all 189 rows aside as late rows (3 of the retired IDs have
-            # no map polygon). Rule now: if any candidate existed in the stats year, choose
-            # among those; only if none did, fall back to the tolerance. Tested in memory
-            # before the change: exactly those 10 names (189 rows) moved, nothing else.
-            #
-            # --- First prefer the reported district's own ID (2026-12-16, Michael) ---
-            # Why: a new district reported one year before our list has it may use its own
-            # ID (the tolerance above). But when its name also belongs to a later ID (Baloda
-            # Bazar splits again in 2022), the all-years lookup returns that later ID, the
-            # walk offers the parent and the district's own ID, and the rule above picked the
-            # parent. So Baloda Bazar 2012 went to old Raipur while its sibling Gariaband
-            # 2012 kept its own ID. Rule now: if any candidate carries the reported name,
-            # choose among those first. 11 name-years (161 rows) move to their own IDs:
-            # Kanchipuram, Tiruvallur, Imphal East and Amroha 1997; Dantewada, Janjgir-Champa,
-            # Koriya and Champhai 1998; Paschim Medinipur 2002; Baloda Bazar 2012; Jayashankar
-            # Bhupalpally 2016. An old name in its split year (Raipur 2012) still goes to the
-            # old ID, because both candidates carry its name. Measured before the change in a
-            # full 04-06 rerun: only those rows change ID; no released value changes; 57 cells
-            # go from complete to incomplete, each because another part of the old district
-            # did not report that crop.
+            # The candidates are narrowed in two steps before the earliest created is taken.
+            # 1. If any candidate carries the reported district's own name, choose among
+            #    those. A new district reported one year before the list has it then keeps
+            #    its own ID even when its name also belongs to a later ID (Baloda Bazar 2012).
+            #    An old name in its split year (Raipur 2012) goes to the old ID, because both
+            #    candidates carry its name.
+            # 2. If any of those existed in the stats year itself, choose among them; only
+            #    if none did, fall back to the walk's one-year tolerance. A district retired
+            #    the year before then cannot beat the one in force that year (Raipur 1999
+            #    goes to 00686, not its pre-split parent's 00231).
             pool = _own_name_candidates(candidates, adm2_id, dist_name) or candidates
             alive_that_year = [c for c in pool
                                if stats_year in year_alive_index.get(c, set())]

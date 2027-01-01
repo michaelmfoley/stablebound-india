@@ -31,8 +31,8 @@
 # after their split they report as two. So the count can rise with a later base year
 # even though the window shrinks by a year. The base-year mesh restricted to the same
 # years (`n_data_points_base_mesh`, what a user gets by keeping the coarsest product and
-# simply starting later) isolates that effect; it stays in the counts table but is no
-# longer drawn (2026-12-23, Michael: a coauthor found the second line confusing).
+# simply starting later) isolates that effect; it stays in the counts table but is
+# not drawn.
 
 # %% [markdown]
 # ## 1. Setup & constants
@@ -78,13 +78,11 @@ LINES = {
     'polygons':  pc.Line('Stable polygons with statistics', color=pc.C_OURS, marker='o', ms=pc.MARKER_REF, lw=pc.LINE_OURS),
     'ceiling':   pc.Line('Present-day districts', color=pc.C_SEAM, ls=':', lw=pc.LINE_GUIDE),
 }
-# --- paper wording (2026-12-11) --- the manuscript's figure (Overleaf, 2026-09-16) carries Michael's
-# legend labels, which existed only in the Jupyter twin and were lost; restored here so the paper
+# Paper wording: the legend labels of the manuscript's figure, set here so the paper
 # figure is reproducible.
 LINES['product'].label = 'Base year $t_0$'
 LINES['polygons'].label = 'Stable polygons\nwith statistics'
 LINES['ceiling'].label = 'Modern districts'
-# --- end paper wording ---
 pc.lines_table(LINES)
 
 # %% [markdown]

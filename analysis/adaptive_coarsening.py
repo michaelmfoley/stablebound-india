@@ -3,18 +3,14 @@
 The paper's appendix on adaptive coarsening (adaptive_coarsening_rate figure; macros
 \\PairedRiceQThree and relatives, \\AdaptiveGroupMedianQThree and relatives) asks
 whether the drop in breakpoints the stable boundary brings could come from
-aggregation alone. This script answers it the way the original experiment did, but
-reproducibly: it replaces `archive/analysis/adaptive/_build_adaptive_notebook.py`, a notebook
-generator that pointed at folders that no longer exist and ran BEAST without a seed.
-Its stored output (`archive/analysis/adaptive/breakpoint_counts_1997_2022.csv`, archived 2026-12-17) cannot be
-rebuilt from the released product. Traced 2026-12-15: its mesh is reproduced exactly
-(every polygon's members and year count) by this module's mesh code run on a product
-snapshot of 5 June 2026, taken before the matcher fixes of the June release review,
-with harvest years 1997-2023 -- despite the file name, 2023 was in. Built on today's
-product, about 200 of its ~1,730 polygon memberships differ. Because the merge is
-greedy, a small change to any polygon's production total can change later merges, so
-a mesh is reproducible only together with the exact inputs it was built from; the
-provenance file therefore records the sha256 of all three.
+aggregation alone. This script answers it reproducibly, with a seeded BEAST run.
+The stored table `archive/analysis/adaptive/breakpoint_counts_1997_2022.csv` cannot be
+rebuilt from the released product: its mesh is this module's mesh code run on a product
+snapshot of 5 June 2026 with harvest years 1997-2023 (2023 included, despite the file
+name). On the current product about 200 of its ~1,730 polygon memberships differ. Because
+the merge is greedy, a small change to any polygon's production total can change later
+merges, so a mesh is reproducible only together with the exact inputs it was built from;
+the provenance file therefore records the sha256 of all three.
 
 WHAT IT DOES, per crop (rice, wheat, sugarcane) and threshold q (0, 0.1, 0.3, 0.5, 0.7)
 1. Polygons. q = 0 is the base-year (BASE_YEAR) stable boundary itself, no merging. For q > 0,
@@ -24,20 +20,14 @@ WHAT IT DOES, per crop (rice, wheat, sugarcane) and threshold q (0, 0.1, 0.3, 0.
    function is unit-tested in tests/test_adaptive_mesh.py).
 2. Series. A polygon's area series is the year-by-year sum of its members' annual
    area (all seasons), after late-reporting rows are moved into the stable group
-   their district belongs to, as the original experiment did.
+   their district belongs to.
 3. Breakpoints. BEAST (stablebound.breakpoint.analyze_breakpoints, seed
    DEFAULT_MCMC_SEED) on every polygon with at least five years; a year counts as a
    breakpoint when its posterior exceeds 0.9. Shorter polygons add their years to the
-   rate's denominator and no breakpoints. Values are in thousands (ha / 1000), as in
-   the seeded recount that analysis/breakpoint_comparisons.py (now matched_event_breakpoints.py)
-   section 4 used to make,
-   so the two could be checked against each other polygon by polygon. (2026-12-16:
-   that section was removed with the ICRISAT extension; see archive/README.md. Its
-   code is in the git history, at commit 7d8fc61 and earlier.)
+   rate's denominator and no breakpoints. Values are in thousands (ha / 1000).
 
-Years: RELEASE_START-RELEASE_END from pipeline/_window.py (1998-2022 since 2026-12-17,
-when the release and the base moved to 1998), the window the stable product's own
-breakpoint analysis uses.
+Years: RELEASE_START-RELEASE_END from pipeline/_window.py (1998-2022), the window the
+stable product's own breakpoint analysis uses.
 
 Output, in out/analysis/adaptive_coarsening/:
   breakpoint_counts.csv  one row per (crop, q, polygon), the stored table's seven
@@ -52,8 +42,7 @@ Output, in out/analysis/adaptive_coarsening/:
     python analysis/adaptive_coarsening.py --members-from archive/analysis/adaptive/breakpoint_counts_1997_2022.csv \\
            --out-dir /tmp/check     # recount the stored table's own polygons (a check, not the product)
 
-Written 2026-12-15 (A1 of the repo cleanup). Since 2026-12-17 `make paper` runs it and
-figures/adaptive_coarsening_rate.py reads its output instead of the stored table.
+`make paper` runs it, and figures/adaptive_coarsening_rate.py reads its output.
 """
 from __future__ import annotations
 
@@ -73,15 +62,15 @@ from _paths import ensure_proj  # noqa: E402
 ensure_proj()
 import geopandas as gpd  # noqa: E402
 from _adaptive_mesh import build_adaptive_mesh  # noqa: E402
-from _window import BASE_YEAR, RELEASE_END, RELEASE_START  # noqa: E402  (BASE_YEAR: 2026-12-17)
+from _window import BASE_YEAR, RELEASE_END, RELEASE_START  # noqa: E402
 from stablebound.breakpoint import DEFAULT_MCMC_SEED, analyze_breakpoints  # noqa: E402
 
-CROPS = ["rice", "wheat", "sugarcane"]   # the three largest crops by national production, as in the original
+CROPS = ["rice", "wheat", "sugarcane"]   # the three largest crops by national production
 Q_VALUES = [0.0, 0.1, 0.3, 0.5, 0.7]
 THRESHOLD = 0.9                          # posterior above this = a breakpoint (the paper's threshold)
 MIN_YEARS = 5                            # shortest series BEAST is run on
-SCALE = 1000                             # values in thousands, as breakpoint_comparisons section 4 did (removed 2026-12-16)
-WINDOW = (RELEASE_START, RELEASE_END)    # 1998-2022 since 2026-12-17; see the docstring
+SCALE = 1000                             # values in thousands
+WINDOW = (RELEASE_START, RELEASE_END)    # 1998-2022; see the docstring
 COLUMNS = ["crop", "q", "adaptive_id", "members_key", "n_members", "n_breakpoints", "n_years"]
 
 
@@ -109,7 +98,7 @@ def annual_area(stats: pd.DataFrame, crop: str) -> dict[str, pd.Series]:
 
 def polygons_for(crop: str, q: float, stable_gdf, stats, area) -> list[tuple[str, list[str]]]:
     """(adaptive_id, members) for one crop and q."""
-    if q == 0.0:   # no merging: every stable polygon that has an area series, as the original
+    if q == 0.0:   # no merging: every stable polygon that has an area series
         return [(sid, [sid]) for sid in stable_gdf["stable_id"] if sid in area]
     mesh = build_adaptive_mesh(crop, q, stable_gdf, stats)
     return [(row.adaptive_id, row.source_stable_ids.split(",")) for row in mesh.itertuples()]
@@ -152,7 +141,7 @@ def main() -> int:
     args = parser.parse_args()
     started = time.time()
     stable_dir, out_dir = Path(args.stable_dir), Path(args.out_dir)
-    stable_gdf = gpd.read_file(stable_dir / f"stable_{BASE_YEAR}.geojson")   # was stable_1997 until 2026-12-17
+    stable_gdf = gpd.read_file(stable_dir / f"stable_{BASE_YEAR}.geojson")
     stats = load_stats(stable_dir, set(stable_gdf["stable_id"]))
     area_by_crop = {crop: annual_area(stats, crop) for crop in CROPS}
 

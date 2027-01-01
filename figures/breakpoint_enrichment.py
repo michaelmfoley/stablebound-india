@@ -85,15 +85,13 @@ REPO = next(p for p in (_START, *_START.parents)
 sys.path.insert(0, str(REPO / 'pipeline'))
 sys.path.insert(0, str(REPO / 'figures'))
 from _paths import ensure_proj, path_for, resolve_root
-from _window import BASE_YEAR, PUB_END, PUB_START   # BASE_YEAR, PUB_START: 2026-12-17
+from _window import BASE_YEAR, PUB_END, PUB_START
 ensure_proj()
 import _plot_config as pc   # applies the shared figure style on import
 
 _ROOT0, _LAYOUT0 = resolve_root(os.environ.get('SBI_DATA_ROOT'))
 
-# Lineage and remap come from THIS pipeline (stages 05 and 06), so the figure
-# reflects the corrected lineage rather than the July snapshot the published
-# version was built from.
+# Lineage and remap come from THIS pipeline (stages 05 and 06).
 LINEAGE_CSV = REPO / 'out' / '05_model_inputs' / 'lineage.csv'
 REMAP_JSON  = REPO / 'out' / '06_stabilized' / 'remap.json'
 
@@ -110,10 +108,9 @@ BEAST_VARIABLE = os.environ.get('SBI_BEAST_VARIABLE', 'area')
 NAIVE_CSV   = POSTERIORS / f'breakpoints_naive_{BEAST_VARIABLE}_per_crop.csv'
 STABLE_CSV  = POSTERIORS / f'breakpoints_stable_seasonal_{BEAST_VARIABLE}_per_crop.csv'
 
-# --- refuse posteriors computed from other inputs (begin, 2026-12-16) --- why: this figure only
-# reads the cache, and until 2026-12-16 it read whatever was there, even posteriors computed before
-# the latest data fixes. analysis/breakpoint_attribution.py stamps the sha256 of the four files the
-# series are built from (its BEAST_INPUTS: same names, same paths); run it first.
+# Refuse posteriors computed from other inputs: this figure only reads the cache.
+# analysis/breakpoint_attribution.py stamps the sha256 of the four files the series are
+# built from (its BEAST_INPUTS: same names, same paths); run it first.
 _BEAST_INPUTS = {'lineage.csv': LINEAGE_CSV,
                  'crop_stats_long.csv': REPO / 'out' / '05_model_inputs' / 'crop_stats_long.csv',
                  'stats_aggregated.csv': REPO / 'out' / '06_stabilized' / 'stats_aggregated.csv',
@@ -124,7 +121,6 @@ _inputs_now = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, pat
 if _cache_stamp.get('inputs') != _inputs_now or _cache_stamp.get('variable') != BEAST_VARIABLE:
     raise SystemExit(f'the BEAST posteriors in {POSTERIORS} were not computed from the current inputs '
                      f'(or not for {BEAST_VARIABLE}): run analysis/breakpoint_attribution.py first')
-# --- refuse posteriors computed from other inputs (end) ---
 
 OUT_DIR = REPO / 'out' / 'figures' / 'breakpoint_enrichment'   # this script's own folder
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -192,12 +188,12 @@ with open(REMAP_JSON) as f:
 print(f'remap:              {len(remap):,} unit_id -> stable_id entries')
 
 naive_post = pd.read_csv(NAIVE_CSV)
-naive_post = naive_post[naive_post['year'].between(PUB_START, MAX_YEAR)].reset_index(drop=True)   # lower bound 2026-12-17: both series on one window
+naive_post = naive_post[naive_post['year'].between(PUB_START, MAX_YEAR)].reset_index(drop=True)   # both series on one window
 print(f'naive posteriors:   {len(naive_post):,} rows  '
       f'({naive_post["naive_id"].nunique():,} naive_ids)')
 
 stable_post = pd.read_csv(STABLE_CSV)
-stable_post = stable_post[stable_post['year'].between(PUB_START, MAX_YEAR)].reset_index(drop=True)   # lower bound 2026-12-17
+stable_post = stable_post[stable_post['year'].between(PUB_START, MAX_YEAR)].reset_index(drop=True)
 print(f'stable posteriors:  {len(stable_post):,} rows  '
       f'({stable_post["stable_id"].nunique():,} stable_ids)')
 
@@ -296,8 +292,6 @@ def enrichment_table(df, key_col, event_years_by_key, window, thresholds):
 
     rows = []
     for tau in thresholds:
-        # NOTE: `event_rate`, not `re` -- the old name shadowed the `re` module
-        # inside this function.
         event_rate = ((event_posteriors > tau).mean()
                       if len(event_posteriors) else np.nan)
         background_rate = ((background_posteriors > tau).mean()
@@ -327,15 +321,11 @@ naive_event_years = (
 # Stable: restrict to the event universe.
 stable_universe = stable_post[stable_post['stable_id'].isin(stable_event_years)].copy()
 
-# --- top three crops per child district (2026-12-24, Michael) ---
-# Why: the text and the 2x2 in analysis/breakpoint_attribution.py count breakpoints on the
-# three largest crops of each child district; until today this figure used every crop, so
-# its ratios and the 2x2's counts described different series. Keep exactly the
-# (event, crop) and (stable group, crop) pairs of that 2x2, read from its own output
-# (written by the line before this script in `make paper`), so the two cannot drift apart.
-# Tested in scratch on the ec926a8 build: 457 name-matched and 353 stable series remain
-# (rows 67,894 -> 10,339 and 51,449 -> 8,444); tau = 0.9 ratio 4.40 -> 8.86 name-matched,
-# 1.52 -> 1.56 stable.
+# --- top three crops per child district ---
+# The text and the 2x2 in analysis/breakpoint_attribution.py count breakpoints on the
+# three largest crops of each child district. Keep exactly the (event, crop) and
+# (stable group, crop) pairs of that 2x2, read from its own output (written by the
+# line before this script in `make paper`), so the two cannot drift apart.
 TOP_PAIRS = REPO / 'out' / 'analysis' / 'breakpoint_attribution' / 'event_attribution_top.csv'
 _top = pd.read_csv(TOP_PAIRS)
 _naive_keys = set(zip(_top['naive_id'], _top['crop']))
@@ -347,7 +337,6 @@ stable_universe = stable_universe[[k in _stable_keys for k in zip(stable_univers
 print(f'top-3 crops per child district ({len(_top)} event-crop pairs): name-matched series '
       f'{_n_naive:,} -> {naive_post.groupby(["naive_id", "crop"]).ngroups:,}; stable series '
       f'{_n_stable:,} -> {stable_universe.groupby(["stable_id", "crop"]).ngroups:,}')
-# --- end top three crops ---
 
 naive_tab = enrichment_table(naive_post, 'naive_id', naive_event_years, WINDOW, THRESHOLDS)
 stable_tab = enrichment_table(stable_universe, 'stable_id', stable_event_years, WINDOW, THRESHOLDS)
@@ -467,7 +456,7 @@ fig, ax = plt.subplots(figsize=(FIG_WIDTH, FIG_HEIGHT), layout='constrained')
 x = np.asarray(THRESHOLDS)
 LINES['unity'].hline(ax, 1.0)
 if LINES['unity'].show:                                          # the note belongs to the guide
-    ax.text(x[0], 0.25, ' No different from background', va='bottom', ha='left',   # 0.25: below the stable band (Michael, 2026-12-24)
+    ax.text(x[0], 0.25, ' No different from background', va='bottom', ha='left',   # 0.25: below the stable band
             fontsize=pc.TICK_SIZE, color=pc.C_SEAM)              # EDIT: annotation position
 
 for key, tab, lo, hi in [('naive', naive_tab, naive_lo, naive_hi),
@@ -478,9 +467,7 @@ for key, tab, lo, hi in [('naive', naive_tab, naive_lo, naive_hi),
 
 ax.set_xlabel('BEAST breakpoint posterior threshold $\\tau$')
 ax.set_ylabel('Breakpoint rate at events / background')
-# Top just above the highest band edge (2026-12-24: Michael capped the axis at a typed 19.0 to drop
-# the empty space; computed instead, because 19.0 clipped the name-matched band, whose upper edge at
-# tau = 0.99 was 19.38, and a typed value would drift with the data).
+# Top just above the highest band edge, computed from the bands so it follows the data.
 ax.set_ylim(bottom=0, top=1.02 * float(np.nanmax(np.r_[naive_hi, stable_hi])))
 ax.legend(loc=LEGEND_LOC)
 
@@ -514,9 +501,8 @@ print(compare.to_string(index=False, float_format=lambda v: f'{v:.2f}'))
 # %% [markdown]
 # ## 7b. Machine-readable numbers
 #
-# The enrichment table used to exist only as cell output, which is exactly the
-# fragility `analysis/breakpoint_attribution.py` fixed for the 2x2. Stage 07
-# reads this file for the manuscript's macros.
+# The enrichment table, written to `numbers.json`. Stage 07 reads this file for
+# the manuscript's macros.
 
 # %%
 import json  # noqa: E402
@@ -535,7 +521,7 @@ numbers = {
     'posteriors_missing_mode': _provenance.get('missing', 'interpolate' if _provenance else None),
     'posteriors_source': str(POSTERIORS),
     'thresholds': [float(t) for t in THRESHOLDS],
-    'series': 'top three crops per child district (pairs in event_attribution_top.csv)',   # 2026-12-24
+    'series': 'top three crops per child district (pairs in event_attribution_top.csv)',
     'naive': {
         'n_event': int(naive_tab['n_event'].iloc[0]),
         'n_bg': int(naive_tab['n_bg'].iloc[0]),
@@ -571,7 +557,7 @@ numbers['naive_enrichment_at_max_tau'] = numbers['naive']['enrichment'][-1]
 # districts each unites (n_modern from the base-year boundary file). Every one should be a
 # merged group, since only a polygon that absorbed a name-preserving split is scored.
 _props = {f['properties']['stable_id']: f['properties'].get('n_modern')
-          for f in json.loads((REPO / 'out' / '06_stabilized' / f'stable_{BASE_YEAR}.geojson').read_text())['features']}   # was stable_1997
+          for f in json.loads((REPO / 'out' / '06_stabilized' / f'stable_{BASE_YEAR}.geojson').read_text())['features']}
 _nm = pd.Series({sid: _props.get(sid) for sid in stable_universe['stable_id'].unique()})
 numbers['stable_universe'] = {
     'n_polygons': int(_nm.size),

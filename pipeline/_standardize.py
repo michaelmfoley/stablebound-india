@@ -63,13 +63,6 @@ def restack(df):
     stacked_df = stacked.reset_index()
 
     # Rename the columns appropriately
-    # stacked_df = stacked_df.rename(columns={
-    #     'level_1': 'Crop',
-    #     'level_2': 'Season',
-    #     0: 'Area (Hectare)',
-    #     1: 'Production (Tonnes)',
-    #     2: 'Yield (Tonne/Hectare)'
-    # })
 
     stacked_df = stacked_df.rename(columns={
         'level_1': 'Crop',
@@ -89,7 +82,6 @@ def restack(df):
     # Sort the data
     final_df = final_df.sort_values(['State', 'District', 'Year', 'Crop', 'Season'])
 
-    #print(final_df[final_df['Crop'].str.lower().str.startswith('cotton')].head(20))
     # Reset the index for clean output
     final_df = final_df.reset_index(drop=True)
 
@@ -190,7 +182,7 @@ def get_period_dates(row):
 
     The agricultural year is recoverable from any row as ``Year - offset(Season)``
     using ``harvest_offset`` below, except a Whole Year row that stage 02 dates at the
-    second year (``_whole_year_rule.py``, 2026-12-23; one year more). ``Source Year``
+    second year (``_whole_year_rule.py``; one year more). ``Source Year``
     carries it explicitly for every row through stage 04.
 
     Offsets are relative to the agricultural start year Y.
@@ -212,8 +204,7 @@ def get_period_dates(row):
     # Calendar year the harvest falls in, as an offset from Y. Winter is Y:
     # it harvests Nov-Jan, and Y+1 double-counts at the 2023 seam (see above).
     # Whole Year is Y here. Stage 02 then adds a year for the Whole Year rows of a
-    # crop its state files only as Rabi or Summer, the crop-specific offset this
-    # comment used to promise (2026-12-23, _whole_year_rule.py).
+    # crop its state files only as Rabi or Summer (_whole_year_rule.py).
     harvest_offset = {'Rabi': 1, 'Summer': 1,
                       'Kharif': 0, 'Autumn': 0, 'Winter': 0, 'Whole Year': 0}
 
@@ -242,7 +233,7 @@ def add_season(final_df):
     final_df[['Start Period', 'End Period', 'Harvest Year']] = final_df.apply(
         get_period_dates, axis=1)
 
-    # `Year` becomes the harvest year. Until now it was the first year of the 
+    # `Year` becomes the harvest year. Before this line it is the first year of the
     # agricultural pair for every season, so Rabi and Zaid/Summer carried the sowing year.
     # `Source Year` keeps the original "2015-2016" label so the mapping
     # stays inspectable rather than having to be inferred.
@@ -325,10 +316,8 @@ def district_fix(final_df):
     'Medinipur East (WB)': 'Purba Medinipur (WB)',
     'Medinipur West (WB)': 'Paschim Medinipur (WB)',
     'Mewat (HR)': 'Nuh (HR)',
-    # Retarget 2026-09-03: was 'Mohla-Manpur (CG)', which matched nothing. The
-    # source carries the full official name and this mapping was shortening it
-    # away from the lineage's 'Mohla-Manpur-Ambagarh' (IN.ADM2.01055), leaving
-    # the district unmatched for every year it reports (2022-2024).
+    # The source carries the full official name; both spellings map to the
+    # lineage's 'Mohla-Manpur-Ambagarh' (IN.ADM2.01055).
     'Mohla Manpur Ambagarh Chouki (CG)': 'Mohla-Manpur-Ambagarh (CG)',
     'Mohla-Manpur (CG)': 'Mohla-Manpur-Ambagarh (CG)',
     'Muktsar (PB)': 'Sri Muktsar Sahib (PB)',
@@ -367,13 +356,10 @@ def district_fix(final_df):
     'Sonepur (OD)': 'Subarnapur (OD)',
     'South Salmara Mancachar (AS)': 'South Salmara-Mankachar (AS)',
     'South Twenty-four Paraganas (WB)': 'South Twenty-Four Parganas (WB)',
-    # Retarget 2026-09-03: was 'Nellore (AP)'. 'Nellore' is the district's
-    # PRE-2008 name, so it resolves through the name-change log to IN.ADM2.00017
-    # -- which the 2022 split retired in favour of IN.ADM2.01029 (same name) and
-    # IN.ADM2.01024 (Tirupati). The year-validation walk searches ANCESTORS, for
-    # a unit reported before it existed, and cannot help a unit reported after it
-    # ceased, so 2024 dropped as "no_ancestor". Mapping to the official name lets
-    # the year-aware matcher pick 00017 or 01029 by year, as it should.
+    # 'Nellore' alone is the district's PRE-2008 name, which resolves through the
+    # name-change log to IN.ADM2.00017 -- retired by the 2022 split in favour of
+    # IN.ADM2.01029 (same name) and IN.ADM2.01024 (Tirupati). Mapping to the
+    # official name lets the year-aware matcher pick 00017 or 01029 by year.
     'Spsr Nellore (AP)': 'Sri Potti Sriramulu Nellore (AP)',
     'The Nilgiris (TN)': 'Nilgiris (TN)',
     'Thenkasi (TN)': 'Tenkasi (TN)',
@@ -409,10 +395,7 @@ def district_fix(final_df):
 #: Coconut nuts per metric tonne. The Coconut Development Board's footnote "1563 nuts -
 #: 1 metric ton" on its all-India production table (2011-12: 21,892.16 million nuts =
 #: 14,006.5 thousand MT), in the Board's presentation to the Ministry of Agriculture and
-#: Farmers' Welfare, https://agriwelfare.gov.in/sites/default/files/midhPPT6.pdf (wording
-#: confirmed by the author, 2026-12-15). Until 2026-12-15 the record divided by 5,000, a
-#: factor with no source found (about copra weight per nut), so released coconut production
-#: and yield were 1563/5000 = 0.31 of their present values. Area is unaffected.
+#: Farmers' Welfare, https://agriwelfare.gov.in/sites/default/files/midhPPT6.pdf.
 #: analysis/national_comparison.py imports this constant.
 COCONUT_NUTS_PER_TONNE = 1563
 
@@ -435,7 +418,6 @@ def convert_units(df):
         n_rows = mask.sum()
         print(f'Processing crop: {crop}, matched rows: {n_rows}')
         if n_rows > 0:
-            #print(df[df['crop_lower'].str.startswith(crop)]['Production (%s)' % info['unit']].head(20))
             factor = info['factor']
             unit = info['unit']
             matched_names = df.loc[mask, 'Crop'].unique()
@@ -446,8 +428,6 @@ def convert_units(df):
             df.loc[mask, 'Yield (Tonne/Hectare)'] = pd.to_numeric(
                 df.loc[mask, 'Yield (%s/Hectare)' % unit], errors='coerce'
             ) * factor
-
-            #print(df[df['crop_lower'].str.startswith(crop)]['Production (Tonnes)'].head(20))
     
     # Clean up temporary column
     df.drop(columns=['crop_lower'], inplace=True)
@@ -478,10 +458,8 @@ def renaming(final_df):
     #Add state abbreviations
     final_df = add_state_abbr(final_df)
 
-    #Change district names to common spellings from Gary's file
+    #Change district names to the spellings the boundary records use
     final_df = district_fix(final_df)
-
-    #print(np.sort(final_df['District'].unique().astype(str)))
 
     #Establish source year column
     final_df['Source Year'] = final_df['Year'].str.replace(' ','')
@@ -535,8 +513,7 @@ def renaming(final_df):
 def merge_tables(old_df, final_df):
     # First, let's create a list of columns to check for duplicates
     check_columns = ['Admin 1', 'Admin 2', 'Year', 'Source crop', 'Season']
-                    # 'Area Planted: ha', 'Yield: MT/ha', 'Quantity Produced: MT']
-                    #Decided not to check on data because I noticed some discrepancies. My numbers seem more accurate, so we will only take mine.
+    # Duplicates are judged on these keys only, not on the values.
     
     #Combine and drop duplicates that match in that subset
     combined_df = pd.concat([old_df, final_df], ignore_index=True)

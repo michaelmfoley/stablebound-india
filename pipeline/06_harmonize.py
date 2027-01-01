@@ -29,12 +29,12 @@ rest of this repo can find. Two steps:
     build_boundaries()   work out the stable groups from the lineage
     aggregate_stats()    sum each district's crop statistics onto its group
 
-`reconcile_mode="off"` is a deliberate inherited choice, not a default. This is a
+`reconcile_mode="off"` is a deliberate choice, not a default. This is a
 feature that is still in active development, so it is recommended to leave the setting
 as-is until the package's API stabilizes.
 
-YIELD (since stablebound v0.1.4)
---------------------------------
+YIELD (stablebound v0.1.4 or later)
+-----------------------------------
 Every crop's yield is declared as an intensive `<crop>_yield_mt_ha =
 <crop>_production_mt / <crop>_area_ha`. The package computes it per stable polygon,
 year and season from ONLY the districts that reported both production and area in
@@ -43,7 +43,7 @@ the yield row's `constituent_ids` names exactly the districts used.
 
 THE RELEASE WINDOW
 ------------------
-The statistics are trimmed to `RELEASE_START..RELEASE_END` (1998-2022 since 2026-12-17;
+The statistics are trimmed to `RELEASE_START..RELEASE_END` (1998-2022;
 see `_window.py`) before aggregation, and the boundary loop runs over the same years,
 so nothing from 1997 or 2023-24 reaches the product. Stage 05's long form keeps those
 years internally for the fingerprint's 2023 guards, and writes them, flagged, to
@@ -88,15 +88,12 @@ from _lineage import india_facts  # noqa: E402
 REQUIRED_STAGE05_FILES = ("lineage.csv", "baseline.csv", "name_changes.csv",
                           "crop_stats_long.csv")
 
-#: Outputs to checksum into the manifest. `crop_stats_stabilized.csv` is no longer
-#: an alias written here: stage 06b derives it from stats_aggregated.csv, so the
-#: former hardlink workaround for stablebound#3 (hardcoded output filenames) is
-#: retired — the package file keeps its name and the release file is a real,
-#: differently-shaped product.
+#: Outputs to checksum into the manifest. `crop_stats_stabilized.csv` is not one:
+#: stage 06b derives it from stats_aggregated.csv as a differently-shaped product.
 OUTPUTS_TO_RECORD = ("stats_aggregated.csv", "completeness_report.csv", "remap.json")
 
-#: A stale alias from a pre-2026-09-04 run would be a hardlink to the package
-#: file and would look current. Remove it so 06b's real file is the only one.
+#: A file of this name that is a hardlink to the package file is a stale alias
+#: and would look current. It is removed so 06b's real file is the only one.
 STALE_ALIAS = "crop_stats_stabilized.csv"
 
 
@@ -166,8 +163,7 @@ def compare(out_dir: Path, reference: Path) -> None:
     The reference is the deposit's products/crop_stats_stabilized.csv, the released
     long file. It carries the same rows as this stage's stats_aggregated.csv, with the
     package's `variable` kept so the two join on (stable_id, year, season, variable).
-    Until 2026-12-16 the reference was the deposit's stats_aggregated.csv, which no
-    longer ships: the release has one authoritative long file. With no change, every
+    With no change, every
     count is zero; a nonzero count names the stable groups whose cells changed. Accept
     a change with `make reference-capture`.
     """
@@ -183,7 +179,7 @@ def compare(out_dir: Path, reference: Path) -> None:
 
     # `late_reporting` must be part of the key. Those rows carry stable_id equal to
     # their unit_id, so a group has two rows per (stable_id, year, season,
-    # variable); leaving it out produced a 2x2 cross join that read as 324 phantom
+    # variable); leaving it out would produce a 2x2 cross join that reads as phantom
     # value differences.
     key_columns = [c for c in ("stable_id", "year", "season", "variable", "late_reporting")
                    if c in produced.columns and c in canonical.columns]
@@ -241,16 +237,8 @@ def main() -> int:
                 f"missing {prepared_dir/filename}\n"
                 "  run stage 05 first: python pipeline/05_prepare_model_inputs.py")
 
-    # The modern shapefile is Geolocet-derived. Licensing to redistribute a modified version was
-    # granted via private communication with Geolocet, so the modified version is shipped as
-    # intermediates/India_modern_with_ids.geojson — see package_deposit.py, where
-    # it is a required item.
-    #
-    # Under the working-tree layout it still resolves to the stablebound
-    # checkout's prepared copy (_paths._CROPS), which is a sibling-checkout
-    # dependency for us but NOT for anyone using the deposit. Moving that copy
-    # into the Crops data tree would remove the last such dependency from the
-    # working tree; it is not needed for reproduction.
+    # The modern shapefile is Geolocet-derived and redistributed with Geolocet's permission.
+    # It ships in this repo (see _paths._IN_REPO); --shapefile overrides it.
     shapefile_path = (Path(args.shapefile) if args.shapefile
                       else path_for("modern_shapefile", root, layout))
     if not shapefile_path.exists():
@@ -264,8 +252,6 @@ def main() -> int:
     # No max_year here: the lineage keeps its full coverage (through 2025) so the
     # 2024-vintage shapefile is dated and validated at its own year. The release
     # window is applied to the PRODUCT below, via StableBoundary(max_year=...).
-    # Capping the lineage instead made attach_shapefile check a 2024 map against
-    # 2022 and report 81 not-yet-in-force ids and 41 missing polygons, none real.
     # India's facts (district level, state lineage, 1991-2025, name rules) come
     # from the master's stablebound.json, since these files carry none of them.
     def load_lineage(relationship_table: Path) -> Lineage:
@@ -287,13 +273,13 @@ def main() -> int:
     if map_year is None:
         raise SystemExit("could not date the modern shapefile; refusing to group without it")
 
-    # --- Leave out boundary changes the map does not show (2026-12-15, Michael) ---
+    # --- Leave out boundary changes the map does not show ---
     # The map is the district set of its year Y, which already reflects every change dated
-    # Y-1 or earlier. A change dated Y or later is not on the map, yet grouping traced it
-    # and joined areas over it: the 2024 Bichom split (from East and West Kameng) merged
-    # the two Kamengs into one stable area that the map draws as two districts. Grouping
+    # Y-1 or earlier. A change dated Y or later is not on the map, and grouping over it
+    # would join areas the map draws apart (the 2024 Bichom split from East and West Kameng
+    # would merge the two Kamengs into one stable area). Grouping
     # therefore uses the lineage without territorial changes dated Y or later. The full
-    # lineage is still the one shipped and the one the map was checked against above; for
+    # lineage is the one shipped and the one the map was checked against above; for
     # years before Y the districts in force are identical either way.
     relationship_table = pd.read_csv(prepared_dir / "lineage.csv")
     after_map = (relationship_table["event_type"].isin(TERRITORIAL_EVENT_TYPES)
@@ -342,11 +328,10 @@ def main() -> int:
     print(f"  years:          {int(aggregated['year'].min())}-{int(aggregated['year'].max())}")
     print(f"  late-reporting: {int(aggregated['late_reporting'].sum()):,} rows")
 
-    # --- Refuse late-reporting rows (2026-12-16, Michael) ---
-    # Why: a late row is a district reported outside the years the lineage says it existed,
-    # filed under its own id outside any stable group. The 12-15 matcher fix removed all
-    # 424; the release no longer has a column to mark one, so one appearing again must stop
-    # the build rather than ship unmarked.
+    # --- Refuse late-reporting rows ---
+    # A late row is a district reported outside the years the lineage says it existed,
+    # filed under its own id outside any stable group. The release has no column to mark
+    # one, so any late row stops the build.
     late = aggregated[aggregated["late_reporting"].astype(str).str.lower().eq("true")]
     if len(late):
         raise SystemExit(
@@ -354,9 +339,9 @@ def main() -> int:
             "find why the matcher gave these districts an id outside its listed years "
             "(out/04_matching/match_log.csv) before building the release")
 
-    # --- The completeness report without the columns the release dropped (2026-12-16) ---
-    # Why: mean/min completeness summarise the per-row `completeness` share, which the
-    # release no longer carries, and the late count is now always 0 (checked above).
+    # --- The completeness report without the columns the release does not carry ---
+    # mean/min completeness summarise the per-row `completeness` share, which the
+    # release does not carry, and the late count is always 0 (checked above).
     report_path = out_dir / "completeness_report.csv"
     report = pd.read_csv(report_path)
     report.drop(columns=[c for c in ("mean_completeness", "min_completeness", "n_late_reporting_rows")

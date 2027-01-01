@@ -2,8 +2,8 @@
 
 WHY THIS EXISTS
 ---------------
-`tests/fingerprint.py` guards the pipeline's numbers. Nothing guarded the
-figures: a notebook edit that only meant to move a colour into a table can
+`tests/fingerprint.py` guards the pipeline's numbers; this tool guards the
+figures. A notebook edit that only meant to move a colour into a table can
 change a line width, a legend entry or a y-limit, and the PNG that comes out
 looks as plausible as the one that went in. This tool hashes every file the
 eleven notebooks produce (PNG and PDF figures, the CSV/JSON/TeX sidecars, the
@@ -55,9 +55,8 @@ FILES_DIR = BASE_DIR / "files"      # copies of the baseline images, for pixel d
 DIFF_DIR = BASE_DIR / "diffs"
 
 #: Directories the notebooks write into (recursively hashed).
-ROOTS = [OUT / "figures", OUT / "analysis"]   # every figure and analysis script's own folder (2026-12-16)
-#: Single files outside those directories that a notebook writes (none since 2026-12-16, when
-#: breakpoint_attribution stopped writing event_attribution_area.csv into out/06_stabilized/).
+ROOTS = [OUT / "figures", OUT / "analysis"]   # every figure and analysis script's own folder
+#: Single files outside those directories that a notebook writes (none).
 EXTRA_FILES = []
 EXECUTED = OUT / "executed"
 HASHED_SUFFIXES = {".png", ".pdf", ".csv", ".json", ".tex", ".graphml", ".txt", ".md"}
@@ -98,8 +97,8 @@ def notebook_text(path: Path) -> str:
                 parts.append("\n".join(out.get("traceback", [])))
     text = "\n".join(parts)
     # The parameters cell prints the notebook's lines table (pc.lines_table); it is
-    # expected to appear during the migration and is not evidence of a change.
-    # Line endings are kept so an untouched notebook hashes exactly as before.
+    # skipped here, so it does not count as a change.
+    # Line endings are kept so an untouched notebook hashes identically.
     kept, skipping = [], False
     for line in text.splitlines(keepends=True):
         if line.startswith("Lines in this notebook --"):

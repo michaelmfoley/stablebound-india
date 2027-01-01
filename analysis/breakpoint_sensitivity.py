@@ -4,10 +4,9 @@ WHY
 ---
 The paper's breakpoint numbers (the 504-pair attribution 2x2 and the enrichment ratio of
 figures/breakpoint_enrichment.py) rest on one BEAST configuration: series interpolated onto a regular annual grid,
-one MCMC seed. A co-author asked (comment 5a of 2026-09-10) for two checks that the
-pseudocode promised but the pipeline never ran: the same analysis with BEAST's own
-missing-value handling instead of interpolation, and the spread of the counts across
-seeds. This runner produces both without touching anything the paper ships.
+one MCMC seed. This runner checks that configuration two ways: the same analysis with
+BEAST's own missing-value handling instead of interpolation, and the spread of the counts
+across seeds. It produces both without touching anything the paper ships.
 
 HOW
 ---
@@ -111,9 +110,7 @@ def execute(notebook: Path, env: dict, executed_dir: Path) -> None:
     """Run one notebook's .py as a script, the way `make paper` does; its printed output goes to
     `executed_dir/<name>.log`.
 
-    Until 2026-12-16 this ran `jupytext --to ipynb` and nbconvert, which overwrote the untracked
-    .ipynb twin without first checking it for edits made in Jupyter. The script and the notebook
-    run the same cells; the .py is the tracked source.
+    The script and the notebook run the same cells; the .py is the tracked source.
     """
     executed_dir.mkdir(parents=True, exist_ok=True)
     log = executed_dir / f"{notebook.stem}.log"
@@ -198,14 +195,14 @@ def main() -> int:
     root, layout = resolve_root(os.environ.get("SBI_DATA_ROOT"))
     shipped_posteriors = Path(os.environ.get("SBI_POSTERIORS", path_for("beast_posteriors", root, layout)))
     env_base = dict(os.environ)
-    # The native variant needs the `missing` keyword, added in stablebound 0.2.0.
+    # The native variant needs the `missing` keyword (stablebound 0.2.0 or later).
     if not args.no_native and not package_supports_native():
         raise SystemExit("the installed stablebound has no `missing` keyword: install stablebound 0.2.0 "
                          "or later (environment.yml pins it), or pass --no-native")
 
-    # The notebooks' code may have changed since the shipped outputs were written (they now
-    # record the missing-value mode), so refresh them once from the shipped cache (BEAST only if its stamp no longer matches the inputs),
-    # before taking the hashes the restore run must reproduce.
+    # Refresh the shipped outputs once from the shipped cache (BEAST runs only if the cache's stamp
+    # does not match the inputs), so they come from the notebooks' current code, before taking the
+    # hashes the restore run must reproduce.
     canonical_env = {**env_base, "SBI_POSTERIORS": str(shipped_posteriors)}
     for key in ("SBI_MCMC_SEED", "SBI_BEAST_MISSING", "SBI_BEAST_VARIABLE"):
         canonical_env.pop(key, None)

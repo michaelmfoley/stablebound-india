@@ -4,11 +4,10 @@ WHY THIS EXISTS
 ---------------
 The pipeline keys crops by a slug derived from the Ministry's name
 (``Moong(Green Gram)`` -> ``moonggreen_gram``, ``Peas & beans (Pulses)`` ->
-``peas__beans_pulses``). Those slugs leaked into printed figures as axis labels
-and panel titles, and each figure ordered crops its own way (alphabetical slug in
-the ICRISAT grids, Kharif share in the FAOSTAT grid), so the same crop sat in a
-different place in every figure. This module is the one place that says what a
-crop is called on a page and where it sits in a grid.
+``peas__beans_pulses``). Those slugs are not fit to print as axis labels and
+panel titles, and a figure that ordered crops its own way would put the same crop
+in a different place from the others. This module is the one place that says what
+a crop is called on a page and where it sits in a grid.
 
 Data only -- no matplotlib here. Style lives in ``_plot_config.py``.
 
@@ -94,7 +93,7 @@ CROP_DISPLAY = {
 CROP_GROUPS = {
     "Cereals": ["rice", "wheat", "maize", "jowar", "bajra", "ragi", "barley",
                 "small_millets", "other_cereals"],
-    # gram and other_pulses left the product on 2026-12-15 (2021-22 only).
+    # gram and other_pulses are not in the product (reported for 2021-22 only).
     "Pulses": ["arhartur", "moonggreen_gram", "urad", "masoor",
                "peas__beans_pulses", "cowpealobia", "horsegram", "khesari", "moth",
                "guar_seed"],

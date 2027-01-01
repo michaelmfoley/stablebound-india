@@ -17,12 +17,8 @@ administrative map. This stage produces all four:
 publish (1997-2024). The released product is trimmed to the release window by
 stage 06 (see `_window.py`); the later years are kept here only because the
 fingerprint's 2023 guards need them. The years outside the release window are also
-written, flagged, to `crop_stats_partial_years.csv` (2026-12-17), which the deposit
+written, flagged, to `crop_stats_partial_years.csv`, which the deposit
 ships under supplementary/.
-
-The reshaping rules are inherited from `stablebound/regression/india/
-prepare_inputs.py` and are load-bearing; what changed is that inputs and outputs
-are parameters rather than module constants pointing into one checkout.
 
 The wide-to-long step doubles the row count by design: each source row carries
 both an area and a production figure, and each becomes its own row, tagged in the
@@ -42,12 +38,10 @@ row and sub-season rows, the sub-season rows are kept and the annual one is
 discarded. The 405 rows are 203 area values totalling 163,028 ha plus the 202
 matching production values; 189 of the 405 disagree with the seasonal total
 replacing them. Every dropped row is written to `dropped_whole_year.csv` with the
-total it was set against. It is a 0.3% edge case — 74,739 of 74,941 annual cells
-are kept — but it is a deletion, so it is made visible".
+total it was set against. It is a 0.3% edge case — 74,769 of 74,972 Whole Year
+area values are kept — but it is a deletion, so it is made visible".
 
-Cut (1) WAS roughly 22x larger than cut (2) over all years and 163x larger inside
-the analysis window; it is now zero, so cut (2) is the only one that remains.
-(Counts re-measured after the stablebound v0.1.3 rebuild.)
+Cut (1) is zero, so cut (2) is the only one that discards rows.
 
     python pipeline/05_prepare_model_inputs.py --stats out/04_crop_stats_with_ids.csv
 """
@@ -62,7 +56,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _paths import record, require, reset_stage, resolve_root  # noqa: E402
-from _window import RELEASE_END, RELEASE_START  # noqa: E402  2026-12-17: the years outside go to a separate file
+from _window import RELEASE_END, RELEASE_START  # noqa: E402  the years outside go to a separate file
 
 from stablebound.schemas import validate_baseline, validate_stats  # noqa: E402
 
@@ -83,10 +77,7 @@ def prepare_lineage(lineage_path: Path, out_dir: Path) -> Path:
     """Write the cleaned lineage (the district family tree) as CSV.
 
     Lowercases before de-duplicating, so this works whether it was handed the
-    canonical (UPPERCASE) workbook or the bundled (lowercase) copy. The original
-    de-duplicated on the uppercase names and raised a KeyError once the source was
-    repointed — and that went unnoticed because nothing re-ran the step. Same
-    failure mode as stablebound issue #2.
+    canonical (UPPERCASE) workbook or the bundled (lowercase) copy.
     """
     lineage = pd.read_excel(lineage_path)
     lineage.columns = [c.lower() for c in lineage.columns]
@@ -184,14 +175,12 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
               f"({sorted(wide[is_sentinel]['ADM2_ID'].unique())})")
         wide = wide[~is_sentinel]
 
-    # ---- GUARD: one district reported by BOTH sources (added 2026-12-15) ----
+    # ---- GUARD: one district reported by BOTH sources -----------------------
     # The collapse further down sums rows that share a key, which is right for two
     # districts merged into one unit and wrong for one district that arrives twice, once
-    # from the historical DES tables and once from the 2021-24 workbook. That happened:
-    # Konaseema and Manendragarh came in under two spellings and were summed in the
-    # released 2022 data until stage 02 learned both names (pipeline/_combine.py). This
-    # stops the build if any district again carries a row from each source for the same
-    # agricultural year, season and crop, whatever the cause.
+    # from the historical DES tables and once from the 2021-24 workbook. This stops the
+    # build if any district carries a row from each source for the same agricultural
+    # year, season and crop.
     source = (wide["Publication Name"].astype(str).str.contains("upag", case=False)
                   .map({True: "workbook", False: "DES tables"}))
     cell = ["ADM2_ID", "Source Year", "Season", "crop_code"]
@@ -218,8 +207,7 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
 
     # The slug is what the package sees; the DES name and the CPCv2 code are what
     # a user wants. Write the mapping so stage 06b can put them back. Keyed by
-    # (slug, season) because "Other Pulses" carries one code in Kharif and
-    # another in Rabi.
+    # (slug, season) because a crop's code can differ by season.
     lookup = (pd.DataFrame({"slug": crop_slug, "crop": wide["Crop"].astype(str),
                             "season": wide["Season"].astype(str),
                             "crop_code": wide["crop_code"].astype(str)})
@@ -237,8 +225,7 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
     # `ag_year` is carried ONLY so the Whole Year de-duplication below can key on
     # the source report rather than the calendar year. It is dropped before output.
     # No silent fallback: without Source Year the de-duplication would quietly key
-    # on the calendar year and behave as though nothing had changed, which is
-    # exactly how this was got wrong once.
+    # on the calendar year.
     if "Source Year" not in wide.columns:
         raise SystemExit(
             "stage 04 output has no 'Source Year' column; the Whole Year "
@@ -274,19 +261,17 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
     # the SOLE tag (perennials, year-round crops) is preserved untouched.
     #
     # THIS KEYS ON THE AGRICULTURAL YEAR, NOT THE CALENDAR YEAR, and that is not
-    # incidental. Once `Year` became the harvest year the two stopped coinciding: a
+    # incidental. `Year` is the harvest year, so the two do not coincide: a
     # Whole Year row for 1999-00 shares calendar 1999 with a Rabi row from 1998-99,
     # a different source report entirely. Measured on this data, 949 of 1,126
     # calendar-year collisions were cross-agricultural-year — 84% of them wrong.
-    # Since 2026-12-23 some Whole Year rows are dated at their second year instead
+    # Some Whole Year rows are dated at their second year instead
     # (_whole_year_rule.py): a 1999-00 one then shares calendar 2000 with the Kharif
-    # rows of 2000-01. The agricultural-year key is unaffected; this drop counts 405
-    # rows with and without that rule.
+    # rows of 2000-01. The agricultural-year key is unaffected by that rule.
     # `Source Year` is carried through stages 01-04 for exactly this test.
     # NOTE the marker column is named `_has_sub`, not something more readable.
     # It survives into dropped_whole_year.csv as a column HEADER, so renaming it
-    # changes a published file. (Renaming it to `_has_sub_season` during the 2026
-    # readability pass changed that file by exactly 7 bytes and was reverted.)
+    # changes a published file.
     cells_with_sub_seasons = (long_form[long_form["season"].isin(SUB_SEASONS)]
                               .drop_duplicates(AG_YEAR_KEY)[AG_YEAR_KEY]
                               .assign(_has_sub=True))
@@ -323,7 +308,7 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
     else:
         print("    no 'Whole Year' rows duplicated sub-season data")
 
-    # --- Whole Year rows dated at the second year (2026-12-23, Michael) ---
+    # --- Whole Year rows dated at the second year ---
     # The readers that turn a harvest year back into an agricultural year (ICRISAT,
     # matched events) see only (unit_id, year, season, variable), which cannot tell a
     # moved Whole Year row from an unmoved one. A Whole Year row whose year is its
@@ -358,13 +343,13 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
         print(f"    collapsed {n_before_collapse - len(long_form):,} duplicate-key rows "
               f"by summing; {len(long_form):,} unique-key rows remain")
 
-    # --- partial harvest years, as a separate flagged file (begin, 2026-12-17) ---
-    # Why: the release is RELEASE_START..RELEASE_END. The harvest years outside it are
+    # --- Partial harvest years, as a separate flagged file ---
+    # The release is RELEASE_START..RELEASE_END. The harvest years outside it are
     # incomplete in the source (1997 has no Rabi or Summer: agricultural year 1996-97 is
     # not covered; the years after 2022 lack seasons the 2021-24 workbook does not reach).
-    # Michael's decision (2026-12-17): keep them, as reported, by district and not
-    # stabilized, in their own file, which the deposit ships under supplementary/, outside
-    # the data products. They stay in crop_stats_long.csv too, which is internal. Each
+    # They are kept, as reported, by district and not stabilized, in their own file,
+    # which the deposit ships under supplementary/, outside the data products. They
+    # stay in crop_stats_long.csv too, which is internal. Each
     # year's note lists the seasons that have no rows that year, computed here from the
     # data, against the seasons the release window carries.
     in_release = long_form["year"].between(RELEASE_START, RELEASE_END)
@@ -381,7 +366,6 @@ def prepare_stats(stats_path: Path, out_dir: Path, base_year: int, max_year: int
         print(f"  wrote {partial_path.name} ({len(partial):,} rows; not a data product)")
         for year in sorted(missing):
             print(f"    {year}: {int((partial['year'] == year).sum()):,} rows, no rows for {missing[year] or 'none'}")
-    # --- partial harvest years (end) ---
 
     validate_stats(long_form, base_year=base_year)
     out_path = out_dir / "crop_stats_long.csv"
@@ -441,7 +425,7 @@ def main() -> int:
     dropped_path = out_dir / "dropped_whole_year.csv"
     if dropped_path.exists():
         record(dropped_path, args.manifest, stage="05_prepare_model_inputs")
-    partial_path = out_dir / "crop_stats_partial_years.csv"   # 2026-12-17, written when any year is outside the release
+    partial_path = out_dir / "crop_stats_partial_years.csv"   # written when any year is outside the release
     if partial_path.exists():
         record(partial_path, args.manifest, stage="05_prepare_model_inputs")
     return 0

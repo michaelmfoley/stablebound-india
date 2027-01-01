@@ -42,16 +42,13 @@ OUTPUTS
   out/04_matching/unmatched.csv      rows whose district could NOT be resolved
   out/04_matching/ambiguous_ancestor.csv, zero_ancestor.csv   matcher diagnostics
 
-  !! Rows listed in unmatched.csv carry now ADM2_ID and are dropped by Stage 05.  !!
+  !! Rows listed in unmatched.csv carry no ADM2_ID and are dropped by Stage 05.   !!
   !! This is one of the few places the pipeline removes source observations       !!
   !! rather than adding information. Read that file after every run. See the      !!
   !! "what gets dropped" note further down.                                       !!
 
-The matching and id-encoding logic belongs to the stablebound package and is used
-here unchanged, so this stage is the wrapper around it. Why it differs from the
-original ``attach_fnid.py`` script — a lineage read in the wrong case that
-silently disabled the ancestor walk (stablebound issue #2), and a snapshot glob
-that read the same rows 34 times — is recorded in the commit history.
+The name matching is in ``_india_matcher.py`` and the id encoding in the
+stablebound package, so this stage is the wrapper around them.
 
     python pipeline/04_attach_ids.py --snapshots out/03_admin_snapshots.csv
     python pipeline/04_attach_ids.py --compare   # diff vs the published copy
@@ -95,9 +92,9 @@ def build_code_map(lineage_events: pd.DataFrame, name_changes: pd.DataFrame,
                    baseline_path: Path) -> pd.DataFrame:
     """Build the table that turns an ADM2_ID plus a year into an FNID.
 
-    A wrinkle worth knowing before reading this function: the two halves of the
-    stablebound package disagree about column case. The India matcher reads
-    UPPERCASE column names, but the generic readers used here want lowercase. So this
+    A wrinkle worth knowing before reading this function: the India matcher and
+    the stablebound package disagree about column case. The India matcher reads
+    UPPERCASE column names, but the package readers used here want lowercase. So this
     function lowercases its inputs, and the caller keeps the uppercase originals
     for the matcher. That is why both spellings appear in this one file — it is
     not an oversight.
@@ -192,7 +189,7 @@ def attach_ids(stats: pd.DataFrame, snapshots: pd.DataFrame,
     # columns; a lowercased frame yields an EMPTY map with no error at all, and
     # every row failing year-validation is then dropped as "no_ancestor" instead
     # of being remapped. That failure is invisible in the output, so assert here
-    # rather than trust it. See stablebound issue #2.
+    # rather than trust it.
     parents = _build_parents_map(lineage_events)
     if not parents:
         raise SystemExit(
@@ -210,8 +207,7 @@ def attach_ids(stats: pd.DataFrame, snapshots: pd.DataFrame,
     )
     # The per-name audit trail: which rule resolved each (state, district, year)
     # and to which id. This is the "name-to-identifier crosswalk, together with
-    # the match rule that produced it" that the manuscript releases; until
-    # 2026-09-04 it was computed and discarded.
+    # the match rule that produced it" that the manuscript releases.
     attach_ids.match_log = pd.DataFrame(match_log)
 
     def district_id_for(row):
@@ -311,8 +307,7 @@ def compare(new: pd.DataFrame, reference: Path) -> None:
 def district_notes(with_ids: pd.DataFrame) -> pd.Series:
     """The district file's `notes` column: short codes, joined with ";", empty for most rows.
 
-    Added 2026-12-16 (Michael), with the release's one-notes-column design; every code is
-    listed in the README's "Data notes".
+    Every code is listed in the README's "Data notes".
 
       shared_id                  this row's ADM2_ID carries more than one source district name
                                  in this year. It happens when the source reports a new district
@@ -327,7 +322,7 @@ def district_notes(with_ids: pd.DataFrame) -> pd.Series:
                                  into the stable files (pipeline/suspected_defects.csv).
       whole_year_dated_as_rabi   a Whole Year row that stage 02 dated at the second year of its
                                  agricultural year, because its state files the crop only as Rabi
-                                 or Summer (pipeline/_whole_year_rule.py; 2026-12-23, Michael). Its
+                                 or Summer (pipeline/_whole_year_rule.py). Its
                                  agricultural year is `Source Year`, its `Year` the year after.
                                  Same test as stage 06b's attach_dating, so both files mark the
                                  same rows; every such row carries it, with or without an ID.

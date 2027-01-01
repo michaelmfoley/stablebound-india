@@ -1,11 +1,9 @@
 """Complete fix_03: name the 1991 baseline's district Leh, alias Ladakh.
 
-fix_03 renamed district IN.ADM2.00164 from "Ladakh" to "Leh" in the lineage but
-left the 1991 baseline saying "Ladakh", so the two disagreed. That surfaced as a
-failure in the legacy-relationship round-trip test: name_of_unit_in_year has no
-past event for this unit, so it reaches FORWARD to the 2019 row and returned
-"Leh" even for 1991, contradicting the baseline. Before fix_03 both said
-"Ladakh" and the disagreement was invisible.
+fix_03 names district IN.ADM2.00164 "Leh" in the lineage; this script makes the
+1991 baseline agree. name_of_unit_in_year has no past event for this unit, so it
+reaches FORWARD to the 2019 row and returns "Leh" even for 1991; a baseline
+saying "Ladakh" would contradict it.
 
 WHY NOT A NameChange
 
@@ -17,8 +15,8 @@ statistics say so. DES reports this district as "Leh Ladakh", standardised to
     2020-21 .. 2023-24   state "Ladakh",            district "Leh"    4 years
 
 It has never been reported as "Ladakh". A rename dated 2019 would make the
-lineage say "Ladakh" for 22 years while every statistic said "Leh", breaking
-the matching that retiring the Ladakh/Leh overrides just fixed. Any earlier
+lineage say "Ladakh" for 22 years while every statistic says "Leh", breaking
+the name matching. Any earlier
 date would be an invented one -- there is no evidence of a formal rename, only
 a census that used a variant.
 
@@ -35,14 +33,14 @@ name we use, Alias carries the variant.
 So: ADM2_NAME "Leh", Alias "Ladakh" -- the 1991 census name, preserved rather
 than erased.
 
-KNOWN GAP, not fixed here: bundle_data.py does not carry Alias into the
-package's baseline.csv, so this variant stays upstream-only for now.
+The pipeline reads this baseline file directly (lineage/stablebound.json), where
+the Alias column records the variant.
 """
 from pathlib import Path
 import pandas as pd
 
 BASE = (Path(__file__).resolve().parents[1] /
-        "lineage_files/baseline_1991.csv")   # lineage/admin_snapshots/admin_snapshot_1991.csv until 2026-12-16
+        "lineage_files/baseline_1991.csv")
 UNIT = "IN.ADM2.00164"
 
 

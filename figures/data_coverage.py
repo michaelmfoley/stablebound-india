@@ -32,12 +32,6 @@
 # 3. Crops and seasons — per-crop coverage table + the crop_seasons figure
 # 4. Temporal coverage — the district_reporting figure
 #
-# (2026-12-16: the diagnostic maps and plots that were not in the paper -- top
-# crops, spatial coverage, crop x season heatmap, events by decade, stable-group
-# sizes -- the unused top-20 LaTeX table, the 2023 stash and the cells that needed
-# a modern-boundary product this pipeline never builds were removed; they are in
-# git history, see archive/README.md.)
-#
 # All counts surface from code output (never hardcoded in markdown), so the
 # narrative cannot silently drift if the underlying data changes.
 #
@@ -72,7 +66,7 @@ sys.path.insert(0, str(SBI / 'pipeline'))
 sys.path.insert(0, str(SBI / 'figures'))
 from _paths import ensure_proj, repo_path
 from _lineage import india_lineage
-from _window import RELEASE_END, RELEASE_START   # RELEASE_START: 2026-12-17
+from _window import RELEASE_END, RELEASE_START
 ensure_proj()
 
 import geopandas as gpd
@@ -110,7 +104,7 @@ TOP_N_COVERAGE = 7         # crops drawn in district_reporting besides "any crop
 FIG_W = pc.W_MID
 COVERAGE_H = pc.W_MID * 0.6                                                                    # EDIT
 SEASONS_H = pc.W_MID * 0.95                                                                    # EDIT
-COVERAGE_LEGEND_LOC = 'lower right'   # the zero-based axis leaves this corner empty          # EDIT
+COVERAGE_LEGEND_LOC = 'lower right'   # the y-axis starts at 200, below every line: empty     # EDIT
 SEASONS_LEGEND_LOC = 'lower right'                                                             # EDIT
 SEASON_ORDER = ['Kharif', 'Rabi', 'Summer', 'Autumn', 'Winter', 'Whole Year', 'Total Year']
 season_palette = pc.SEASON_COLORS   # one colour per season, shared with the other notebooks
@@ -134,7 +128,7 @@ print('outputs:', OUT_DIR.resolve())
 # %% [markdown]
 # ### Load the primary inputs
 #
-# `stats_long.csv` is the prepared DESAGRI long-form input. `India_modern_with_ids.geojson`
+# `crop_stats_long.csv` is the prepared DESAGRI long-form input. `India_modern_with_ids.geojson`
 # gives the modern shapefile with canonical `unit_id` values already attached.
 # The relationship table, baseline and name-change log come from the India
 # lineage master in `lineage/`, loaded as shipped through its `stablebound.json`
@@ -145,8 +139,7 @@ print('outputs:', OUT_DIR.resolve())
 stats_full = pd.read_csv(PREP_DIR / 'crop_stats_long.csv')
 
 # Everything outside RELEASE_START..RELEASE_END is internal to stage 05 and not released (the
-# partial harvest years; see pipeline/_window.py). Until 2026-12-17 only the end was cut, so the
-# figure kept 1997 after the release moved to 1998.
+# partial harvest years; see pipeline/_window.py). Both ends are cut.
 in_release = stats_full['year'].between(RELEASE_START, RELEASE_END)
 excluded = stats_full[~in_release]
 stats = stats_full[in_release].copy()

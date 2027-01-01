@@ -41,7 +41,7 @@
 # 1. **Setup and load data**
 # 2. **Identify name-preserved event children** — the universe of the analysis
 # 3. **Compute annual area totals** from per-season rows
-# 4. **Construct the naive spliced series** (parent pre + same-named child post)
+# 4. **Construct the naive name-matched series** (parent + same-named child, all years)
 # 5. **Run BEAST** on the naive and stable series
 # 6. **Classify each (event, crop)** by event-window flag
 # 7. **Headline summary table** — the 2×2 and reduction percentage
@@ -60,34 +60,24 @@
 # >
 # > | notebook output | paper |
 # > |---|---|
-# > | `naive=Yes` total (10 + 107) | "a sample of 117 high-confidence breakpoints" |
-# > | `naive=Yes, stable=Yes` = 10 | "fixes all but 10" |
-# > | 107 / 117 | "a 91.5\\% reduction" |
-# > | `P(naive flagged near event)` 24.2% | "falls from 24%" |
-# > | `P(stable flagged near event)` 5.2% | "to 5% under StableBound" |
+# > | `naive=Yes` total | the sample of high-confidence breakpoints |
+# > | `naive=Yes, stable=Yes` | the breakpoints StableBound does not fix |
+# > | `naive=Yes, stable=No` / `naive=Yes` total | the percentage reduction |
+# > | `P(naive flagged near event)` | the share flagged near an event under name matching |
+# > | `P(stable flagged near event)` | the same share under StableBound |
 # >
 # > Parameters live in Section 6: `WINDOW = 1`, `THRESHOLD = 0.9`,
 # > `TOP_N_HEADLINE = 3`. These are what the paper describes as "top-three
 # > producing crops", "within ±1 year", "posterior above 0.9".
 # >
-# > **These numbers exist only as stored cell output.** This notebook writes no
-# > CSV or figure for them. Clearing outputs without re-running destroys the only
-# > artifact behind a published claim.
-# >
 # > **The cached BEAST posteriors are seeded** (`DEFAULT_MCMC_SEED = 1`, stamped in
-# > `_provenance.json` beside them). Delete the two cached CSVs after any change to
-# > the stable product to force a fresh run; the numbers above are then rewritten
-# > to `out/analysis/breakpoint_attribution/numbers.json` (Section 7b), which
-# > analysis/paper_macros.py reads. The table of paper values above is historical (the pre-release draft).
+# > `_provenance.json` beside them). Delete the two cached CSVs to force a fresh run.
+# > Section 7b writes the numbers to `out/analysis/breakpoint_attribution/numbers.json`,
+# > which analysis/paper_macros.py reads.
 #
 
 # %%
 # --- Imports and paths -----------------------------------------------
-#
-# Ported from the authors' earlier event-attribution notebook.
-# Cell content is unchanged except for these paths, the removal of the
-# ipywidgets explorer (it hangs under headless execution), and a cell at the end
-# of Section 7b that writes the headline 2x2 to disk.
 # %matplotlib inline
 import hashlib
 import os
@@ -122,8 +112,7 @@ sys.path.insert(0, str(REPO / 'figures'))
 from _paths import ensure_proj, path_for, resolve_root
 ensure_proj()
 import _plot_config as pc   # the shared figure style (font, sizes, colours); nothing here sets rcParams
-# stablebound is an installed dependency (see environment.yml). It used to be
-# put on sys.path from a sibling source checkout, which no deposit user has.
+# stablebound is an installed dependency (see environment.yml).
 _ROOT0, _LAYOUT0 = resolve_root(os.environ.get('SBI_DATA_ROOT'))
 
 # Fail fast if Rbeast is missing.
@@ -139,14 +128,8 @@ ANALYSIS_OUT.mkdir(parents=True, exist_ok=True)
 # they are cached rather than rebuilt on every execution; delete the two CSVs
 # to force one. Override the location with SBI_POSTERIORS.
 #
-# These are SEEDED, as of 2026-09-03. The previous cache was not -- it predated
-# DEFAULT_MCMC_SEED in stablebound/breakpoint.py, so every published breakpoint
-# count was one unreproducible draw. Re-running seeded moved the headline from
-# 91.51% to 91.59% and the event-crop pairs from 499 to 504 (the latter from
-# the Stage C lineage fixes, not from seeding).
-#
-# Two seeded runs under different PYTHONHASHSEEDs now produce byte-identical
-# posteriors. `_provenance.json` beside the CSVs records the seed and the
+# These are seeded (DEFAULT_MCMC_SEED in stablebound/breakpoint.py). Two seeded
+# runs under different PYTHONHASHSEEDs produce byte-identical posteriors. `_provenance.json` beside the CSVs records the seed and the
 # package version that produced them; numbers.json reports it rather than
 # asserting it.
 POSTERIORS = Path(os.environ.get(
@@ -174,10 +157,8 @@ BEAST_VARIABLE = os.environ.get('SBI_BEAST_VARIABLE', 'area')
 if BEAST_VARIABLE not in ('area', 'production'):
     raise ValueError(f"SBI_BEAST_VARIABLE must be 'area' or 'production', got {BEAST_VARIABLE!r}")
 
-# The ID-attached modern shapefile. Borrowed from the stablebound checkout for
-# now, exactly as stages 06 and 08 do -- this pipeline does not yet build it
-# (prepare_shapefile.py is unported) and the shipped Geolocet-derived file does
-# not exist. On the removal list for the final pass.
+# The ID-attached modern shapefile, found through pipeline/_paths.py
+# (`modern_shapefile`). Override the location with SBI_MODERN_SHP.
 MODERN_SHP = Path(os.environ.get(
     'SBI_MODERN_SHP', path_for('modern_shapefile', _ROOT0, _LAYOUT0)))
 
@@ -226,10 +207,10 @@ pc.lines_table(LINES)
 #
 # Four files:
 #
-# - `_prepared/lineage.csv` — all lineage events (Split / Merge / Redistribute / Coarse)
-# - `_prepared/stats_long.csv` — raw per-(unit, season, variable) crop stats
-# - `_out/stats_aggregated.csv` — the package's stable-aggregated output
-# - `_out/remap.json` — the canonical `unit_id → stable_id` map
+# - `out/05_model_inputs/lineage.csv` — all lineage events (Split / Merge / Redistribute / Coarse)
+# - `out/05_model_inputs/crop_stats_long.csv` — raw per-(unit, season, variable) crop stats
+# - `out/06_stabilized/stats_aggregated.csv` — the package's stable-aggregated output
+# - `out/06_stabilized/remap.json` — the canonical `unit_id → stable_id` map
 #
 
 # %%
@@ -238,9 +219,8 @@ lineage = pd.read_csv(PREPARED / 'lineage.csv')
 print(f'lineage:           {len(lineage):,} rows')
 
 stats = pd.read_csv(PREPARED / 'crop_stats_long.csv', low_memory=False)
-# --- both series on the release window (begin, 2026-12-17) --- why: until then only the end was
-# cut (<= 2022), so when the release moved to 1998 the name-matched series kept 1997 while the
-# stable series started in 1998, and the two were scored over different years.
+# Both series are cut to the release window (RELEASE_START-RELEASE_END), so they are
+# scored over the same years.
 from _window import RELEASE_END, RELEASE_START   # noqa: E402
 stats = stats[stats['year'].between(RELEASE_START, RELEASE_END)].reset_index(drop=True)
 print(f'stats (raw):       {len(stats):,} rows ({RELEASE_START}-{RELEASE_END} window)')
@@ -248,7 +228,6 @@ print(f'stats (raw):       {len(stats):,} rows ({RELEASE_START}-{RELEASE_END} wi
 stats_aggregated = pd.read_csv(OUT / 'stats_aggregated.csv', low_memory=False)
 stats_aggregated = stats_aggregated[stats_aggregated['year'].between(RELEASE_START, RELEASE_END)].reset_index(drop=True)
 print(f'stats_aggregated:  {len(stats_aggregated):,} rows ({RELEASE_START}-{RELEASE_END} window)')
-# --- both series on the release window (end) ---
 
 with open(OUT / 'remap.json') as f:
     remap = json.load(f)
@@ -314,7 +293,7 @@ name_preserved_events = territorial[
 ].copy()
 print(f'name-preserved event rows: {len(name_preserved_events):,}')
 
-# Step 4: breakdown by event type — sanity check against the planning notes.
+# Step 4: breakdown by event type.
 print('\nName-preserved rows by event_type:')
 print(name_preserved_events['event_type'].value_counts())
 
@@ -562,21 +541,18 @@ print(f'  {len(adi_rice)} years, range {adi_rice.year.min()}..{adi_rice.year.max
 
 
 # %% [markdown]
-# ## 4. Construct the naive spliced series
+# ## 4. Construct the naive name-matched series
 #
 # For each name-preserved event row (parent `P`, child `C`, event_year
-# `T`), build the timeseries a naive researcher would see:
+# `T`), build the timeseries a naive researcher would see: every row filed
+# under `P` or `C`, in all years.
 #
-# - For years `< T`: use parent `P`'s area data
-# - For years `>= T`: use same-named child `C`'s area data
-#
-# Each spliced series gets a synthetic `naive_id` of the form
+# Each series gets a synthetic `naive_id` of the form
 # `{parent_id}__{child_id}__{T}` so we can run BEAST per
 # `(naive_id, crop)` without collisions across events.
 #
 # Edge cases handled silently:
-# - Parent has no pre-event data → skip (no "before").
-# - Child has no post-event data → skip (no "after").
+# - No year before `T`, or none at or after it → skip (no before/after).
 # - Combined series has < 8 years → BEAST will skip it in Section 5.
 #
 
@@ -638,7 +614,7 @@ def _build_naive_series(annual):
 
 
 # `area_pre` holds the variable BEAST scores in this run (area unless SBI_BEAST_VARIABLE
-# says production); the name predates the production option.
+# says production).
 naive_series = _build_naive_series(area_pre)
 # The relevant stable group is the one containing the modern (child) unit.
 # We use child_id rather than parent_id here -- many pre-1997 parents are not
@@ -698,10 +674,10 @@ if mismatches:
 #
 # The stable BEAST run is restricted to only the stable_ids touched by
 # name-preserved events (a few hundred, not the full ~15K). Total runtime
-# is ~3–5 minutes. Results are cached to disk; re-running this notebook
-# will skip the recompute.
+# is ~3–5 minutes. Results are cached in POSTERIORS and reused only when
+# their stamp matches this run.
 #
-# To force a fresh run, delete the two CSV files in `_out/`:
+# To force a fresh run, delete the two CSV files in POSTERIORS:
 # - `breakpoints_naive_area_per_crop.csv`
 # - `breakpoints_stable_seasonal_area_per_crop.csv`
 #
@@ -710,17 +686,12 @@ if mismatches:
 # --- Posterior provenance --------------------------------------------
 # Whether a cached posterior was produced by a seeded BEAST run is not
 # recoverable from the CSV itself, and it decides whether the headline below
-# is reproducible or one draw. This used to be reported as a hardcoded
-# `False`, which is worse than reporting nothing: it asserted a fact it never
-# checked, and stayed False through a run that WAS seeded.
+# is reproducible or one draw, so it is read from `_provenance.json`.
 PROVENANCE_JSON = POSTERIORS / '_provenance.json'
 
 
-# --- the cache is reused only for the inputs it was computed from (begin, 2026-12-16) ---
-# Why: until 2026-12-16 a cached posterior was reused whenever its file existed, so the
-# 2026-12-15/16 data fixes left the published breakpoint numbers on the posteriors of the
-# day before. The stamp now records the sha256 of the four files the series are built from
-# (BEAST_INPUTS); the cache is reused only when those, the seed, the missing-value mode, the
+# The cache is reused only for the inputs it was computed from. The stamp records the
+# sha256 of the four files the series are built from (BEAST_INPUTS); the cache is reused only when those, the seed, the missing-value mode, the
 # variable and the stablebound version all match this run. Otherwise both posteriors are
 # recomputed together (they must come from one run). figures/breakpoint_enrichment.py
 # refuses a cache whose stamp does not match the same files.
@@ -746,16 +717,15 @@ def _record_posterior_provenance() -> None:
     input hashes beside freshly generated posteriors: the values this run actually used."""
     POSTERIORS.mkdir(parents=True, exist_ok=True)
     PROVENANCE_JSON.write_text(json.dumps(_this_run(), indent=2) + '\n')
-# --- the cache is reused only for the inputs it was computed from (end) ---
 
 
 def _posterior_provenance() -> dict:
     """What produced the posteriors now in POSTERIORS, as far as we can tell.
 
-    Returns ``mcmc_seed: None`` for a cache with no stamp -- which means
-    "generated before this was recorded", i.e. unseeded, but says so as an
-    absence rather than asserting a seed it never saw. A stamp without a
-    `missing` entry predates the option and was interpolated.
+    Returns ``mcmc_seed: None`` for a cache with no stamp, i.e. unseeded, and
+    says so as an absence rather than asserting a seed it never saw. A stamp
+    without a `missing` entry is read as interpolated, one without a `variable`
+    entry as area.
     """
     if PROVENANCE_JSON.exists():
         stamp = json.loads(PROVENANCE_JSON.read_text())
@@ -768,11 +738,11 @@ def _posterior_provenance() -> dict:
 # %%
 # --- Run BEAST on the naive series -----------------------------------
 # The variable is part of the file name, so a production run can never load area posteriors
-# (or the reverse). For area these are the original names of the shipped cache.
+# (or the reverse). For area these are the shipped cache's names.
 NAIVE_CSV = POSTERIORS / f'breakpoints_naive_{BEAST_VARIABLE}_per_crop.csv'
 STABLE_CSV = POSTERIORS / f'breakpoints_stable_seasonal_{BEAST_VARIABLE}_per_crop.csv'
 
-# Reuse the cache only if both files exist and its stamp matches this run (2026-12-16).
+# Reuse the cache only if both files exist and its stamp matches this run.
 _stamp_now = json.loads(PROVENANCE_JSON.read_text()) if PROVENANCE_JSON.exists() else {}
 _stale = [k for k, v in _this_run().items() if _stamp_now.get(k) != v]
 CACHE_CURRENT = NAIVE_CSV.exists() and STABLE_CSV.exists() and not _stale
@@ -916,9 +886,8 @@ for naive_id, crop in naive_event_crop_keys:
 
 classification = pd.DataFrame(classification_rows)
 print(f'classification: {len(classification):,} (event, crop) rows')
-# The full classification is saved for the area run only; a production run keeps it in
-# memory. (Until 2026-12-16 this and the two CV tables below were written into the product
-# folder out/06_stabilized/; they now go to this script's own folder.)
+# The full classification is saved, in this script's own folder, for the area run only; a
+# production run keeps it in memory.
 if BEAST_VARIABLE == 'area':
     ATTRIBUTION_CSV = ANALYSIS_OUT / 'event_attribution_area.csv'
     classification.to_csv(ATTRIBUTION_CSV, index=False)
@@ -946,12 +915,8 @@ display(classification.head())
 # --- Headline summary ------------------------------------------------
 def _summarize_2x2(df, label=''):
     """Print the 2x2 table and headline rates for a subset of classifications."""
-    # AUDIT 2026-05-22: independently verified that 100% of
-    # classification rows currently have has_stable_post=True
-    # (every name-preserved event with valid naive series also
-    # has stable posteriors). So this filter is a no-op for now,
-    # but the guard remains for robustness if future events fall
-    # into stable groups with insufficient post-event data.
+    # Keep only rows with stable posteriors: a stable group with too little
+    # post-event data for BEAST is left out of the comparison.
     usable = df[df['has_stable_post']].copy()
     n_events = len(usable)
     # The four cells of the 2x2, named rather than a/b/c/d: every ratio below is
@@ -1052,9 +1017,8 @@ _summarize_2x2(
 # %%
 # --- Persist the headline 2x2 ----------------------------------------
 #
-# The original notebook printed these and stopped. 117 / 10 / 91.5% / 24% / 5%
-# then existed ONLY as stored cell output -- clearing outputs without re-running
-# destroyed the only artifact behind a published claim. Write them out.
+# Writes the headline 2x2 to attribution_2x2.csv and its numbers to numbers.json,
+# which analysis/paper_macros.py reads.
 _sub = classification_top[classification_top['has_stable_post']]
 _a = int((( _sub['naive_flagged']) & ( _sub['stable_flagged'])).sum())
 _b = int((( _sub['naive_flagged']) & (~_sub['stable_flagged'])).sum())
@@ -1076,8 +1040,8 @@ _headline = {
     'pct_fixed': round(100 * _b / (_a + _b), 2) if (_a + _b) else None,
     'p_naive_flagged_pct': round(100 * (_a + _b) / _n, 2) if _n else None,
     'p_stable_flagged_pct': round(100 * (_a + _c) / _n, 2) if _n else None,
-    # Derived, not asserted: None means the cache carries no stamp, so it
-    # predates seeding and the counts above are one unreproducible draw.
+    # Derived, not asserted: None means the cache carries no stamp (an unseeded
+    # run), so the counts above are one unreproducible draw.
     'posteriors_mcmc_seed': _posterior_provenance()['mcmc_seed'],
     'posteriors_missing_mode': _posterior_provenance()['missing'],
     'posteriors_stablebound_version': _posterior_provenance()['stablebound_version'],
@@ -1086,7 +1050,7 @@ _headline = {
 }
 # The accounting behind the three percentages, on the same pairs: posterior years in the
 # +-W windows, flagged years, flagged pairs, per side. The subset itself is persisted so
-# the table can be rebuilt without re-running this notebook (review of 2026-09-10).
+# the table can be rebuilt without re-running this notebook.
 _sub.to_csv(ANALYSIS_OUT / 'event_attribution_top.csv', index=False)
 _acct = {'naive_window_years': 0, 'naive_flagged_years': 0, 'stable_window_years': 0, 'stable_flagged_years': 0}
 for _, _r in _sub.iterrows():

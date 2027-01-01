@@ -27,17 +27,15 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-#: The figure notebooks and the analysis notebooks that draw (cross_validation_explorer.py
-#: and case_audit.py were archived on 2026-12-16). Every figures/*.py except the helpers
-#: (leading underscore); until 2026-12-16 they were found as fig*.py.
+#: The figure notebooks and the analysis notebooks that draw. Every figures/*.py except the helpers
+#: (leading underscore).
 NOTEBOOKS = sorted(p for p in (REPO / "figures").glob("*.py") if not p.name.startswith("_")) + [
     REPO / "analysis" / name for name in
     ("national_comparison.py", "breakpoint_attribution.py")]
 DRAW = {"plot", "scatter", "fill_between", "fill_betweenx", "bar", "barh", "step", "errorbar",
         "axvline", "axhline", "axvspan", "axhspan", "hlines", "vlines", "stackplot"}
 TAG = "# raw-draw:"
-#: Notebooks already on the convention. Grows by one per migration step; the set
-#: and the skip go away once every notebook is migrated.
+#: Notebooks on the convention.
 MIGRATED = {p.name for p in NOTEBOOKS}          # every notebook is on the convention
 
 

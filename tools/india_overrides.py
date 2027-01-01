@@ -1,18 +1,14 @@
 """India-specific name-matching overrides.
 
-Lifted directly from the legacy production script
-``scripts/india/india_hybrid_methodology/stable/production/1_build_stable_boundaries_IN_v3.py``.
-
 This is the country-specific knowledge that has to come from the researcher.
 The package itself stays out of the matching business; this file encodes
 India's accumulated experience with district name variants -- spellings the
 statistics use that the lineage does not ("Kutch"/"Kachchh"), and renames the
 lineage records under the older name ("Mysuru"/"Mysore").
 
-Homonyms -- one name, two states -- used to need a second dict here. They no
-longer do: the shapefile carries a `state` column and the matcher resolves them
-from it. See the retirement note at the foot of this file for why that dict was
-deleted rather than kept up to date.
+Homonyms -- one name, two states -- have no dict here: the shapefile carries a
+`state` column and the matcher resolves them from it. See the note at the foot
+of this file.
 """
 
 from __future__ import annotations
@@ -54,44 +50,19 @@ MANUAL_OVERRIDES = {
     "west delhi": "West",
     "west singhbhum": "Pashchimi Singhbhum",
     "raigad": "Raigarh",
-    # RETIRED 2026-09-02 — the 2023 Rajasthan districts. These mapped nine real
-    # districts onto their parents, which was a workaround for resolving ids at
-    # max_year (2025) where the 2023 districts no longer exist. Attaching at the
-    # shapefile's own 2024 vintage makes them resolve to their own ids, so seven
-    # of the nine had already gone inert: Anupgarh reaches 01066, Kekri 01069,
-    # Sanchore 01097, Shahpura 01093, Dudu 01087, Neem Ka Thana 01067 and
-    # Gangapur City 01106 by exact match, before any override is consulted.
-    #
-    # The two that still fired were Jaipur(Rural) and Jodhpur(Rural), where the
-    # normalizer strips the parenthesis without inserting a space -- "jaipurrural"
-    # against the lineage's "jaipur rural". That scores 0.957, far above the 0.80
-    # fuzzy threshold, so the matcher resolves them correctly once the override
-    # stops sending them to the parent.
     "central delhi": "Central",         # sibling of "east delhi": "East" etc.
     "chhatrapati sambhajinagar": "Aurangabad",
 }
 
 
-# HOMONYM_OVERRIDES — RETIRED 2026-09-02.
+# Homonyms -- districts whose name is shared across states (two Hamirpurs, two
+# Pratapgarhs, two Balrampurs, two Raigarhs, two Aurangabads, Delhi's North and
+# South) -- have no override here. The published shapefile carries a `state`
+# column (built by prepare_geolocet.py from the official 2021 state boundaries),
+# and `propose_shapefile_mapping(coarse_column="state")` resolves each by exact
+# name+state match.
 #
-# Twelve entries mapping a shapefile FEATURE INDEX to the right id for districts
-# whose name is shared across states (two Hamirpurs, two Pratapgarhs, two
-# Balrampurs, two Raigarhs, two Aurangabads, Delhi's North and South).
-#
-# They are gone because the problem is: the published shapefile now carries a
-# `state` column (built by prepare_geolocet.py from the official 2021 state
-# boundaries), and `propose_shapefile_mapping(coarse_column="state")` derives
-# what these entries used to assert. Every one of the twelve now resolves by
-# exact name+state match, and the `homonym` match method no longer appears in
-# the log at all.
-#
-# Deleting them WITH the column, rather than after, was the point. Keying on
-# feature index means any edit that reorders or filters the shapefile silently
-# repoints an override at a different district -- wrong id, no error, no
-# warning. Regenerating the shapefile is exactly such an edit. One entry was
-# already stale before this change: index 310 asserted Chhattisgarh's Raigarh
-# but the file had moved, and Chhattisgarh's Bilaspur -- the district actually
-# responsible for the 0.111% of misplaced area -- was never listed here at all.
-#
-# If a future shapefile arrives without a usable state column, add the column;
-# do not restore index-keyed overrides.
+# Overrides keyed on feature index are not used: any edit that reorders or
+# filters the shapefile would silently repoint one at a different district --
+# wrong id, no error, no warning. If a shapefile arrives without a usable state
+# column, add the column; do not add index-keyed overrides.

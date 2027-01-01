@@ -33,12 +33,9 @@ done
 # file and refuse if the bytes differ from the file about to be committed.
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-# --- keep the check rebuild out of out/manifest.json (begin, 2026-12-17) --- why: without
-# --manifest the rebuild recorded itself in out/manifest.json, replacing the published page's
-# entry with tmp/rebuild.html (a file deleted on exit), so the manifest held no checksum for the
-# page this script publishes. The rebuild's entry now goes to a manifest in the same temp folder.
+# The check rebuilds record themselves in a manifest in the same temp folder, so
+# out/manifest.json keeps the published page's entry.
 "$PY" viewer/build_viewer.py --out "$tmp/rebuild.html" --manifest "$tmp/manifest.json" >/dev/null
-# --- keep the check rebuild out of out/manifest.json (end) ---
 cmp -s "$VIEWER" "$tmp/rebuild.html" || {
   echo "publish_pages: viewer is not byte-reproducible; not publishing" >&2; exit 1; }
 "$PY" viewer/build_lineage_explorer.py --out "$tmp/lineage.html" --manifest "$tmp/manifest.json" >/dev/null

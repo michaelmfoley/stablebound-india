@@ -47,7 +47,7 @@ from __future__ import annotations
 import pandas as pd
 
 # ---------------------------------------------------------------------------
-# Lookup tables, copied verbatim from transform_des_data.py. See the note above.
+# Lookup tables: how the workbook's names map onto the historical tables'.
 # ---------------------------------------------------------------------------
 
 ABBR_MAP = {
@@ -163,9 +163,8 @@ DISTRICT_MAPPING = {
     'Medinipur East (WB)': 'Purba Medinipur (WB)',
     'Medinipur West (WB)': 'Paschim Medinipur (WB)',
     'Mewat (HR)': 'Nuh (HR)',
-    # Retarget 2026-09-03, matching _standardize.district_fix: the old target
-    # 'Mohla-Manpur (CG)' matched no lineage unit, leaving the district
-    # unmatched for every year it reports.
+    # As in _standardize.district_fix: both spellings map to the lineage's
+    # 'Mohla-Manpur-Ambagarh' (IN.ADM2.01055).
     'Mohla Manpur Ambagarh Chouki (CG)': 'Mohla-Manpur-Ambagarh (CG)',
     'Mohla-Manpur (CG)': 'Mohla-Manpur-Ambagarh (CG)',
     'Muktsar (PB)': 'Sri Muktsar Sahib (PB)',
@@ -203,9 +202,9 @@ DISTRICT_MAPPING = {
     'Sonepur (OD)': 'Subarnapur (OD)',
     'South Salmara Mancachar (AS)': 'South Salmara-Mankachar (AS)',
     'South Twenty-four Paraganas (WB)': 'South Twenty-Four Parganas (WB)',
-    # Retarget 2026-09-03: 'Nellore' is the PRE-2008 name and resolves to
-    # IN.ADM2.00017, which the 2022 split retired; 2024 then dropped as
-    # "no_ancestor". See _standardize.district_fix for the full note.
+    # 'Nellore' alone is the PRE-2008 name and resolves to IN.ADM2.00017, which
+    # the 2022 split retired; the official name lets the matcher pick by year.
+    # See _standardize.district_fix for the full note.
     'Spsr Nellore (AP)': 'Sri Potti Sriramulu Nellore (AP)',
     'The Nilgiris (TN)': 'Nilgiris (TN)',
     'Thenkasi (TN)': 'Tenkasi (TN)',
@@ -248,8 +247,8 @@ WORKBOOK_YEARS = ['2021-22', '2022-23', '2023-24']
 
 #: The 24 output columns, in order. Must match stage 01's schema exactly, or the
 #: concat in _combine.py produces a ragged frame.
-#: NOTE 'Source Year' is deliberately ABSENT — the legacy transform did not emit
-#: it, and stage 02 reconstructs it from Year afterwards. Adding it here would
+#: NOTE 'Source Year' is deliberately ABSENT — stage 02 reconstructs it from
+#: Year afterwards. Adding it here would
 #: change the combined file's column set.
 OUTPUT_COLUMNS = [
     'Data Source Organization', 'Data Source Document', 'Publication Name',

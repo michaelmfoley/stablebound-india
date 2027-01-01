@@ -7,16 +7,14 @@ the rest of OpenStreetMap's tag sprawl -- in a 10 MB DBF, and has no usable
 state column: addr_state has 2 non-null values across 786 features, is_in_stat
 has 4, census2010 covers 62.
 
-That missing state column is stablebound-dev#4. Two districts called Bilaspur,
+Without a state column (stablebound-dev#4), two districts called Bilaspur,
 one in Himachal Pradesh and one in Chhattisgarh, cannot be told apart by name,
 so both take the first id -- which does not merely mislabel a polygon, it
-dissolves it into a stable group 1,100 km away. It is the whole of the
-remaining 0.37% -> 0.111% of misplaced area.
+dissolves it into a stable group 1,100 km away.
 
 The state cannot come from the lineage: the state is what we need in order to
 choose the right lineage id in the first place. Geometry is the only
-independent arbiter, which is why the overrides this replaces were hand-keyed
-to centroid coordinates.
+independent arbiter.
 
 WHAT IT DOES
 
@@ -31,20 +29,13 @@ downstream:
 The join uses representative_point(), not centroid: a centroid can fall outside
 a concave district and land in the wrong state.
 
-Three state names still need aligning to the lineage's vocabulary. That list
-was five until the coarse-name lookup was made year-aware; Odisha and
-Puducherry now resolve on their own.
+Three state names need aligning to the lineage's vocabulary.
 
-Writes a .cpg declaring UTF-8, which fixes at source the encoding bug
-prepare_shapefile.py currently works around -- the raw file ships without one,
-so readers guess Latin-1 and four district names arrive as mojibake.
+Writes a .cpg declaring UTF-8. The raw file ships without one, so readers
+guess Latin-1 and four district names arrive as mojibake.
 
     python tools/prepare_geolocet.py                      # rewrites data/boundary_sources/India_districts_2024/
     python tools/prepare_geolocet.py --out-dir /scratch   # writes elsewhere, e.g. to compare with the pinned copy
-
-Moved here 2026-11-19 from the stablebound package's tools/india/; only the
-input and output paths changed (from the retired Crops/data/india and
-Crops/shapefiles trees to this repo's data/), and --out-dir was added.
 """
 from __future__ import annotations
 
@@ -72,8 +63,8 @@ OUT_NAME = "India_districts_2024.shp"
 #: Long vowels in the official layer arrive as punctuation.
 DIACRITIC_REPAIR = {">": "A", "|": "I"}
 
-#: Shapefile spelling -> the lineage's vocabulary. Only three remain: the
-#: "&" forms and Delhi's official name.
+#: Shapefile spelling -> the lineage's vocabulary: the "&" forms and Delhi's
+#: official name.
 STATE_ALIASES = {
     "Andaman & Nicobar": "Andaman And Nicobar Islands",
     "Dadra & Nagar Haveli & Daman & Diu": "Dadra And Nagar Haveli And Daman And Diu",
@@ -131,7 +122,7 @@ def main() -> int:
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     districts[KEEP].to_file(OUT, driver="ESRI Shapefile", encoding="utf-8")
-    # to_file does not always emit one, and its absence is the original bug.
+    # Write the .cpg declaring UTF-8; to_file does not always emit one.
     (OUT.with_suffix(".cpg")).write_text("UTF-8\n", encoding="ascii")
 
     back = gpd.read_file(OUT)

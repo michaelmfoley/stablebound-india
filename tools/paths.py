@@ -9,11 +9,6 @@ working tree that root is this repository itself, so every path in
 
     python tools/paths.py           # report which pinned sources are present and intact
 
-Moved here 2026-11-19 from the stablebound package's ``tools/india/``, where it
-resolved the same files from ``$STABLEBOUND_DATA_ROOT`` under the retired
-``Crops/data/india`` tree; the package no longer reaches outside its own repo.
-
-
 Why the data is not simply vendored: the India statistics alone are 376k rows,
 GAUL L2 is 43,819 global features, and the FEWS relationship tables are not ours
 to redistribute. So the contract is *pinned, not bundled* — see

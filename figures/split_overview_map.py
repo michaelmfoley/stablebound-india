@@ -30,10 +30,9 @@
 #
 # Reproduces `fig:split_overview` and the count the manuscript quotes beside it.
 #
-# **Window is BASE_YEAR-2023, not BASE_YEAR-2022** (the start was a typed 1997 until 2026-12-17).
-# The original hardcoded 2022 in three places
-# while the caption and the text both say 2023. The map shows *modern* districts from a
-# 2023/24 boundary vintage, so truncating at 2022 paints the 41 districts created by
+# **Window is BASE_YEAR-2023, not BASE_YEAR-2022**, as the caption and the text say.
+# The map shows *modern* districts from a
+# 2023/24 boundary vintage, so truncating at 2022 would paint the 41 districts created by
 # 2023 splits as "no split history" -- a misclassification rather than a style choice.
 
 # %% [markdown]
@@ -85,12 +84,12 @@ import _plot_config as pc   # applies the shared figure style on import
 # --- Analysis window ----------------------------------------------------------
 # The window starts at the base year: an event dated Y first appears in the snapshot of
 # Y+1, so a split dated before the base year is already inside the base-year boundary and
-# cannot misattribute a released statistic (checked 2026-12-17: the 1997 Agra split is in
+# cannot misattribute a released statistic (the 1997 Agra split is in
 # the 1998 snapshot, the 1998 Mysore split only in 1999). The map shows MODERN districts
 # from a 2023/24 boundary vintage, so truncating events at 2022 would paint the
 # 41 districts created by 2023 splits as "no split history".
 from _window import BASE_YEAR   # noqa: E402
-WINDOW_START = BASE_YEAR        # was a typed 1997 until 2026-12-17          # EDIT
+WINDOW_START = BASE_YEAR                                         # EDIT
 WINDOW_END = 2023                                                # EDIT
 # --- The figure ---------------------------------------------------------------
 FIG_WIDTH = pc.W_MID   # placed at 12 cm in the manuscript
@@ -121,8 +120,7 @@ pc.lines_table(LINES)
 # --- Inputs, from THIS pipeline ----------------------------------------------
 # REPO was resolved at the top of this file, before the _paths import.
 LINEAGE_PATH = REPO / "out" / "05_model_inputs" / "lineage.csv"
-# The original read admin_snapshot_2025_test.csv, one of the stale Feb-2026
-# cumulative files. Stage 03 regenerates the whole series, so the lineage
+# Stage 03 regenerates the whole snapshot series, so the lineage
 # corrections reach this figure.
 SNAPSHOT_PATH = REPO / "out" / "03_admin_snapshots.csv"
 FIG_OUT = REPO / "out" / "figures" / "split_overview_map"   # this script's own folder
@@ -149,8 +147,8 @@ def analyze_splits():
     """
 
     # Load data
-    # Stage 05 emits the package's lowercase schema; this script was written
-    # against the canonical UPPERCASE workbook. Normalise rather than rewrite.
+    # Stage 05 emits the package's lowercase schema; this script uses the
+    # canonical UPPERCASE column names, so the columns are upper-cased on read.
     lineage = pd.read_csv(LINEAGE_PATH, dtype=str)
     lineage.columns = [c.upper() for c in lineage.columns]
     lineage['EVENT_YEAR'] = lineage['EVENT_YEAR'].astype(int)
@@ -179,12 +177,12 @@ def analyze_splits():
     # 2024 (Jaipur -> Jaipur + Jaipur Rural, then Jaipur Rural -> Jaipur), so
     # the two id sets differ on 37 ids.
     #
-    # Taking them from the snapshot made the map disagree with itself. This
+    # Taking them from the snapshot would make the map disagree with itself. This
     # figure PLOTS the shapefile and looks each polygon up in district_info, so
     # a polygon absent from modern_ids falls to the `no_split` branch below --
-    # ten Rajasthan districts, Jaipur and Jodhpur among them, were drawn in the
-    # "no split history" colour despite splitting in 2023. Two others (Lower
-    # Subansiri, East Kameng) were counted while having no polygon to draw.
+    # ten Rajasthan districts, Jaipur and Jodhpur among them, would be drawn in the
+    # "no split history" colour despite splitting in 2023, and two others (Lower
+    # Subansiri, East Kameng) would be counted with no polygon to draw.
     #
     # Keying on the shapefile makes the count describe the picture: every
     # counted district is one a reader can find on the map, and every polygon
@@ -195,13 +193,12 @@ def analyze_splits():
         if str(u) not in ('None', 'nan', '')
     }
 
-    # All splits (include pre-1997 so we can trace full chains)
+    # All splits, including those before the window, to trace full chains
     splits = lineage[lineage['EVENT_TYPE'] == 'Split']
 
-    # part0's chain walk takes events[0]['parent_name'] and events[0]['year'] as
-    # representative of a parent's WHOLE event group. That holds today -- 0 of
-    # 311 parents split in more than one year -- but nothing enforced it, and a
-    # future lineage extension would break it silently.
+    # The chain walk takes events[0]['parent_name'] and events[0]['year'] as
+    # representative of a parent's WHOLE event group. Assert that no parent splits
+    # in more than one year, so a lineage extension cannot break this silently.
     _multi = splits.groupby('PARENT_ID')['EVENT_YEAR'].nunique()
     _bad = sorted(_multi[_multi > 1].index)
     assert not _bad, (
@@ -218,9 +215,6 @@ def analyze_splits():
             'year': int(r['EVENT_YEAR']),
         })
 
-    # (follow_name_chain, the walk to the chain's last name-keeper, was replaced by
-    # deepest_on_map below on 2026-12-17; see the note there.)
-
     # ── Classify every modern district ──
     district_info = {}
 
@@ -236,14 +230,12 @@ def analyze_splits():
     # We only start chains from roots to avoid overwriting with shorter sub-chains.
     root_parents = [pid for pid in parent_to_events if pid not in name_keeper_children]
 
-    # --- classify the last district of the chain that is on the map (begin, 2026-12-17) ---
-    # Why: this took the chain's last name-keeper. When a district on the map kept its
-    # parent's name and then split again after the shapefile's vintage, that last keeper is
-    # not on the map, and the district on the map fell through to "no split history":
-    # Lower Subansiri (00956, kept the name in 2017, split again 2024) and East Kameng (00967,
-    # 2018, split again 2024). Found by a backward recount from each modern district, which
-    # gave 208 against this walk's 206 (window from 1997). Now the walk stops at the deepest
-    # district on the map and counts only the splits that led to it.
+    # --- classify the last district of the chain that is on the map ---
+    # The walk stops at the deepest district on the map and counts only the splits that
+    # led to it. A district on the map can keep its parent's name and then split again
+    # after the shapefile's vintage, so the chain's last name-keeper is not always on the
+    # map: Lower Subansiri (00956, kept the name in 2017, split again 2024) and East Kameng
+    # (00967, 2018, split again 2024).
     def deepest_on_map(pid):
         """(district id, split years leading to it) for the last chain member on the map."""
         path, years = [pid], []
@@ -259,7 +251,6 @@ def analyze_splits():
         if not on_map:
             return None, []
         return path[on_map[-1]], years[:on_map[-1]]
-    # --- classify the last district of the chain that is on the map (end) ---
 
     # Follow chains from each root
     for pid in root_parents:
@@ -307,9 +298,9 @@ def analyze_splits():
     # records every split child with a new name in the window, whether or not
     # it still exists, and those extra entries are harmless because the map
     # looks up polygons rather than iterating this dict. They are not harmless
-    # in a summary line -- counting them reported "Modern districts analyzed:
-    # 804" against the 785 polygons actually drawn, and the JSON written at the
-    # end of make_map (which counts the polygons) disagreed with the console.
+    # in a summary line: counting them would report more modern districts than
+    # the polygons drawn, and disagree with the JSON written at the end of
+    # make_map (which counts the polygons).
     _modern = {k: v for k, v in district_info.items() if k in modern_ids}
     n_name_keepers = sum(1 for v in _modern.values() if v['category'] == 'name_keeper')
     n_new_children = sum(1 for v in _modern.values() if v['category'] == 'new_child')
@@ -340,23 +331,14 @@ def analyze_splits():
 def make_map(district_info, split_years_all, id_to_name, id_to_state):
     """Create the overview map figure."""
 
-    # Modern geometry with ids already attached.
-    #
-    # The original instantiated the legacy StableBoundary class from
-    # india_hybrid_methodology/ purely to obtain a GeoDataFrame of modern
-    # districts carrying an id. It also loaded the raw shapefile into `gdf` and
-    # built a `remap`, neither of which it ever used. All of that is replaced by
-    # reading the ID-attached GeoJSON directly, which removes the last dependency
-    # this figure had on the unversioned legacy tree.
+    # Modern geometry with ids already attached, read from the ID-attached GeoJSON.
     print("Loading modern geometry...")
     gdf_stable = gpd.read_file(MODERN_GEOJSON)
-    # --- features with no district id are drawn, not counted (begin, 2026-12-17) ---
-    # Why: since the 2026-12-17 boundary repair the file's one feature with no id is
-    # the disputed northern area (the Pakistan-administered areas, Indian claim).
-    # Dropping it, as this did, left India's outline without it. It is drawn in the
-    # background grey and kept out of every count and category.
+    # --- features with no district id are drawn, not counted ---
+    # The file's one feature with no id is the disputed northern area (the
+    # Pakistan-administered areas, Indian claim). It is drawn in the background
+    # grey, so India's outline is complete, and kept out of every count and category.
     gdf_no_id = gdf_stable[gdf_stable['unit_id'].isna()]
-    # --- features with no district id are drawn, not counted (end) ---
     gdf_stable = gdf_stable[gdf_stable['unit_id'].notna()].rename(
         columns={'unit_id': 'STABLE_ID'})
     print(f"  {len(gdf_stable)} modern polygons with an id")
@@ -433,18 +415,15 @@ def make_map(district_info, split_years_all, id_to_name, id_to_state):
         ax_inset.set_ylabel('Split events')
         ax_inset.tick_params(labelsize=pc.TICK_SIZE - 1)
         ax_inset.set_title('Splits by year', loc='left', pad=3)
-        # The x-axis starts at the window (2026-12-24, Michael). Thinning matplotlib's automatic
-        # ticks kept a 1990 tick, which stretched the axis back to 1990 and left white space
-        # before the first bar (the window began in 1991 until the 1998 cut). Ticks every decade.
+        # The x-axis starts at the window, with ticks every decade (matplotlib's automatic
+        # ticks would stretch the axis back to the decade before the first bar).
         ax_inset.set_xlim(WINDOW_START - 0.6, WINDOW_END + 0.6)
         ax_inset.set_xticks(range(-(-WINDOW_START // 10) * 10, WINDOW_END + 1, 10))
 
     # The paper figure split_overview_map.*
     pc.save_figure(fig, 'split_overview_map', fig_dir=FIG_OUT, lines=LINES)
 
-    # The count the manuscript quotes. Written out so it has a file
-    # behind it: the published 175 could not be reproduced from any reading of
-    # the lineage, and no artifact recorded how it was obtained.
+    # The count the manuscript quotes, written out so it has a file behind it.
     numbers = {
         'window': [WINDOW_START, WINDOW_END],
         'modern_districts_analysed': n_total,

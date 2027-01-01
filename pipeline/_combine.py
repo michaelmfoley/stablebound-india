@@ -25,14 +25,13 @@ Five kinds of collision, each needing its own test:
               Cowpea, Peas & beans, Khesari, Moth). Detected by checking the new
               area against the sum of the old ones, within 1%.
 
-  RENAME + SEASON (added 2026-12-15) a renamed crop under a folded season at once:
+  RENAME + SEASON  a renamed crop under a folded season at once:
               old "Moong(Green Gram)" Autumn reappears as new "Moong" Kharif
               (Odisha 2021-22). Area AND production must both agree.
 
   DISTRICT NAME   a district the historical tables already carry under another
-              name (DISTRICT_SPELLING_FIXES, applied before every test). Since
-              2026-12-15 this includes Konaseema and Manendragarh, which were
-              double-counted in 2022 until then.
+              name (DISTRICT_SPELLING_FIXES, applied before every test). This
+              includes Konaseema and Manendragarh.
 
 In every case the historical row wins and the workbook row is dropped, because
 the historical vocabulary is more specific. Every drop is written to a CSV.
@@ -62,7 +61,7 @@ OBSERVATION_KEY = ['Admin 1', 'Admin 2', 'Year', 'Source crop', 'Season']
 VALUE_COLUMNS = ['Area Planted: ha', 'Yield: MT/ha (Reported)', 'Quantity Produced: MT']
 
 # ---------------------------------------------------------------------------
-# Lookup tables, copied verbatim from combine_des_data.py. See the note above.
+# Lookup tables: the names, seasons and crops that differ between the sources.
 # ---------------------------------------------------------------------------
 
 COMMON_CROPS = {
@@ -103,14 +102,12 @@ DISTRICT_SPELLING_FIXES = {
     'Y.S.R. (AP)': 'YSR Kadapa (AP)',  # YSR Kadapa district
     # Madhya Pradesh
     'East Nimar (MP)': 'Khandwa (MP)',  # East Nimar is old name for Khandwa
-    # --- districts both sources report for 2022-23 under different names (2026-12-15) ---
+    # --- districts both sources report for 2022-23 under different names ---
     # The historical DES tables (extracted February 2025) already carry these two new
     # districts for agricultural year 2022-23 under their short names; the workbook carries
     # the same figures under the long official names. Without these two entries the exact-key
     # de-duplication below compares names, sees two districts, and keeps both copies; stage 04
-    # then gives both copies the same unit id and stage 05 sums them. That double count was in
-    # the released 2022 data up to 2026-12-15 (19 cells, 12 of them in harvest year 2022:
-    # +99,210 ha, national Kharif rice 2022 read 28.65 Mha instead of 28.56).
+    # then gives both copies the same unit id and stage 05 sums them.
     'Dr. B.R. Ambedkar Konaseema (AP)': 'Konaseema (AP)',
     'Manendragarh Chirmiri Bharatpur Mcb (CG)': 'Manendragarh (CG)',
 }
@@ -140,9 +137,6 @@ CROP_AGGREGATES = {
 GENUINELY_NEW_CROPS = ['Gram']  # Gram is Chickpea/Chana - not in old dataset
 
 GENUINELY_NEW_DISTRICTS = [
-    # Manendragarh (from Koriya) and Konaseema (from East Godavari) were listed here until
-    # 2026-12-15. They are new districts, but the historical tables already carry them under
-    # short names, so the workbook's long names are now mapped in DISTRICT_SPELLING_FIXES.
     'Kupwara (JK)',                             # Not in old data
     'Hanumakonda (TG)',                           # Official rename from Warangal Urban (2021)
 ]
@@ -177,9 +171,8 @@ class DiagnosticTracker:
     def generate_report(self):
         """Render the human-readable summary.
 
-        Deliberately carries NO timestamp. The legacy version stamped
-        datetime.now(), which made every run produce a different file and put a
-        reproducibility report permanently out of reach of a checksum.
+        Deliberately carries NO timestamp, so every run produces the same file
+        and the report can be checked by its checksum.
         """
         report = ["=" * 70, "DATA COMBINATION DIAGNOSTIC REPORT", "=" * 70]
         for category, records in self.issues.items():
@@ -349,14 +342,12 @@ def find_crop_rename_duplicates(new_df, old_df, tracker):
 def find_rename_and_season_duplicates(new_df, old_df, tracker):
     """Workbook rows that repeat a historical row under a renamed crop AND a folded season.
 
-    Added 2026-12-15. The two tests above each allow one difference: the season test
+    The two tests above each allow one difference: the season test
     (COMMON_CROPS only) a different season, the rename test a different crop name in the
-    SAME season. A row that differs in both slipped past both: Odisha 2021-22 moong is
+    SAME season. This test catches a row that differs in both: Odisha 2021-22 moong is
     `Moong(Green Gram)` Autumn / Winter in the historical tables and `Moong` Kharif / Rabi
     in the workbook, with the same figures (Angul: Autumn 1,067 ha = Kharif 1,067 ha;
-    Winter 854 = Rabi 854). Both copies were kept and summed into Odisha's moong totals
-    until 2026-12-15 (72 cells, 218.7 kha; the Rabi copy even landed on harvest year 2022
-    while its Winter original sits on 2021).
+    Winter 854 = Rabi 854).
 
     Stricter than the other tests, because it relaxes two labels at once: area AND
     production must both agree (to 0.1, after the same rounding), so a coincidentally
@@ -477,9 +468,8 @@ def combine_datasets(historical, workbook):
 
     Both frames must use the agricultural START year — see the module docstring.
 
-    Unlike the legacy version this takes and returns DataFrames rather than file
-    paths, and writes nothing. The caller decides where output goes, which is what
-    lets stage 02 name its own files instead of renaming someone else's.
+    Takes and returns DataFrames rather than file paths, and writes nothing. The
+    caller decides where output goes.
 
     The sequence is order-dependent throughout; the comments say why at each step.
     """
@@ -530,8 +520,8 @@ def combine_datasets(historical, workbook):
 
     combined = pd.concat([historical, workbook_deduplicated], ignore_index=True)
     # keep='first' means the HISTORICAL row survives any remaining exact-key
-    # collision, consistent with the tests above. Counted since 2026-12-15, because
-    # this is where the Konaseema / Manendragarh workbook copies are now removed.
+    # collision, consistent with the tests above. Counted, because this is where the
+    # Konaseema / Manendragarh workbook copies are removed.
     rows_before = len(combined)
     combined = combined.drop_duplicates(subset=OBSERVATION_KEY, keep='first')
     tracker.summary['exact_key_duplicates_removed'] = rows_before - len(combined)

@@ -21,7 +21,7 @@ are in `upag_stats/`.
 Matched on (state, district, crop, season, agricultural year), comparing planted area:
 
 ```
-96,588  area cells matched
+96,513  area cells matched
  99.29% agree within 0.5%
    688  differ
 +0.32%  difference in total matched planted area
@@ -73,14 +73,16 @@ Autumn and Winter rice dominate, so this record's Kharif against UPAG's Kharif-p
 is not like for like. Compared as `UPAG Kharif == Kharif + Autumn` and `UPAG Rabi == Rabi
 + Winter`, the two sources agree.
 
-**Moong (green gram) in the northwest** (440 cells across Gujarat, Haryana, Himachal
-Pradesh, Jammu & Kashmir, Punjab, Rajasthan and Telangana; UPAG larger in 82%, median ratio
-1.13) is a genuine, decade-long divergence, not a 2021-22 revision. Whatever DES changed
-about moong accounting applies to the whole overlap. It is the one substantive
-disagreement that survives like-for-like comparison.
+**Moong (green gram) in the northwest** (440 cells: 432 across Gujarat, Haryana,
+Himachal Pradesh, Jammu & Kashmir, Punjab, Rajasthan and Uttarakhand, plus four each in
+Telangana and West Bengal; UPAG larger in 82%, median ratio 1.13) is a genuine, decade-long
+divergence, not a 2021-22 revision. Whatever DES changed about moong accounting applies to
+the whole overlap. It is the one substantive disagreement that survives like-for-like
+comparison.
 
-The remaining ~44 differing cells are wheat, bajra and arhar/tur, scattered; 89 of the 688
-differ by 5% or less and are consistent with ordinary revision.
+The remaining 44 differing cells are scattered across wheat, bajra, arhar/tur, maize, rapeseed
+& mustard, gram, sesamum and sugarcane; 89 of the 688 differ by 5% or less and are
+consistent with ordinary revision.
 
 ## What a version 2.0 would need to decide
 
@@ -88,5 +90,5 @@ Migrating to UPAG buys more recent years and an actively maintained source. It c
 crops and three seasons, and means re-expressing one side of the 2023 taxonomy change in
 the other's terms. A hybrid — UPAG for the crops and seasons it publishes, the DES tables
 for the rest — keeps coverage but puts two vintages in one product, with the moong
-disagreement on the seam. `archive/pipeline/02c_merge_upag.py` (archived 2026-12-16) is where
+disagreement on the seam. `archive/pipeline/02c_merge_upag.py` is where
 that work would start.

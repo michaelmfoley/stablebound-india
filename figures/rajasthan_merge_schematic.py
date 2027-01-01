@@ -21,8 +21,7 @@
 # year the released statistics use. A few groups are filled in the national map's
 # tan on both panels, so a reader sees which present-day districts the stable
 # boundary unites, and into what; the legend and the arrows pairing the groups are
-# added in Keynote. It is the computed counterpart of the hand-drawn Andhra Pradesh
-# schematic (`archive/figures/static/HybridBoundaryBackwards.png`, no longer in the paper).
+# added in Keynote.
 #
 # **What is drawn.** Left: every present-day district of the state in the split
 # map's grey with faint dashed black edges, the districts of each highlighted group
@@ -95,14 +94,14 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # ## 2. Parameters you may want to change
 
 # %%
-from _window import BASE_YEAR      # the base year of the released statistics (was typed 1997 until 2026-12-17)
+from _window import BASE_YEAR      # the base year of the released statistics
 STATE = "Rajasthan"                # the state shown, as the admin snapshots name it         # EDIT
 MODERN_YEAR = 2024                 # the vintage of the shipped district layer (Geolocet)
 DISPLAY_CRS = "EPSG:7755"          # India NSF Lambert Conformal Conic, as the national map (stable_boundary_map)
 FIG_W = pc.W_MID                   # the two panels share the width most figures are placed at   # EDIT
 FIG_H = 3.4                        # inches, maps and legend together (constrained layout shares it)   # EDIT
 LEGEND_LOC = "outside lower center"   # one entry per row, under both panels (if SHOW_LEGEND)   # EDIT
-PANEL_LABEL_X, PANEL_LABEL_Y = 0.0, 0.0   # a) and b) at the bottom left of each panel (axes fraction), as stable_boundary_map had them
+PANEL_LABEL_X, PANEL_LABEL_Y = 0.0, 0.0   # a) and b) at the bottom left of each panel (axes fraction)
 
 # The groups filled on both panels, keyed by the stable polygon's id (the id of the
 # base-year district the polygon is named after). All take the national map's (stable_boundary_map)
@@ -218,7 +217,7 @@ for sid, g in groups.items():
 if LINES["stable_edge"].show:
     state_stable.boundary.plot(ax=ax_right, color=LINES["stable_edge"].color, linewidth=LINES["stable_edge"].lw)
 
-# One extent for both panels; no axes (a map); a panel letter at the bottom left, as stable_boundary_map had.
+# One extent for both panels; no axes (a map); a panel letter at the bottom left.
 minx, miny, maxx, maxy = state_stable.total_bounds
 pad = 0.02 * max(maxx - minx, maxy - miny)
 for ax, letter in ((ax_left, "a"), (ax_right, "b")):

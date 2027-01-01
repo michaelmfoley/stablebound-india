@@ -1,13 +1,8 @@
 """Tests for ``pipeline/_india_matcher.py`` — the DESAGRI stats matcher.
 
-Moved here 2026-11-19 with the matcher, from the stablebound package's
-``tests/test_india_matcher.py``; only the imports changed.
-
-This module produced India's published match assignments and had a
-``PYTHONHASHSEED`` non-determinism bug (24-56 rows differing between runs)
-that was fixed by hand in 2026-07 with no regression guard. The determinism
-test below is that guard: it re-runs the matcher in fresh subprocesses under
-different hash seeds and requires byte-identical output.
+This module produces India's published match assignments. The determinism
+test below re-runs the matcher in fresh subprocesses under different hash
+seeds and requires byte-identical output.
 
 The rest of the tests pin the behaviours the India pipeline depends on:
 the state-name alias table, the ``"Name (XX)"`` suffix parser, the
@@ -211,11 +206,10 @@ def _run_with_hashseed(seed: str) -> dict:
 
 
 def test_matcher_output_is_hash_seed_independent():
-    """The 2026-07 non-determinism fix, pinned.
+    """The matcher's output does not depend on the hash seed.
 
     Python randomizes str hashing per process, so set/dict iteration order
-    varies between runs unless the code sorts explicitly. This previously
-    moved 24-56 India rows between runs. Fresh subprocesses are required —
+    varies between runs unless the code sorts explicitly. Fresh subprocesses are required —
     PYTHONHASHSEED is read once at interpreter start.
     """
     a = _run_with_hashseed("0")
@@ -230,10 +224,10 @@ def test_build_parents_map_raises_on_lowercase_columns():
     Series.get returns None for a missing key rather than raising, so handed a
     frame with the package's canonical lowercase columns -- which is what
     LineageGraph.events and read_relationship_table both produce -- every row
-    failed the notna check and this returned {} with no error.
+    would fail the notna check and this would return {} with no error.
 
-    That is worse than a crash. The ancestor walk then finds no candidates for
-    any row, match_stats_to_lineage tags them no_ancestor, and the rows are
+    The ancestor walk would then find no candidates for any row,
+    match_stats_to_lineage would tag them no_ancestor, and the rows would be
     dropped. A silently empty index does not fail; it quietly discards data.
     """
     rows = [
@@ -251,11 +245,11 @@ def test_build_parents_map_raises_on_lowercase_columns():
     assert "canonical lowercase schema" in str(exc.value)
 
 
-# --- Several fitting ancestors: own name first, then the year (2026-12-15/16) ----
+# --- Several fitting ancestors: own name first, then the year -------------------
 #
 # Two rules decide between several year-compatible ancestors, in this order:
-#   1. (2026-12-16) prefer a candidate that carries the reported district's own name;
-#   2. (2026-12-15) among those, prefer one that existed in the stats year itself.
+#   1. prefer a candidate that carries the reported district's own name;
+#   2. among those, prefer one that existed in the stats year itself.
 # The fixtures mirror the two real cases: Baloda Bazar 2012 (a new district whose name
 # is reused by a later ID) and the Chhattisgarh districts of 1998-99 (a namesake whose
 # list entry sits under another state).
@@ -303,7 +297,7 @@ def test_new_district_with_a_reused_name_gets_its_own_id_one_year_early():
 
 
 def test_split_year_old_name_stays_on_the_old_id():
-    # Raipur 2012: the old name in its split year stays on the old ID (Issue 2 decision).
+    # Raipur 2012: the old name in its split year stays on the old ID.
     snaps, lin = _resplit_frames()
     stats = _stats([("Testland", "Rho", 2005)])
     match_map, _, _, _ = match_stats_to_lineage(stats, snaps, _name_log(), lineage=lin)
@@ -336,7 +330,7 @@ def _namesake_frames():
 
 
 def test_namesake_goes_to_the_id_that_existed_that_year():
-    # The 2026-12-15 rule, which the own-name rule must not undo. Both candidates carry
+    # The stats-year rule, which the own-name rule must not undo. Both candidates carry
     # the name, so the year decides: Raipur 1999 -> the 1999 Raipur, not the retired
     # undivided one; Raipur 1998 -> the undivided Raipur that existed in 1998.
     snaps, lin = _namesake_frames()

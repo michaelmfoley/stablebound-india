@@ -24,16 +24,13 @@ one starting at 2023:
 Anyone plotting "Arhar/Tur" sees a series that simply ends in 2022, with nothing
 saying it continues under another name. The crosswalk resolves this BY
 CONSTRUCTION — both names carry the same code — so merging on the code is a
-principled identity rather than a hand-maintained rename list. (`combine_des_data.py`
+principled identity rather than a hand-maintained rename list. (`_combine.py`
 declares the same three renames in `CROP_EXACT_RENAMES`, but uses them only to
 delete duplicate rows, never to rename the survivors.)
 
-Checked for unintended collapses: exactly three codes are shared by more than one
-`Source crop`, and they are exactly those three pairs. `Peas & beans (Pulses)`
-maps to `R01701AS` (Beans, Mixed), distinct from `Other Pulses` `R01709XA/XB` —
-so the crosswalk keeps apart the pair that `CROP_AGGREGATES` conflates. `Other
-Pulses` is the one season-dependent case, which is why the join is on
-(Source crop, Season) with a fallback, not on name alone.
+Exactly three codes are shared by more than one `Source crop`, and they are
+exactly those three pairs. The join is on (Source crop, Season) with a fallback to
+the name alone, so the crosswalk can give a crop a different code in each season.
 
 WHEN THE TWO SOURCES DISAGREE
 ------------------------------
@@ -43,13 +40,12 @@ is 1997-2022 from the historical source, and mixing vintages mid-series would
 itself look like a breakpoint. Recording the revisions leaves the choice open to
 revisit.
 
-TWO-VOCABULARY DUPLICATES (fixed upstream 2026-12-15)
------------------------------------------------------
+TWO-VOCABULARY DUPLICATES
+-------------------------
 The collision key below cannot catch a workbook row that repeats a historical row
 under a different crop name AND a different season (Angul ag2021: `Moong(Green Gram)`
 Autumn 1067 / Winter 854 against `Moong` Kharif 1067 / Rabi 854), because the seasons
-differ. Until 2026-12-15 both copies reached the release: 72 cells, 218.7 kha, all
-Odisha moong 2021-22 (this docstring said "220.3 kha over 80 cells"). Stage 02 now drops
+differ. Stage 02 drops
 the workbook copy (`_combine.find_rename_and_season_duplicates`, which requires area
 and production to agree) and lists every drop in
 out/02_diagnostics/issues_rename_and_season_duplicates_removed.csv.
@@ -80,12 +76,12 @@ LOCATION_KEY = ["Admin 1", "Admin 2", "Year", "Season"]
 #: that would read as "values agree" when really neither side has a value.
 COMPARISON_COLUMN = "Area Planted: ha"
 
-# --- Crops left out of the release (2026-12-15, Michael) ---
+# --- Crops left out of the release ---
 #: Gram (chickpea) and Other Pulses exist only in the 2021-24 DES workbook: the DES tables
-#: for 1997-2020 have no chickpea or Other Pulses table (checked in data/raw_statistics), so
+#: for 1997-2020 have no chickpea or Other Pulses table, so
 #: the release would carry them for 2021 and 2022 only. Two years of a crop is not a series,
 #: so both are dropped here, before coding, and every dropped row is written to
-#: out/02b_crop_codes/excluded_crops.csv. Their crosswalk rows were removed at the same time,
+#: out/02b_crop_codes/excluded_crops.csv. The crosswalk has no rows for them,
 #: so the crop code table lists only crops the release carries. (UPAG's own downloads,
 #: upag_stats/, do carry district chickpea from 2013-14; they are not part of this build.)
 EXCLUDED_CROPS = {"Gram", "Other Pulses"}
@@ -110,9 +106,9 @@ def assign_codes(stats: pd.DataFrame, crosswalk: pd.DataFrame) -> pd.DataFrame:
 
     Joins on (Source crop, Season) first, then falls back to (Source crop) alone.
 
-    The two-step join exists for a single crop: `Other Pulses` carries a different
-    code in Kharif than in Rabi. A name-only join would silently pick one of its
-    two codes for every row, and which one it picked would depend on row order.
+    The two-step join lets a crop carry a different code in each season. A name-only
+    join would silently pick one of such a crop's codes for every row, and which one
+    it picked would depend on row order.
     """
     # Split the crosswalk into its season-specific rows and its general rows, so
     # each can be joined on its own key.
