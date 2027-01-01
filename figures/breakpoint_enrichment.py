@@ -519,7 +519,11 @@ numbers = {
     'seed': SEED,
     'posteriors_mcmc_seed': _provenance.get('mcmc_seed'),
     'posteriors_missing_mode': _provenance.get('missing', 'interpolate' if _provenance else None),
-    'posteriors_source': str(POSTERIORS),
+    # The input's name for the pipeline's own posteriors, else the folder relative to the repo,
+    # so the file records no machine path and reads the same in every clone and data layout.
+    'posteriors_source': ('beast_posteriors'
+                          if POSTERIORS.resolve() == path_for('beast_posteriors', _ROOT0, _LAYOUT0).resolve()
+                          else os.path.relpath(POSTERIORS, REPO)),
     'thresholds': [float(t) for t in THRESHOLDS],
     'series': 'top three crops per child district (pairs in event_attribution_top.csv)',
     'naive': {

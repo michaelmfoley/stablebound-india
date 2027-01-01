@@ -1046,7 +1046,11 @@ _headline = {
     'posteriors_missing_mode': _posterior_provenance()['missing'],
     'posteriors_stablebound_version': _posterior_provenance()['stablebound_version'],
     'posteriors_seeded': _posterior_provenance()['mcmc_seed'] is not None,
-    'posteriors_source': str(POSTERIORS),
+    # The input's name for the pipeline's own posteriors, else the folder relative to the repo,
+    # so the file records no machine path and reads the same in every clone and data layout.
+    'posteriors_source': ('beast_posteriors'
+                          if POSTERIORS.resolve() == path_for('beast_posteriors', _ROOT0, _LAYOUT0).resolve()
+                          else os.path.relpath(POSTERIORS, REPO)),
 }
 # The accounting behind the three percentages, on the same pairs: posterior years in the
 # +-W windows, flagged years, flagged pairs, per side. The subset itself is persisted so
